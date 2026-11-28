@@ -6,11 +6,11 @@ let G = null;
 let draft = null;
 let uiView = 'desk', uiPhase = null;
 let uiTab = 'tonight'; // the morning's three drawers: tonight / house / office
-let catOpen = 'shop'; // the catalog fold left open
+let catOpen = 'shop'; // the catalog section to land on (consumed by renderCatalog)
 let prestigeMore = false; // the grounds card: one line until tapped for more
 let uiFlash = null, uiCashPrev = null, uiKnockKey = null;
 let deskSay = null; // the desk speaks when a door refuses — never silence
-let renovPick = null, fitPick = null;
+let renovPick = null, fitPick = null, roomPick = null;
 let lastViewKey = null;
 
 /* ---------- sound: a small synthesized evening, off until asked ---------- */
@@ -512,7 +512,6 @@ function reportHTML(){
     ${rep.squeezeLine ? `<div class="reg-sub">${esc(rep.squeezeLine)}</div>` : ''}
     ${rep.plantLine ? `<div class="reg-sub">${esc(rep.plantLine)}</div>` : ''}
     ${rep.levelLine ? `<div class="reg-sub">${esc(rep.levelLine)}</div>` : ''}
-    ${rep.ejectLine ? `<div class="reg-sub">${esc(rep.ejectLine)}</div>` : ''}
     ${rep.serviceLine ? `<div class="reg-sub">${esc(rep.serviceLine)}</div>` : ''}
     ${rep.guideLine ? `<div class="reg-sub">${esc(rep.guideLine)}</div>` : ''}
     ${rep.segLine ? `<div class="reg-sub">${esc(rep.segLine)}</div>` : ''}
@@ -532,7 +531,6 @@ function reportHTML(){
     ${c.breakfast ? row('Breakfast nook', -c.breakfast, 'out') : ''}
     ${c.handyman ? row('Handyman', -c.handyman, 'out') : ''}
     ${c.staff ? row('Staff wages', -c.staff, 'out') : ''}
-    ${c.tillshort ? row('Till short — Eddie forgot to charge', -c.tillshort, 'out') : ''}
     ${c.interest ? row('Credit interest', -c.interest, 'out') : ''}
     <div class="led total"><span>Night's result</span><b>${money(rep.profit)}</b></div>
     ${rep.creditDrawn ? `<div class="led"><span>Credit line drawn overnight</span><b>${money(rep.creditDrawn)}</b></div>` : ''}
@@ -750,20 +748,18 @@ function renderMorning(){
     const [id, lv] = b.dataset.clean.split(':');
     draft.cleans[id] = lv; sfx('stamp'); render();
   });
-  // Pass 3 (review programme): the morning doors are live. A dirty door
-  // lands on its housekeeping row; any other door opens its fittings.
+  // The morning doors are live (review programme Pass 3), and since the
+  // Room Sheet (2026-11-28) a door opens its own room: facts, repair,
+  // renovate and fittings on one sheet, the way the player thinks of
+  // it. A dirty room's sheet points at The House for its clean —
+  // cleaning stays planned, never bought.
   const scM = document.getElementById('scene');
   if (scM) scM.classList.add('doors-live');
   document.querySelectorAll('#scene [data-room]').forEach(el => el.onclick = () => {
     const room = G.rooms.find(r => r.id === Number(el.dataset.room));
     if (!room) return;
     sfx('tick');
-    if (room.state === 'dirty'){
-      uiTab = 'house'; render();
-      setTimeout(() => { const t = document.getElementById('hk-room-' + room.id); if (t) t.scrollIntoView({ block: 'center' }); }, 60);
-    } else {
-      fitPick = room.id; catOpen = 'fittings'; uiView = 'catalog'; render();
-    }
+    roomPick = room.id; renovPick = null; uiView = 'room'; render();
   });
   document.getElementById('btn-open').onclick = () => {
     if (draftMinutes() > pool) { alert('Housekeeping is over the minutes you have. Deep-clean fewer rooms, or call in the second cleaner.'); return; }
@@ -902,12 +898,12 @@ function renderCatalog(){
   const plantStateWord = p => p.broken ? 'Broken' : p.c >= 70 ? 'Sound' : p.c >= 40 ? 'Wearing' : p.c >= 15 ? 'Tired — half benefit' : 'Failing — no benefit';
   const TOWN_GLYPHS = { piecase: 'piewindow', garage: 'wrench', church: 'sparkle', drivein: 'moon' };
   const townRows = SIM.TOWN.map(t => SIM.hasTown(G, t.id)
-    ? `<div class="shoprow owned">${shopGlyph(TOWN_GLYPHS[t.id], true)}<div class="shop-main"><div class="shop-name">${esc(t.name)}</div><div class="shop-blurb">${esc(t.line)}</div><div class="plant-note">Standing — the town remembers.</div></div></div>`
-    : `<div class="shoprow">${shopGlyph(TOWN_GLYPHS[t.id], false)}<div class="shop-main"><div class="shop-name">${esc(t.name)} · $${t.cost.toLocaleString('en-US')}</div><div class="shop-blurb">${esc(t.line)}</div></div><button class="stamp" data-town-buy="${t.id}" ${G.cash < t.cost ? 'disabled' : ''}>Put the money in</button></div>`).join('');
+    ? `<div class="shoprow owned">${shopGlyph(TOWN_GLYPHS[t.id], true)}<div class="shop-main"><div class="shop-name">${esc(t.name)} <span class="ownedtag">Standing</span></div><div class="shop-blurb">${esc(t.line)}</div><div class="plant-note">Standing — the town remembers.</div></div></div>`
+    : `<div class="shoprow">${shopGlyph(TOWN_GLYPHS[t.id], false)}<div class="shop-main"><div class="shop-name">${esc(t.name)}</div><div class="shop-blurb">${esc(t.line)}</div><div class="cat-price">$${t.cost.toLocaleString('en-US')}</div></div><button class="stamp" data-town-buy="${t.id}" ${G.cash < t.cost ? 'disabled' : ''}>Put the money in</button></div>`).join('');
   const FORE_GLYPHS = { shop: 'vending', pump: 'bolt', wash: 'sparkle' };
   const foreRows = SIM.FORE.map(t => {
     const owned = G.forecourt && G.forecourt[t.id];
-    if (!owned) return `<div class="shoprow">${shopGlyph(FORE_GLYPHS[t.id], false)}<div class="shop-main"><div class="shop-name">${esc(t.name)} · $${t.cost.toLocaleString('en-US')}</div><div class="shop-blurb">${esc(t.line)}</div></div><button class="stamp" data-fore-buy="${t.id}" ${G.cash < t.cost ? 'disabled' : ''}>Build it</button></div>`;
+    if (!owned) return `<div class="shoprow">${shopGlyph(FORE_GLYPHS[t.id], false)}<div class="shop-main"><div class="shop-name">${esc(t.name)}</div><div class="shop-blurb">${esc(t.line)}</div><div class="cat-price">$${t.cost.toLocaleString('en-US')}</div></div><button class="stamp" data-fore-buy="${t.id}" ${G.cash < t.cost ? 'disabled' : ''}>Build it</button></div>`;
     let extra = '';
     if (t.id === 'shop') extra = `<div class="plant-note">On the shelf: ${G.shop.stock} units · the shelf price is $${G.shop.price}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
@@ -919,7 +915,7 @@ function renderCatalog(){
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
         ${Object.keys(SIM.PUMP_MODES).map(m => `<button class="stamp sm" data-pumpmode="${m}" ${G.pump.mode === m ? 'style="border-color:var(--brass);color:var(--brass)"' : ''}>${m === 'match' ? 'Match the highway' : m === 'under' ? 'A cent under' : 'Premium'}</button>`).join('')}
       </div>`;
-    return `<div class="shoprow owned">${shopGlyph(FORE_GLYPHS[t.id], true)}<div class="shop-main"><div class="shop-name">${esc(t.name)}</div><div class="shop-blurb">${esc(t.line)}</div>${extra}</div></div>`;
+    return `<div class="shoprow owned">${shopGlyph(FORE_GLYPHS[t.id], true)}<div class="shop-main"><div class="shop-name">${esc(t.name)} <span class="ownedtag">Yours</span></div><div class="shop-blurb">${esc(t.line)}</div>${extra}</div></div>`;
   }).join('');
   const plantRows = Object.entries(SIM.PLANT).map(([id, p]) => {
     const cur = G.plant && G.plant[id];
@@ -937,7 +933,7 @@ function renderCatalog(){
       <button class="stamp" data-plant-svc="${id}" ${!cur.broken && cur.c >= 100 ? 'disabled' : ''}>${cur.broken ? `Repair — $${p.rep}` : `Service — $${p.svc}`}</button></div>`;
   }).join('');
   // Pass J3: the hiring book — a filled role shows its person; a vacant one
-  // shows the candidates, gift and catch in the open.
+  // shows the candidates, gift in the open.
   const personCard = (role, glyph) => {
     const cur = G.staff && G.staff[role];
     if (cur){
@@ -952,7 +948,6 @@ function renderCatalog(){
       return `<div class="staffcard"><div class="staff-top">${shopGlyph(glyph, true)}<div class="staff-main">
         <div class="staff-name">${p.name} — ${role === 'hk' ? 'housekeeper' : role === 'clerk' ? 'night clerk' : 'night watchman'}</div>
         <div class="staff-spec">${p.gift} · <b>Level ${lvl}</b> (${xp} night${xp === 1 ? '' : 's'} worked) · $${SIM.wageOf(G, role)} a night at this level, on the night's audit.</div>
-        <div class="hk-note"><b>The catch:</b> ${p.flaw}</div>
         <div class="stamps" style="margin-top:8px">${shiftStamps}</div>
       </div></div>
       <button class="stamp on" data-fire="${role}">On the roster — let go</button></div>`;
@@ -961,7 +956,6 @@ function renderCatalog(){
       `<div class="staffcard"><div class="staff-top">${shopGlyph(glyph, false)}<div class="staff-main">
         <div class="staff-name">${p.name}</div>
         <div class="staff-spec">${p.gift} · $${p.wage} a night.</div>
-        <div class="hk-note"><b>The catch:</b> ${p.flaw}</div>
       </div></div>
       <button class="stamp" data-hire="${id}" data-role="${role}">Hire — $${p.wage} a night</button></div>`).join('');
   };
@@ -996,18 +990,52 @@ function renderCatalog(){
         `<button class="stamp" data-fitting="${k}">${f.name} — $${f.cost}</button>`).join('') || '<span class="fobtag">Fully fitted.</span>'}</div>
       ${(fitRoom.fittings || []).length >= 2 ? '' : Object.entries(SIM.FITTINGS).filter(([k]) => !(fitRoom.fittings || []).includes(k)).map(([k, f]) =>
         `<div class="shop-blurb" style="margin-top:4px"><b>${f.name}</b> — ${f.ask ? 'Guests ask for it by name. ' : ''}${k === 'curtains' ? 'The room sleeps darker (+8 noise) and light sleepers take to it.' : k === 'desk' ? 'Crew and long-stay guests take to it (+10 match).' : k === 'fridge' ? 'Families (+8) and long-stay guests (+6) take to it.' : 'Tourists (+8), families (+6) and the road-worn (+8) take to it, and the room reads newer (+3 condition).'}</div>`).join('')}` : '';
-  // The catalog folds: one section open at a time, each under its own head.
-  const fold = (id, title, body) => `<div class="sec-head foldhead" data-fold="${id}"${id === 'bank' ? ' id="bank-anchor"' : ''}><span>${title}</span><span class="foldmark">${catOpen === id ? '−' : '+'}</span></div>${catOpen === id ? body : ''}`;
-  const buildBody = ex ? `<div class="shoprow${G.night < ex.unlock ? ' locked' : ''}">${shopGlyph('expansion', false)}<div class="shop-main"><div class="shop-name">${esc(ex.name)}</div>
-        <div class="shop-blurb">Two more doors on the court, condition 90, ready tonight. New-wing rooms let for $8 over the card rate. The mortgage rises $16 a night, and housekeeping gains a hand (+40 minutes a day).${G.night < ex.unlock ? ` The crew can start on night ${ex.unlock}.` : ''}</div>
-        <div class="payback">${paybackNote('expansion', ex.cost)}</div></div>
-        ${G.night >= ex.unlock ? `<button class="stamp" data-expand="1">Build — $${ex.cost.toLocaleString('en-US')}</button>` : `<span class="locktag">Opens night ${ex.unlock}</span>`}</div>`
+  // The catalog, opened up (2026-11-28): no folds — every section stands
+  // in one scroll under a head that summarizes itself, and the sticky
+  // till bar keeps the money in front of every buy button. catOpen now
+  // only names the section to land on (the morning doors send you to
+  // Fittings); renderCatalog consumes it on the way in.
+  const section = (id, title, sum, body) => `<div class="cat-sec" id="cat-${id}"><div class="sec-head"><span>${title}</span><span class="sec-note">${sum}</span></div>${body}</div>`;
+  const upOwnedN = SIM.UPGRADES.filter(u => owned(u.id)).length;
+  const upNext = SIM.UPGRADES.filter(u => !owned(u.id)).map(u => u.cost);
+  const sumShop = `${upOwnedN} of ${SIM.UPGRADES.length} yours` + (upNext.length ? ` · from $${Math.min(...upNext).toLocaleString('en-US')}` : ' · the set is complete');
+  const sumBuild = ex ? (G.night < ex.unlock ? `The next wing opens night ${ex.unlock}` : `The next wing — $${ex.cost.toLocaleString('en-US')}`) : 'Sixteen rooms — the whole court is built';
+  const plantStates = Object.keys(SIM.PLANT).filter(id => G.plant && G.plant[id]).map(id => G.plant[id]);
+  const sumPlant = plantStates.length
+    ? `${plantStates.length} machine${plantStates.length === 1 ? '' : 's'} in the ground` + (plantStates.some(p => p.broken) ? ' · one broken' : plantStates.some(p => p.c < 40) ? ' · one wearing thin' : ' · all sound')
+    : 'Nothing planted yet';
+  const sumTown = `${SIM.TOWN.filter(t => SIM.hasTown(G, t.id)).length} of ${SIM.TOWN.length} standing`;
+  const foreBuiltN = SIM.FORE.filter(t => G.forecourt && G.forecourt[t.id]).length;
+  const sumFore = `${foreBuiltN} of ${SIM.FORE.length} built` + (G.forecourt && G.forecourt.shop ? ` · the shelf holds ${G.shop.stock}` : '');
+  const sumRoom = `${G.rooms.filter(r => r.condition < 100 && r.state !== 'occupied').length} to repair · ${G.rooms.filter(r => r.tier !== 'renovated' && r.state !== 'occupied').length} unrenovated`;
+  const fitCount = G.rooms.reduce((a, r) => a + (r.fittings || []).length, 0);
+  const sumFit = fitCount ? `${fitCount} fitted so far` : 'Nothing fitted yet';
+  const sumHire = `${['hk', 'clerk', 'watch'].filter(r => G.staff && G.staff[r]).length} of 3 chairs filled`;
+  const sumBank = `Drawn ${money(G.credit)} of $8,000`;
+  // Honest Numbers (2026-11-28): the Build card states the whole price —
+  // the build cost and the mortgage it commits to, on the button's face —
+  // and a locked wing says exactly what it wants and how far off it is.
+  // The mortgage figures mirror the sim's settlement line (base $110 +
+  // $8 per room past eight), so the card and the register never disagree.
+  const mortgageNow = 110 + Math.max(0, G.rooms.length - 8) * 8;
+  const buildBody = ex ? (() => {
+      const locked = G.night < ex.unlock;
+      const gateFrom = G.expansions ? SIM.EXPANSIONS[G.expansions - 1].unlock : 1;
+      const toGo = ex.unlock - G.night;
+      const pct = Math.max(0, Math.min(100, Math.round(100 * (G.night - gateFrom) / Math.max(1, ex.unlock - gateFrom))));
+      return `<div class="shoprow${locked ? ' locked' : ''}">${shopGlyph('expansion', false)}<div class="shop-main"><div class="shop-name">${esc(ex.name)}</div>
+        <div class="shop-blurb">Two more doors on the court, condition 90, ready tonight. New-wing rooms let for $8 over the card rate, and housekeeping gains a hand (+40 minutes a day). The mortgage stands at $${mortgageNow.toLocaleString('en-US')} a night — this wing takes it to $${(mortgageNow + 16).toLocaleString('en-US')}.</div>
+        <div class="payback">${paybackNote('expansion', ex.cost)}</div>
+        ${locked ? `<div class="lockbar"><i style="width:${pct}%"></i></div>` : ''}</div>
+        ${locked ? `<span class="locktag">Night ${ex.unlock} · ${toGo} night${toGo === 1 ? '' : 's'} to go</span>` : `<button class="stamp" data-expand="1">Build — $${ex.cost.toLocaleString('en-US')} · +$16 a night</button>`}</div>`;
+    })()
       : '<div class="emptycard">Sixteen rooms — the whole court is built.</div>';
   const tonightBody = `<div class="shoprow">${shopGlyph('wrench', false)}<div class="shop-main"><div class="shop-name">Handyman on rounds</div>
       <div class="shop-blurb">$80 tonight. He walks the court and tightens what rattles (+1 condition everywhere), and knocks at the desk get rarer.</div></div>
       <button class="stamp ${draft && draft.handyman ? 'on' : ''}" data-handyman="1">${draft && draft.handyman ? 'Booked' : 'Book him'}</button></div>`;
-  const plantBody = `<div class="shop-blurb">Machines wear out a few points a night. Sound (40 and up) works in full; tired (15–39) works at half; failing or broken, not at all — and under 20 a machine can give out entirely, in the night, in front of everybody. A morning service puts a machine back to 100; a repair costs more and teaches the same lesson louder.</div>
-      ${plantRows}`;
+  const plantBody = `<div class="cat-gist">Sound works in full, tired at half, failing not at all — a morning service puts a machine back to 100.</div>
+      ${plantRows}
+      <div class="cat-foot">Machines wear out a few points a night. Sound (40 and up) works in full; tired (15–39) works at half; failing or broken, not at all — and under 20 a machine can give out entirely, in the night, in front of everybody. A morning service puts a machine back to 100; a repair costs more and teaches the same lesson louder.</div>`;
   const townBody = `<div class="shop-blurb">Beyond the fence is a town that can thrive or fade with you. Money put into it comes back as traffic — for good.</div>
       ${townRows}`;
   const foreBody = `<div class="shop-blurb">A second business on the same concrete — it trades on its own account, and the register keeps its little P&amp;L.</div>
@@ -1021,7 +1049,7 @@ function renderCatalog(){
   const fittingsBody = `<div class="shop-blurb">Bought for one room and fitted by the desk, in the morning. A fitting is that room's answer to a kind of guest — pick the room, then the fitting.</div>
       <div class="stamps" style="margin-top:8px">${fitStamps}</div>
       ${fitPanel}`;
-  const hiringBody = `<div class="shop-blurb">You don't hire a role any more — you hire a person, gift and catch together, and the catch never comes off. Wages are nightly, hiring happens in the morning, and if you let someone go in the morning, tonight's wage is never charged. People learn the place, too: levels at 8, 20, 38 and 60 nights worked bring more minutes, cleaner cleans and softer knocks — and wages rise 6% a level. Shifts sit on each roster card: an evening housekeeper trades the morning pool for rooms that wear less dirt; a clerk on morning cover turns rooms early and writes the replies, but is home by noon when the knocks come.</div>
+  const hiringBody = `<div class="cat-gist">You hire a person, not a role — each with their own gift, wages nightly, and levels as they learn the place. Shifts sit on each roster card.</div>
       <div class="hk-note">${G.rooms.length <= 8
         ? 'Honest word on the housekeeping job itself: at eight doors the minutes are comfort, not need — the morning pool covers the work. Buy any of them with profit, not hope; the job earns its keep once the wings grow.'
         : G.rooms.length <= 12
@@ -1031,7 +1059,8 @@ function renderCatalog(){
       <div class="hk-note" style="margin-top:12px">Honest word on the clerk's job itself: it earns its keep on full, rowdy nights, when the knocks come. On quiet ones a clerk is a lamp left burning — company, at a nightly wage.</div>
       ${clerkBook}
       <div class="hk-note" style="margin-top:12px">Honest word on the watchman's job itself: he earns his keep on the nights trouble would have knocked — most nights you will never know what he prevented, which is the job. His one loud tool is the eject: on a noise knock, a watchman who will lay a hand can walk the loud room out. The desk keeps the guest who knocked, loses the loud room for the night, and cleans it in the morning.</div>
-      ${watchBook}`;
+      ${watchBook}
+      <div class="cat-foot">You don't hire a role any more — you hire a person, and what they bring is what they bring. Wages are nightly, hiring happens in the morning, and if you let someone go in the morning, tonight's wage is never charged. People learn the place, too: levels at 8, 20, 38 and 60 nights worked bring more minutes, cleaner cleans and softer knocks — and wages rise 6% a level. Shifts sit on each roster card: an evening housekeeper trades the morning pool for rooms that wear less dirt; a clerk on morning cover turns rooms early and writes the replies, but is home by noon when the knocks come.</div>`;
   const bankBody = `<div class="shop-blurb">Credit drawn: <b>${money(G.credit)}</b> of $8,000, at 0.25% a night on the first $4,000 and 0.5% past it. Anything cash cannot cover draws on the line by itself.</div>
       <div class="stamps" style="margin-top:8px">
         <button class="stamp" data-credit="500" ${G.credit >= 8000 ? 'disabled' : ''}>Draw $500</button>
@@ -1039,29 +1068,31 @@ function renderCatalog(){
         <button class="stamp" data-credit="-500" ${G.credit <= 0 ? 'disabled' : ''}>Repay $500</button>
         <button class="stamp" data-credit="repayAll" ${G.credit <= 0 ? 'disabled' : ''}>Repay all</button>
       </div>`;
+  const keepScroll = window.scrollY;
   app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning') + deskOpen(`
     <div class="paper register">
       <div class="reg-title">The Supply Catalog — &amp; the Bank Envelope</div>
       <div class="reg-head">Order in the morning; it is yours by the desk.</div>
-      <div class="reg-sub">Cash in the till: <b>${money(G.cash)}</b> <button class="stamp sm" id="btn-bankjump">The bank envelope ↓</button></div>
+      <div class="catbar"><span>In the till <b>${money(G.cash)}</b></span><span>Credit <b>${money(G.credit)}</b> of $8,000</span><button class="stamp sm" id="btn-bankjump">The bank envelope ↓</button></div>
       ${comboNote ? `<div class="combolit-note">★ The pair is lit — <b>${esc(comboNote.name)}</b>. ${esc(comboNote.line)}</div>` : ''}
       ${prestigeBlock}
-      ${fold('shop', 'Upgrades', items)}
-      ${fold('build', 'Build', buildBody)}
-      ${fold('tonight', 'Tonight', tonightBody)}
-      ${fold('plant', 'The plant', plantBody)}
-      ${fold('town', 'The town', townBody)}
-      ${fold('forecourt', 'The forecourt', foreBody)}
-      ${fold('roomwork', 'Room work', roomworkBody)}
-      ${fold('fittings', 'Fittings — room by room', fittingsBody)}
-      ${fold('hiring', 'The hiring book', hiringBody)}
-      ${fold('bank', 'The bank envelope', bankBody)}
+      ${section('shop', 'Upgrades', sumShop, items)}
+      ${section('build', 'Build', sumBuild, buildBody)}
+      ${section('tonight', 'Tonight', 'Handyman on rounds — $80', tonightBody)}
+      ${section('plant', 'The plant', sumPlant, plantBody)}
+      ${section('town', 'The town', sumTown, townBody)}
+      ${section('forecourt', 'The forecourt', sumFore, foreBody)}
+      ${section('roomwork', 'Room work', sumRoom, roomworkBody)}
+      ${section('fittings', 'Fittings — room by room', sumFit, fittingsBody)}
+      ${section('hiring', 'The hiring book', sumHire, hiringBody)}
+      ${section('bank', 'The bank envelope', sumBank, bankBody)}
     </div>
     <div class="center"><button class="btn btn-ghost" id="btn-back">${(G.phase === 'morning' && !G.tonight) ? 'Back to the register' : 'Back to the desk'}</button></div>`);
+  if (keepScroll) window.scrollTo(0, keepScroll);
+  if (catOpen){ const target = document.getElementById('cat-' + catOpen); catOpen = ''; if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 40); }
   document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const r = SIM.purchase(G, b.dataset.buy); if (r.error) alert(r.error); else { sfx('coin'); if (r.comboLit) lastCombo = { name: r.comboLit, line: r.comboLine }; save(); render(); } });
-  document.querySelectorAll('[data-fold]').forEach(h => h.onclick = () => { catOpen = catOpen === h.dataset.fold ? '' : h.dataset.fold; sfx('tick'); render(); });
   const bj = document.getElementById('btn-bankjump');
-  if (bj) bj.onclick = () => { catOpen = 'bank'; render(); setTimeout(() => { const t = document.getElementById('bank-anchor'); if (t) t.scrollIntoView({ block: 'start' }); }, 60); };
+  if (bj) bj.onclick = () => { const t = document.getElementById('cat-bank'); if (t) t.scrollIntoView({ block: 'start' }); };
   const pm = document.getElementById('btn-prestige-more');
   if (pm) pm.onclick = () => { prestigeMore = !prestigeMore; sfx('tick'); render(); };
   const eb = document.querySelector('[data-expand]');
@@ -1086,6 +1117,76 @@ function renderCatalog(){
   document.querySelectorAll('[data-shelf]').forEach(b => b.onclick = () => { SIM.setShelfPrice(G, +b.dataset.shelf); sfx('stamp'); save(); render(); });
   document.querySelectorAll('[data-pumpmode]').forEach(b => b.onclick = () => { SIM.setPumpMode(G, b.dataset.pumpmode); sfx('stamp'); save(); render(); });
   document.querySelectorAll('[data-plant-svc]').forEach(b => b.onclick = () => { const r = SIM.servicePlant(G, b.dataset.plantSvc); if (r.error) alert(r.error); else { sfx('coin'); save(); render(); } });
+  document.getElementById('btn-back').onclick = () => { uiView = 'desk'; render(); };
+}
+
+// The Room Sheet (2026-11-28): one room on one sheet — its facts, its
+// repair, its renovation and its fittings, reached by tapping its door
+// in the morning scene. The catalog keeps the whole store; this is the
+// room's own page in it. Every action calls the same sim verbs the
+// catalog's sections call.
+function renderRoom(){
+  SIM.ensureSeason(G);
+  const room = G.rooms.find(r => r.id === roomPick);
+  if (!room){ uiView = 'desk'; renderMorning(); return; }
+  const occ = room.state === 'occupied';
+  const stateLine = room.state === 'dirty'
+    ? 'Standing dirty — it cannot sell tonight until it is cleaned.'
+    : occ
+    ? `${esc(room.guest.name)} is in — ${SIM.SEGMENTS[room.guest.segment].label.toLowerCase()}, ${room.guest.nightsLeft} night${room.guest.nightsLeft === 1 ? '' : 's'} to run.`
+    : 'Ready — made up for tonight.';
+  const quirkLine = room.quirk && SIM.QUIRKS[room.quirk] ? SIM.QUIRKS[room.quirk].name : 'No particular character';
+  const tierLine = room.tier === 'renovated'
+    ? `Renovated — ${SIM.FINISHES[room.finish] ? SIM.FINISHES[room.finish].name : 'quiet finish'} finish, lets at the premium card.`
+    : 'Standard — not yet renovated.';
+  const fitted = room.fittings || [];
+  const condCol = room.condition >= 70 ? '#2F6F6A' : room.condition >= 45 ? '#B07E2E' : '#C0452F';
+  const dirtyBlock = room.state === 'dirty' ? `
+      <div class="hk-note" style="margin-top:10px">Cleaning is planned in The House, never bought — this room's clean is a morning decision, like the rest.</div>
+      <div class="stamps" style="margin-top:8px"><button class="stamp" id="btn-room-house">Plan its clean — The House</button></div>` : '';
+  const repairRow = (!occ && room.condition < 100) ? `
+    <div class="shoprow">${shopGlyph('wrench', false)}<div class="shop-main"><div class="shop-name">Repair</div>
+      <div class="shop-blurb">Done on the tap — condition +25.</div></div>
+      <button class="stamp" data-repair="${room.id}">Repair — $55</button></div>` : '';
+  const finishPanel = renovPick === room.id ? `
+      <div class="shop-blurb" style="margin-top:8px">Renovate <b>Room ${room.id}</b> — $950, condition back to 100, lets for $7 over the card rate. The finish is the room's character from here on; pick the one this door wants:</div>
+      <div class="stamps" style="margin-top:6px">${Object.entries(SIM.FINISHES).map(([k, f]) =>
+        `<button class="stamp" data-finish="${k}">${f.name}</button>`).join('')}
+        <button class="stamp" data-finish-cancel="1">Not yet</button></div>
+      ${Object.values(SIM.FINISHES).map(f => `<div class="shop-blurb" style="margin-top:4px"><b>${f.name}</b> — ${f.blurb}</div>`).join('')}` : '';
+  const renovRow = (!occ && room.tier !== 'renovated' && renovPick !== room.id) ? `
+    <div class="shoprow">${shopGlyph('sparkle', false)}<div class="shop-main"><div class="shop-name">Renovate</div>
+      <div class="shop-blurb">Condition back to 100, and the room reads renovated (+8 when guests judge it). A renovation takes a finish — quiet, plush or bright — and the finish stays with the room.</div></div>
+      <button class="stamp" data-renovate="${room.id}">Renovate — $950</button></div>` : '';
+  const fitBlock = `
+      <div class="shop-blurb" style="margin-top:12px"><b>Fittings</b> — bought for this room and fitted by the desk, in the morning. A fitting is the room's answer to a kind of guest. Two fittings to a room — the walls are only so big.</div>
+      <div class="stamps" style="margin-top:6px">${fitted.length >= 2 ? '<span class="fobtag">Fully fitted — two to a room.</span>' : Object.entries(SIM.FITTINGS).filter(([k]) => !fitted.includes(k)).map(([k, f]) =>
+        `<button class="stamp" data-fitting="${k}">${f.name} — $${f.cost}</button>`).join('')}</div>
+      ${fitted.length >= 2 ? '' : Object.entries(SIM.FITTINGS).filter(([k]) => !fitted.includes(k)).map(([k, f]) =>
+        `<div class="shop-blurb" style="margin-top:4px"><b>${f.name}</b> — ${f.ask ? 'Guests ask for it by name. ' : ''}${k === 'curtains' ? 'The room sleeps darker (+8 noise) and light sleepers take to it.' : k === 'desk' ? 'Crew and long-stay guests take to it (+10 match).' : k === 'fridge' ? 'Families (+8) and long-stay guests (+6) take to it.' : 'Tourists (+8), families (+6) and the road-worn (+8) take to it, and the room reads newer (+3 condition).'}</div>`).join('')}`;
+  app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning') + deskOpen(`
+    <div class="paper register">
+      <div class="reg-title">Room ${room.id}</div>
+      <div class="reg-head">${stateLine}</div>
+      <div class="shop-blurb" style="margin-top:8px"><b>Condition ${Math.round(room.condition)}</b> — ${tierLine}</div>
+      <div class="condbar"><i style="width:${Math.max(0, Math.round(room.condition))}%;background:${condCol}"></i></div>
+      <div class="shop-blurb" style="margin-top:6px">${esc(quirkLine)}. Fitted: ${fitted.length ? fitted.map(f => SIM.FITTINGS[f].name).join(', ') : 'nothing yet'}.</div>
+      ${dirtyBlock}
+      ${repairRow}
+      ${renovRow}
+      ${finishPanel}
+      ${fitBlock}
+    </div>
+    <div class="center"><button class="btn btn-ghost" id="btn-back">Back to the morning</button></div>`);
+  document.querySelectorAll('[data-repair]').forEach(b => b.onclick = () => { const r = SIM.roomWork(G, 'repair', Number(b.dataset.repair)); if (r.error) alert(r.error); else { sfx('coin'); save(); render(); } });
+  document.querySelectorAll('[data-renovate]').forEach(b => b.onclick = () => { renovPick = Number(b.dataset.renovate); render(); });
+  document.querySelectorAll('[data-finish]').forEach(b => b.onclick = () => { const r = SIM.roomWork(G, 'renovate', roomPick, b.dataset.finish); if (r.error) alert(r.error); else { sfx('coin'); renovPick = null; } save(); render(); });
+  const fcb = document.querySelector('[data-finish-cancel]');
+  if (fcb) fcb.onclick = () => { renovPick = null; render(); };
+  document.querySelectorAll('[data-fitting]').forEach(b => b.onclick = () => { const r = SIM.roomWork(G, 'fitting', roomPick, b.dataset.fitting); if (r.error) alert(r.error); else { sfx('coin'); save(); render(); } });
+  const bh = document.getElementById('btn-room-house');
+  if (bh) bh.onclick = () => { uiView = 'desk'; uiTab = 'house'; sfx('page'); render();
+    setTimeout(() => { const t = document.getElementById('hk-room-' + room.id); if (t) t.scrollIntoView({ block: 'center' }); }, 60); };
   document.getElementById('btn-back').onclick = () => { uiView = 'desk'; render(); };
 }
 
@@ -1436,6 +1537,7 @@ function render(){
     else if (uiView === 'wall') renderWall();
     else if (uiView === 'calendar') renderCalendar();
     else if (uiView === 'catalog') renderCatalog();
+    else if (uiView === 'room') renderRoom();
     else if (G.phase === 'arrivals') renderArrivals();
     else renderMorning();
   }

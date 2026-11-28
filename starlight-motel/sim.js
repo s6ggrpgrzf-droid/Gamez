@@ -204,7 +204,6 @@ const SIM = (() => {
     if (g.squeeze === undefined) g.squeeze = false;
     if (!g.staff || typeof g.staff !== 'object') g.staff = { hk: null, clerk: null };
     if (g.staff.watch === undefined) g.staff.watch = null;
-    if (g.ejectWord === undefined) g.ejectWord = null;
     if (g.serviceTicket === undefined) g.serviceTicket = null;
     if (g.guide === undefined) g.guide = null;
     if (g.rivalAnswer === undefined) g.rivalAnswer = null;
@@ -266,37 +265,31 @@ const SIM = (() => {
     return full;
   }
   // ---------- Pass J3: THE HIRING BOOK (Travellers Rest's staff) ----------
-  // You don't hire a role any more; you hire a person — a gift and a catch,
-  // and the catch never comes off. g.staff holds person ids ('mabel'), with
+  // You don't hire a role any more; you hire a person — a gift, a wage
+  // and a pair of hands. (The catches were struck 2026-11-28, at the
+  // owner's word: nobody on this book works against the house.)
+  // g.staff holds person ids ('mabel'), with
   // the E3 boolean shape migrated by ensureSeason (true = the steady hand).
   const PEOPLE = {
     darlene: { role:'hk', name:'Darlene Voss', wage:44, minutes:150,
-      gift:'Thorough — +150 housekeeping minutes a day, the deepest pool on the book.',
-      flaw:'Heavy-handed — the plant wears a point faster every night it runs under her care.' },
+      gift:'Thorough — +150 housekeeping minutes a day, the deepest pool on the book.', },
     mabel:   { role:'hk', name:'Mabel Okafor', wage:38, minutes:120,
-      gift:'Steady — the classic +120 minutes, no surprises either way.',
-      flaw:'Set in her ways — supplies run $5 a night over, every night, itemised and unrepentant.' },
+      gift:'Steady — the classic +120 minutes, no surprises either way.', },
     rosa:    { role:'hk', name:'Rosa Delgado', wage:33, minutes:135,
-      gift:'Fast — +135 minutes a day at the lowest wage on the book.',
-      flaw:'Cuts corners — a room she has cleaned is never quite clean; a film of the dirt stays. The corners show.' },
+      gift:'Fast — +135 minutes a day at the lowest wage on the book.', },
     eddie:   { role:'clerk', name:'Eddie Kowalski', wage:30, soften:4,
-      gift:'A night owl — a knock he has half-answered lands four points softer.',
-      flaw:'Forgets to charge — the till comes up $1.20 short for every room in house.' },
+      gift:'A night owl — a knock he has half-answered lands four points softer.', },
     frankie: { role:'clerk', name:'Frankie Boone', wage:36, soften:7,
-      gift:'A silver tongue — a knock he has half-answered lands seven points softer still.',
-      flaw:'Generous with comps — a comped guest costs $10 over the rate. He throws in pie.' },
+      gift:'A silver tongue — a knock he has half-answered lands seven points softer still.', },
     wanda:   { role:'clerk', name:'Wanda Pierce', wage:26, soften:4,
-      gift:'By the book — a knock she has half-answered lands four points softer, at the lowest wage on the book.',
-      flaw:'Rubs people wrong — your review replies travel a quarter less far under her hand.' },
+      gift:'By the book — a knock she has half-answered lands four points softer, at the lowest wage on the book.', },
     hollis:  { role:'watch', name:'Hollis Brandt', wage:34, deter:0.25, eject:true,
-      gift:'A presence — trouble at the desk runs a quarter rarer, and he can walk a loud party out.',
-      flaw:'A face like weather — families and tourists judge the amenities two points colder with him looming in the dark.' },
-    petra:   { role:'watch', name:'Petra Lindqvist', wage:28, deter:0.10, eject:false,
-      gift:'Quiet rounds — the court stays hushed under her: every stay judges the noise four points kinder.',
-      flaw:'Won’t lay a hand — under Petra there is no ejecting anybody. She will fetch you to the desk and watch you handle it.' },
+      gift:'A presence — trouble at the desk runs a quarter rarer, and he can walk a loud party out.', },
+    petra:   { role:'watch', name:'Petra Lindqvist', wage:28, deter:0.10, eject:true,
+      gift:'Quiet rounds — the court stays hushed under her: every stay judges the noise four points kinder.', },
     doyle:   { role:'watch', name:'Doyle Riggs', wage:42, deter:0.40, eject:true,
       gift:'Ex-cop — trouble at the desk runs 40% rarer, and his ejects are final.',
-      flaw:'The road talks — every eject under Doyle is highway gossip by morning, and the next night’s road runs thinner for it.' }
+      }
   };
   function staffPerson(g, role){
     const v = g.staff && g.staff[role];
@@ -399,7 +392,6 @@ const SIM = (() => {
     const stars = co.review.stars;
     const bucket = stars >= 4 ? 'good' : stars === 3 ? 'mid' : 'bad';
     let rMult = replyMult(tone, stars);
-    if (g.staff && g.staff.clerk === 'wanda') rMult = 1 + (rMult - 1) * 0.75; // Wanda's hand: the word travels less far
     if (g.staff && g.staff.clerk && g.shifts && g.shifts.clerk === 'morning') rMult += 0.03; // morning cover writes the replies fresh
     g.reply = { night: g.night, idx, tone, stars, mult: rMult, text: REPLIES[tone][bucket] };
     if (Array.isArray(g.reviewWall)){
@@ -544,11 +536,10 @@ const SIM = (() => {
     // Nightly wear, settled in resolveNight. Returns the ids that broke.
     const broke = [];
     if (!g.plant) return broke;
-    const heavyHand = g.staff && g.staff.hk === 'darlene' ? 1 : 0; // Darlene's catch
     for (const id of Object.keys(g.plant)){
       const p = g.plant[id];
       if (p.broken) continue;
-      p.c = clamp(p.c - (2 + Math.floor(plantHash(g, id, 3) * 4) + heavyHand), 0, 100);
+      p.c = clamp(p.c - (2 + Math.floor(plantHash(g, id, 3) * 4)), 0, 100);
       if (p.c < 20 && plantHash(g, id, 7) * 100 < (20 - p.c) * 2){ p.broken = true; p.c = 0; broke.push(id); }
     }
     return broke;
@@ -659,7 +650,6 @@ const SIM = (() => {
     }
     if (g.reply && g.reply.night === night) f *= g.reply.mult;
     else if (g.reply && g.reply.night === night - 1) f *= Math.sqrt(g.reply.mult); // the word is still travelling, fainter
-    if (g.ejectWord && g.ejectWord.night === night) f *= 0.96; // Pass J5: Doyle's eject is highway gossip for a night
     if (g.guideWord && night >= g.guideWord.from && night <= g.guideWord.until) f *= g.guideWord.mult; // Pass J8: the guide is being carried this week
     if (g.mkt){
       if (g.mkt.focus[segKey]) f *= 1.25; // Pass J9: a campaign talks to one road at a time
@@ -1216,16 +1206,15 @@ const SIM = (() => {
       if (inc.kind !== 'noise') return { error: 'The watchman handles people, not plumbing.' };
       const watchP = staffPerson(g, 'watch');
       if (!watchP) return { error: 'Nobody on watch to walk them out.' };
-      if (!watchP.eject) return { error: `${watchP.name} won’t lay a hand — that was the catch, in the open.` };
+      if (!watchP.eject) return { error: `${watchP.name} won’t lay a hand — you’ll have to handle this one yourself.` };
       const loud = g.rooms.filter(r => Math.abs(r.id - room.id) === 1 && r.state === 'occupied' && r.guest)
         .sort((a, b) => (b.guest.dealStay ? 1 : 0) - (a.guest.dealStay ? 1 : 0))[0];
       if (!loud) return { error: 'Nobody next door to walk out — that noise is a television, not a party.' };
       loud.guest = null; loud.state = 'dirty'; loud.dirt = 55;
-      if (g.staff.watch === 'doyle'){ ensureSeason(g); g.ejectWord = { night: g.night + 1 }; }
       guest.recovery = 10;
     }
     else if (action === 'fix'){ g.cash = Math.round((g.cash - 28) * 100) / 100; guest.recovery = 12; }
-    else if (action === 'comp'){ g.cash = Math.round((g.cash - guest.ratePaid - (g.staff && g.staff.clerk === 'frankie' ? 10 : 0)) * 100) / 100; guest.recovery = 12; guest.compProtected = true; }
+    else if (action === 'comp'){ g.cash = Math.round((g.cash - guest.ratePaid) * 100) / 100; guest.recovery = 12; guest.compProtected = true; }
     else if (action === 'ride'){ guest.recovery = -14; }
     else if (action === 'move'){
       const target = g.rooms.find(r => r.id === targetRoomId);
@@ -1297,7 +1286,7 @@ const SIM = (() => {
       const lvl = CLEAN_LEVELS[plan.cleans[room.id]] || CLEAN_LEVELS.skip;
       if (lvl.dirt !== null){ room.dirt = lvl.dirt; room.state = 'ready';
         if (staffPerson(g, 'hk') && !(g.shifts && g.shifts.hk === 'evening')){ const hkLvl = personLevel(g, g.staff.hk); if (hkLvl > 1) room.dirt = Math.max(0, room.dirt - (hkLvl - 1) * 2); }
-        if (g.staff && g.staff.hk === 'rosa') room.dirt = Math.max(room.dirt, 8); }
+      }
     }
     // Fix Pass 4: a room left standing dirty is part of the week's
     // cleanliness too. Check-ins alone could never average under 68 — the
@@ -1731,7 +1720,6 @@ const SIM = (() => {
     let amen = g.amenities + plantAmenity(g) + rf(g, -4, 4);
     if (plantBroken(g, 'heater')) amen -= 6;
     if (plantBroken(g, 'ice')) amen -= 2;
-    if (g.staff && g.staff.watch === 'hollis' && (guest.segment === 'family' || guest.segment === 'tourist')) amen -= 2; // his face, looming
     if (hasUpgrade(g, 'pool') && plantFactor(g, 'pool') > 0 && poolRooms(g).includes(room.id)) amen += 5; // Pass J7: beside the pool
     if (hasUpgrade(g, 'breakfast') && room.id <= 2) amen += 4; // Pass J7: beside the breakfast nook
     if (hasTown(g, 'drivein') && (guest.segment === 'family' || guest.segment === 'tourist')) amen += 2; // Pass J10: a night at the pictures counts
@@ -1970,8 +1958,6 @@ const SIM = (() => {
     if (g.handymanTonight) costs.handyman = hasTown(g, 'garage') ? 50 : 80; // Pass J10: the garage owes you
     const staffWage = wageOf(g, 'hk') + wageOf(g, 'clerk') + wageOf(g, 'watch');
     if (staffWage) costs.staff = staffWage;
-    if (g.staff && g.staff.hk === 'mabel') costs.supplies = roundMoney(costs.supplies + 5); // her ways, itemised
-    if (g.staff && g.staff.clerk === 'eddie' && occ > 0) costs.tillshort = roundMoney(1.2 * occ); // he forgets to charge
     if (serviceCost) costs.service = serviceCost;
     const mkt = mktCost(g); if (mkt) costs.marketing = mkt; // Pass J9: the word gets out, nightly
     // Insurance and the county are owed whether a single door sold or not —
@@ -2056,8 +2042,6 @@ const SIM = (() => {
       }
     }
     const levelLine = levelUps.join(' ');
-    const ejectLine = (g.ejectWord && g.ejectWord.night === g.night)
-      ? 'The road is talking about the ejection at the Starlight — the pools run thin tonight, and Doyle calls it rent.' : '';
     // Review pass: the adverts answer for themselves — whoever they
     // brought in tonight is counted at the desk, and named here.
     let mktLine = '';
@@ -2097,7 +2081,7 @@ const SIM = (() => {
     const report = { night: g.night, dow: DOW_NAMES[dowOf(g.night)], revenue, roomRevenue, vendingRevenue, voucherRevenue, foreRevenue, foreLine: foreLines.join(' '), costs, costTotal,
                      profit, cashAfter: g.cash, occupied: occ, checkouts,
                      ratingAfter: g.rating, turnedAwayTotal: g.stats.turnedAway, droveOn: g.droveOn || 0,
-                     phoneDeposit, phoneLine, blockLine, regularLine, squeezeLine, plantLine, levelLine, ejectLine, serviceLine,
+                     phoneDeposit, phoneLine, blockLine, regularLine, squeezeLine, plantLine, levelLine, serviceLine,
                      creditDrawn, creditAfter: g.credit };
     if (segLine) report.segLine = segLine;
     if (mktLine) report.mktLine = mktLine;

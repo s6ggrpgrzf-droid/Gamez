@@ -1137,3 +1137,16 @@ body{ -webkit-tap-highlight-color:transparent; }
 #scene.chart .u-quirk{ font-size:6.5px; letter-spacing:0; white-space:normal; text-align:center; line-height:1.25; right:7px; }
 /* ============ REVIEW PASS 3: THE MORNING DOORS ARE LIVE ============ */
 #scene.doors-live .unit{ cursor:pointer; }
+/* ============ THE CATALOG, OPENED UP (2026-11-28) ============ */
+.catbar{ position:sticky; top:6px; z-index:30; display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap;
+  background:linear-gradient(180deg,#FFFDF6,#F7ECD2); border:1px solid rgba(122,90,32,.35); border-radius:12px;
+  padding:8px 12px; margin-top:10px; font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:#33261A;
+  box-shadow:0 4px 14px rgba(51,38,26,.13); }
+.catbar b{ font-size:13.5px; }
+.catbar .stamp{ margin-left:auto; }
+.cat-sec{ scroll-margin-top:124px; }
+.cat-price{ font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:14px; color:#7A5A20; margin-top:3px; }
+.cat-gist{ font-family:'Source Serif 4',serif; font-size:13.5px; line-height:1.5; color:rgba(51,38,26,.78); margin-top:2px; }
+.cat-foot{ font-family:'Source Serif 4',serif; font-size:12.5px; line-height:1.55; color:rgba(51,38,26,.6); margin-top:10px; }
+.lockbar{ height:5px; border-radius:3px; background:rgba(110,87,65,.18); overflow:hidden; margin-top:7px; max-width:230px; }
+.lockbar i{ display:block; height:100%; background:#B07E2E; border-radius:3px; }
