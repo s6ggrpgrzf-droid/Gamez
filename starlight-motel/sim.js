@@ -1791,15 +1791,41 @@ const SIM = (() => {
     }
   }
 
+  // THE WORTH OF THE PLACE (2026-11-28, the Legend accounting): the
+  // season's success is judged the way the tycoon field judges it —
+  // company value, not the drawer. Cash is what keeps the doors open
+  // (bankruptcy still reads the cash alone); worth is what the summer
+  // is graded on: the drawer plus everything standing, at the prices
+  // printed on the cards it was bought from. Every input is a record
+  // the sim already keeps — no new state, and a player can check the
+  // figure against their own receipts.
+  function buildValueOf(g){
+    let v = 0;
+    for (let i = 0; i < (g.expansions || 0) && i < EXPANSIONS.length; i++) v += EXPANSIONS[i].cost;
+    for (const id of (g.upgrades || [])){ const u = UPGRADES.find(x => x.id === id); if (u) v += u.cost; }
+    for (const r of (g.rooms || [])){
+      if (r.tier === 'renovated') v += 950;
+      for (const f of (r.fittings || [])) if (FITTINGS[f]) v += FITTINGS[f].cost;
+    }
+    for (const pid of Object.keys(g.plant || {})){ const p = PLANT[pid]; if (p && p.cost) v += p.cost; }
+    for (const id of (g.town || [])){ const t = TOWN.find(x => x.id === id); if (t) v += t.cost; }
+    for (const id of Object.keys(g.forecourt || {})){ const t = FORE.find(x => x.id === id); if (t && g.forecourt[id]) v += t.cost; }
+    return v;
+  }
+  // Net of the credit line, the way RCT's company value nets the loan:
+  // money drawn is not money owned.
+  function worthOf(g){ return Math.round(g.cash) - Math.round(g.credit || 0) + buildValueOf(g); }
+
   function computeEnding(g){
     ensureSeason(g);
     const cash = Math.round(g.cash), rating = g.rating;
+    const walls = buildValueOf(g), worth = cash + walls;
     let tier, title, text;
-    if (cash >= 18000 && rating >= 4.2){ tier = 'legend'; title = 'Starlight Legend';
-      text = 'The till is full, the board is kind, and the star over the court is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
-    else if (cash >= 10000 && rating >= 3.5){ tier = 'saved'; title = 'Season Saved';
-      text = 'The Starlight comes through the summer with money in the drawer and its name in good standing. The mortgage company sends statements, not warnings.'; }
-    else if (cash >= 4000){ tier = 'scraped'; title = 'Scraped By';
+    if (worth >= 18000 && rating >= 4.2){ tier = 'legend'; title = 'Starlight Legend';
+      text = 'Count the drawer and count the walls and the summer comes to a number worth framing. The board is kind, and the star over the court is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
+    else if (worth >= 10000 && rating >= 3.5){ tier = 'saved'; title = 'Season Saved';
+      text = 'The Starlight comes through the summer worth more standing than it started, with its name in good standing. The mortgage company sends statements, not warnings.'; }
+    else if (worth >= 4000){ tier = 'scraped'; title = 'Scraped By';
       text = 'The sign stays lit and the deed stays yours — barely. Another summer like this one and the arithmetic changes, but this summer, you held.'; }
     else { tier = 'bank'; title = 'The Bank Takes the Sign';
       text = 'The season ends with the numbers where they are. The bank is patient right up until it is not, and this was the summer it stopped being patient.'; }
@@ -1815,7 +1841,7 @@ const SIM = (() => {
     if (st.fiveStarReviews >= 25) trophies.push({ name: 'Five-Star Wall', text: `${st.fiveStarReviews} five-star reviews pinned to the board.` });
     if (st.incidentsHandled >= 6) trophies.push({ name: 'Calm Hands', text: `${st.incidentsHandled} knocks at the desk, seen to in person.` });
     if (g.upgrades.length >= 8) trophies.push({ name: 'Kept Improving', text: `${g.upgrades.length} lines of the catalog, bought and bolted on.` });
-    return { tier, title, text, cash, rating, trophies };
+    return { tier, title, text, cash, rating, trophies, walls, worth };
   }
 
   function resolveNight(g){
@@ -2110,13 +2136,16 @@ const SIM = (() => {
     if (g.credit > 4000 && !g.bankLetter) g.bankLetter = { night: g.night + 1, credit: g.credit };
     // Night 42 is the halfway mark: the standing gets written down, pace and all.
     if (report.night === 42 && !g.standing){
-      const proj = Math.round(2 * g.cash - 4250);
+      // The pace is judged on the same measure as the ending: the
+      // projected drawer plus what's already standing (walls don't
+      // shrink in the second half).
+      const proj = Math.round(2 * g.cash - 4250) - Math.round(g.credit || 0) + buildValueOf(g);
       const pace = (g.rating >= 4.2 && proj >= 18000) ? 'Starlight Legend'
                  : (g.rating >= 3.5 && proj >= 10000) ? 'Season Saved'
                  : (proj >= 4000) ? 'Scraped By' : 'The Bank Takes the Sign';
       g.standing = { night: 43, cash: Math.round(g.cash), rating: +g.rating.toFixed(2),
                      occ: g.stats.possibleRoomNights ? Math.round(100 * g.stats.roomNights / g.stats.possibleRoomNights) : 0,
-                     pace, proj };
+                     pace, proj, worth: worthOf(g) };
     }
     // Pass J8: the guide prints at the halfway mark and again in the run-in.
     if (!g.tonight && (report.night === 42 || report.night === 77)){
@@ -2242,7 +2271,7 @@ const SIM = (() => {
            purchase, purchaseExpansion, roomWork, adjustCredit, ensureSeason, hasUpgrade,
            PLANT, buyPlant, servicePlant, settlePlant, plantFactor,
            PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize,
-           prestige, prestigeDetail, bookProb, guideRows,
+           prestige, prestigeDetail, buildValueOf, worthOf, bookProb, guideRows,
            AD_TIERS, mktCost, setFocus, setAdTier, setPackage,
            TOWN, hasTown, buyTown, segLevel, SEG_XP_AT,
            FORE, SHELF_PRICES, PUMP_MODES, buyForecourt, buyStock, setShelfPrice, setPumpMode,

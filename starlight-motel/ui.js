@@ -588,7 +588,8 @@ function renderMorning(){
       ${!G.tonight && !G.regularGone && G.night >= 28 && (G.night - 1) % 7 === 6 ? `<div class="season-next">Tomorrow night is a Friday: <b>Earl Dobbins</b> drives his route and Room 4 is his. Keep it empty and cleaned, and he'll keep coming.</div>` : ''}
       ${!G.tonight && !G.regularGone && G.night >= 29 && (G.night - 1) % 7 === 0 ? `<div class="season-next">Tonight: <b>Earl Dobbins</b>, his Friday room — <b>Room 4</b>. Leave it empty and ready at the desk and he takes it at the card, no fuss.${G.regular && G.regular.kept ? ` He has kept <b>${G.regular.kept} ${G.regular.kept === 1 ? 'Friday' : 'Fridays'}</b> so far.` : ''}${G.regular && G.regular.streakMiss === 1 ? ` <b>He drove on last Friday — one more dark Friday and he takes his route elsewhere.</b>` : ''}</div>` : ''}
       ${!G.tonight && (G.credit >= 6000 || G.cash < 0) ? `<div class="season-next"><b>The squeeze is on.</b> The line stands at $${G.credit.toLocaleString('en-US')} of $8,000${G.cash < 0 ? ', and the cash is under water' : ''}. The phone will ring more; the deals on the desk will run meaner. Claw the line back under $6,000 and it eases.</div>` : ''}
-      <div class="season-goal">Season Saved asks <b>$10,000 and 3.5★</b> by Night 84. ${G.credit > 0 ? `Credit line: <b>${money(G.credit)}</b> of $8,000 drawn.` : 'The $8,000 credit line sits untouched in its envelope.'}</div>
+      ${!G.tonight ? `<div class="season-next" style="margin-top:6px"><b>The place, all told</b> — ${money(SIM.worthOf(G))}: ${money(G.cash)} in the drawer, ${money(SIM.buildValueOf(G))} standing in the walls${G.credit > 0 ? `, less ${money(G.credit)} still owed on the line` : ''}. The summer is graded on all of it, not the drawer alone.</div>` : ''}
+      <div class="season-goal">Starlight Legend asks <b>$18,000 all told and 4.2★</b> by Night 84; Season Saved, <b>$10,000 and 3.5★</b>. ${G.credit > 0 ? `Credit line: <b>${money(G.credit)}</b> of $8,000 drawn.` : 'The $8,000 credit line sits untouched in its envelope.'}</div>
       <div class="deskrow" style="margin-top:10px"><button class="btn btn-ghost dk" id="btn-calendar">The season calendar</button><button class="btn btn-ghost dk" id="btn-catalog">Supply catalog &amp; bank</button></div>
     </div>`;
 
@@ -609,7 +610,7 @@ function renderMorning(){
 
   const standCard = (G.standing && G.standing.night === G.night) ? `<div class="paper inspection cert">
       <div class="reg-title">The Standing at Halfway</div>
-      <div class="inq-text">Night 42 of 84 is behind you. Cash ${money(G.standing.cash)}, the sign at ${G.standing.rating}★, ${G.standing.occ}% of the doors filled so far. Hold this exact pace and the summer ends near ${money(G.standing.proj)} — ${esc(G.standing.pace)}, if the stars hold. They never quite hold: the second half is the louder half, with the Starling Suites open across the highway and the fair at the end of it.</div>
+      <div class="inq-text">Night 42 of 84 is behind you. Cash ${money(G.standing.cash)}, the sign at ${G.standing.rating}★, ${G.standing.occ}% of the doors filled so far. Hold this exact pace and the summer ends with the place worth near ${money(G.standing.proj)} — ${esc(G.standing.pace)}, if the stars hold. They never quite hold: the second half is the louder half, with the Starling Suites open across the highway and the fair at the end of it.</div>
     </div>` : '';
 
   const svcRows = G.rooms.filter(r => r.state === 'occupied' && r.guest && !r.guest.serviced).map(r => `
@@ -1440,6 +1441,8 @@ function renderOver(){
       <p style="font-family:'Source Serif 4',serif;font-size:15.5px;line-height:1.55">${esc(e.text)}</p>
       <div class="stats-mono">
         Final cash&nbsp;&nbsp;${money(G.cash)}${G.credit > 0 ? ` · credit still out ${money(G.credit)}` : ''}<br>
+        Standing in the walls&nbsp;&nbsp;${money(e.walls != null ? e.walls : SIM.buildValueOf(G))}<br>
+        The place, all told&nbsp;&nbsp;${money(e.worth != null ? e.worth : SIM.worthOf(G))}${G.credit > 0 ? ` (after the ${money(G.credit)} owed on the line)` : ''}<br>
         Final rating&nbsp;&nbsp;${G.rating.toFixed(1)}★<br>
         Room-nights sold&nbsp;&nbsp;${G.stats.roomNights || 0} · full houses&nbsp;&nbsp;${G.stats.fullHouses || 0}<br>
         Occupancy&nbsp;&nbsp;${G.stats.possibleRoomNights ? Math.round((G.stats.roomNights || 0) / G.stats.possibleRoomNights * 100) : 0}% of the season's doors<br>
