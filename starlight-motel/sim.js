@@ -1819,7 +1819,10 @@ const SIM = (() => {
   function computeEnding(g){
     ensureSeason(g);
     const cash = Math.round(g.cash), rating = g.rating;
-    const walls = buildValueOf(g), worth = cash + walls;
+    // The ending is graded on the same worth as everywhere else —
+    // worthOf, net of the credit line (Ledger round-2 L2-D1: this was
+    // cash + walls gross, grading borrowed money as the player's own).
+    const walls = buildValueOf(g), worth = worthOf(g);
     let tier, title, text;
     if (worth >= 18000 && rating >= 4.2){ tier = 'legend'; title = 'Starlight Legend';
       text = 'Count the drawer and count the walls and the summer comes to a number worth framing. The board is kind, and the star over the court is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
@@ -2137,9 +2140,11 @@ const SIM = (() => {
     // Night 42 is the halfway mark: the standing gets written down, pace and all.
     if (report.night === 42 && !g.standing){
       // The pace is judged on the same measure as the ending: the
-      // projected drawer plus what's already standing (walls don't
-      // shrink in the second half).
-      const proj = Math.round(2 * g.cash - 4250) - Math.round(g.credit || 0) + buildValueOf(g);
+      // projected drawer plus the walls projected at their first-half
+      // rate — "hold this exact pace" includes the buying (Night Clerk
+      // round 2: frozen walls under-promised a still-building player
+      // in 8/8 spender seasons).
+      const proj = Math.round(2 * g.cash - 4250) - Math.round(g.credit || 0) + 2 * buildValueOf(g);
       const pace = (g.rating >= 4.2 && proj >= 18000) ? 'Starlight Legend'
                  : (g.rating >= 3.5 && proj >= 10000) ? 'Season Saved'
                  : (proj >= 4000) ? 'Scraped By' : 'The Bank Takes the Sign';
