@@ -692,7 +692,7 @@ function renderMorning(){
   const houseCard = `<div class="paper">
       <div class="reg-title">Housekeeping — ${used} of ${pool} minutes</div>
       <div class="meter ${used > pool ? 'over' : ''}"><i style="width:${Math.min(100, pool ? used / pool * 100 : 0)}%"></i></div>
-      ${dirty.length ? '<div class="hk-note" style="margin-top:2px">The doors above are live, too — tap a dirty door and you land on its row; tap any other door for its fittings.</div>' : ''}
+      ${dirty.length ? '<div class="hk-note" style="margin-top:2px">The doors above are live, too — tap any door for its own sheet: its state, its repair, its fittings. A dirty room’s sheet points back here for its clean.</div>' : ''}
       ${G.staff && G.staff.hk ? '<div class="hk-note" style="margin-top:2px">The housekeeper’s minutes are already in the pool.</div>' : ''}
       ${dirty.length ? fobRows : '<div class="fobtag" style="padding:8px 0">Every room is ready. A quiet morning.</div>'}
       ${svcRows ? `<div class="hk-note" style="margin-top:10px">In house — a service is a towel run and a tidy for a guest mid-stay: twenty minutes, once a stay, and the room they judge at checkout is the tidier one.</div>${svcRows}` : ''}
@@ -1528,6 +1528,11 @@ function renderTonightCard(){
 
 function render(){
   const y = window.scrollY;
+  // No-Scroll Pass 1 (2026-11-28): during arrivals the game stops being
+  // a page and becomes a frame — the court pins at the top with its
+  // doors live, the desk bar under it, and only the guest panel
+  // scrolls. Pick a guest, tap a door, next guest: no travelling.
+  document.body.classList.toggle('frame-arrivals', !!(G && !tonightMode && !G.over && G.phase === 'arrivals' && uiView === 'desk'));
   if (!G) renderTitle();
   else if (tonightMode && G.lastReport && G.tonight && G.lastReport.night === G.tonight.night) renderTonightCard();
   else if (G.over) renderOver();

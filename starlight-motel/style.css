@@ -1150,3 +1150,15 @@ body{ -webkit-tap-highlight-color:transparent; }
 .cat-foot{ font-family:'Source Serif 4',serif; font-size:12.5px; line-height:1.55; color:rgba(51,38,26,.6); margin-top:10px; }
 .lockbar{ height:5px; border-radius:3px; background:rgba(110,87,65,.18); overflow:hidden; margin-top:7px; max-width:230px; }
 .lockbar i{ display:block; height:100%; background:#B07E2E; border-radius:3px; }
+/* No-Scroll Pass 1: the arrivals frame. The scene is bottom-anchored
+   (building, sign and court all hang from the bottom edge), so a
+   shorter scene crops sky, never motel. */
+body.frame-arrivals{ height:100vh; height:100dvh; overflow:hidden; }
+body.frame-arrivals #app{ height:100vh; height:100dvh; display:flex; flex-direction:column; }
+body.frame-arrivals #scene{ flex:0 0 auto; height:min(36vh,330px); }
+body.frame-arrivals #desk{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; width:100%; scroll-padding-bottom:88px; }
+/* No-Scroll Pass 2: the morning tabs ride at the top of the screen
+   while a long tab scrolls under them. (Open the Desk already rides
+   at the bottom on the actionbar's own sticky — measured, not assumed.) */
+.mtabs{ position:sticky; top:0; z-index:30; background:#070C16; padding:8px 0 10px; margin-top:-4px; border-bottom:1px solid rgba(198,164,94,.25); }
