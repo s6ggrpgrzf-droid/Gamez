@@ -113,7 +113,7 @@ const SIM = (() => {
     { id:'fishing',   from:12, to:14, name:'Fishing Tournament',     kind:'event', seg:{ trucker:0.75, family:1.25, tourist:1.20 }, note:'Boats on trailers at dawn. Truckers give the lake roads a miss.' },
     { id:'heat',      from:19, to:21, name:'Heat Wave',              kind:'event', utilities:1.5, amenityPenalty:12, note:'Over 100° for three days. Utilities ×1.5 — and guests judge a weak AC hard.' },
     { id:'roadwork',  from:26, to:29, name:'Highway Roadwork',       kind:'event', seg:{ trucker:0.85 }, noiseRoad:12, note:'One lane, flaggers, dust. Truckers thin out; the road-side rooms hear it.' },
-    { id:'inspection1', from:30, to:30, name:'Health Inspection',    kind:'notice', note:'The inspector comes this morning. Last week’s check-in cleanliness decides it: under 45 earns a $400 fine, 80 or better earns a framed certificate.' },
+    { id:'inspection1', from:30, to:30, name:'Health Inspection',    kind:'notice', note:'The inspector comes this morning. Last week’s cleanliness decides it — every room, slept in or standing dirty: under 45 earns a $400 fine, 80 or better earns a framed certificate.' },
     { id:'storm',     from:36, to:37, name:'Storm Front',            kind:'event', all:0.68, price:1.25, note:'The highway empties — but the stranded who do stop will pay. Knocks at the desk get likelier.' },
     { id:'competitor', from:43, to:84, name:'The Starling Suites Opens', kind:'notice', note:'A chain motel opens across the highway. It takes almost nothing from a 4★ house, about an eighth from a middling one — and a tired house under 3.4 stars bleeds a fifth of the road, then more.' },
     { id:'suites-soft', from:36, to:36, name:'The Suites Hang Their Sign', kind:'notice', note:'Across the highway the chain takes its first bookings, quiet-like, a week before the grand opening. Half the pull the opening will have — and a tired house feels it first.' },
@@ -175,9 +175,19 @@ const SIM = (() => {
     return 0.88;
   }
   function ensureSeason(g){
+    // The book itself, before anything inside it (the debug team's catch:
+    // a save with no stats object soft-locked the desk, because every
+    // backfill assumed the book existed). A numeric string in the till or
+    // the night count is coerced here too, before any arithmetic can
+    // concatenate it into NaN.
+    const cashN = Number(g.cash); if (Number.isFinite(cashN)) g.cash = cashN;
+    const nightN = Number(g.night); if (Number.isFinite(nightN)) g.night = Math.max(1, Math.floor(nightN));
+    if (!g.stats || typeof g.stats !== 'object') g.stats = { nights:0, revenue:0, guests:0, turnedAway:0, droveOn:0, reviews:0, checkouts:0,
+      roomNights:0, possibleRoomNights:0, fullHouses:0, fiveStarReviews:0, oneStarReviews:0, returners:0,
+      incidents:0, incidentsHandled:0, certificates:0, bestNightProfit:null, lowestRatingAfter20:null, maxCredit:0, peakCash: Number.isFinite(cashN) ? cashN : 0 };
     if (!Array.isArray(g.upgrades)) g.upgrades = [];
     if (typeof g.credit !== 'number') g.credit = 0;
-    if (typeof g.expansions !== 'number') g.expansions = Math.max(0, Math.floor((g.rooms.length - 8) / 2));
+    if (typeof g.expansions !== 'number') g.expansions = Math.max(0, Math.floor(((Array.isArray(g.rooms) ? g.rooms.length : 8) - 8) / 2));
     if (!Array.isArray(g.cleanLog)) g.cleanLog = [];
     if (g.lastInspection === undefined) g.lastInspection = null;
     if (g.bankLetter === undefined) g.bankLetter = null;
@@ -432,7 +442,7 @@ const SIM = (() => {
     return { ok: true };
   }
   function cleanMinutes(g, levelKey){
-    let m = CLEAN_LEVELS[levelKey].min;
+    let m = (CLEAN_LEVELS[levelKey] || CLEAN_LEVELS.skip).min;
     if (hasUpgrade(g, 'laundry')) m *= 0.90;
     if (hasUpgrade(g, 'deepclean')) m *= 0.62;
     if (hasUpgrade(g, 'laundry') && hasUpgrade(g, 'deepclean')) m *= 0.85; // The Back Room combo
@@ -816,6 +826,7 @@ const SIM = (() => {
   const SHELF_TAKE = { 4: 0.9, 6: 0.7, 8: 0.5, 10: 0.32 };
   const PUMP_MODES = { match: { mult: 1, label: 'at the highway price' }, under: { mult: 1.15, label: 'a cent under the highway' }, premium: { mult: 1.30, label: 'at the premium price' } };
   function buyForecourt(g, id){
+    ensureSeason(g);
     const t = FORE.find(x => x.id === id);
     if (!t) return { error: 'No such fixture.' };
     if (g.forecourt && g.forecourt[id]) return { error: 'Already standing.' };
@@ -825,15 +836,21 @@ const SIM = (() => {
     return { ok: true };
   }
   function buyStock(g, cases){
+    ensureSeason(g);
     if (!g.forecourt || !g.forecourt.shop) return { error: 'No shop to stock.' };
-    const cost = 24 * cases;
+    // The order is a whole number of cases or it is nothing (the debug
+    // team's catch: a negative order paid the house, and NaN poisoned the
+    // till for good).
+    const n = Math.floor(Number(cases));
+    if (!Number.isFinite(n) || n <= 0) return { error: 'No such order.' };
+    const cost = 24 * n;
     if (g.cash < cost) return { error: 'Not enough in the till.' };
     g.cash = Math.round((g.cash - cost) * 100) / 100;
-    g.shop.stock += 12 * cases;
+    g.shop.stock += 12 * n;
     return { ok: true };
   }
-  function setShelfPrice(g, p){ if (!SHELF_PRICES.includes(p)) return { error: 'No such shelf price.' }; g.shop.price = p; return { ok: true }; }
-  function setPumpMode(g, m){ if (!PUMP_MODES[m]) return { error: 'No such sign.' }; g.pump.mode = m; return { ok: true }; }
+  function setShelfPrice(g, p){ ensureSeason(g); if (!SHELF_PRICES.includes(p)) return { error: 'No such shelf price.' }; g.shop.price = p; return { ok: true }; }
+  function setPumpMode(g, m){ ensureSeason(g); if (!PUMP_MODES[m]) return { error: 'No such sign.' }; g.pump.mode = m; return { ok: true }; }
 
   // ---------- Pass J13: THE PLACARDS ----------
   // The highway association pins three placards in the office each
@@ -1255,6 +1272,11 @@ const SIM = (() => {
   // Returns {ok} or {error}.
   function planDay(g, plan){
     ensureSeason(g);
+    // The day is planned once, in the morning (the debug team's catch: a
+    // second planning quietly re-dealt the queue and threw the desk's work
+    // away, and a finished season could be planned into a night 85).
+    if (g.over) return { error: 'The season is over.' };
+    if (g.phase !== 'morning') return { error: 'The day is already planned.' };
     g.mktTonight = [];
     const pool = housekeepingPool(g, !!plan.extraCleaner);
     let used = 0;
@@ -1272,16 +1294,25 @@ const SIM = (() => {
     if (used > pool) return { error: 'Not enough housekeeping minutes for that plan.' };
     for (const room of g.rooms){
       if (room.state !== 'dirty') continue;
-      const lvl = CLEAN_LEVELS[plan.cleans[room.id] || 'skip'];
+      const lvl = CLEAN_LEVELS[plan.cleans[room.id]] || CLEAN_LEVELS.skip;
       if (lvl.dirt !== null){ room.dirt = lvl.dirt; room.state = 'ready';
         if (staffPerson(g, 'hk') && !(g.shifts && g.shifts.hk === 'evening')){ const hkLvl = personLevel(g, g.staff.hk); if (hkLvl > 1) room.dirt = Math.max(0, room.dirt - (hkLvl - 1) * 2); }
         if (g.staff && g.staff.hk === 'rosa') room.dirt = Math.max(room.dirt, 8); }
     }
-    g.rate = clamp(Math.round(plan.rate), 35, 180);
+    // Fix Pass 4: a room left standing dirty is part of the week's
+    // cleanliness too. Check-ins alone could never average under 68 — the
+    // quick clean is the worst a sold room can carry — so the inspector's
+    // fine was dead code in real play. A house that lets rooms stand
+    // dirty now hears about it, at the dirt those rooms actually carry.
+    for (const room of g.rooms)
+      if (room.state === 'dirty') g.cleanLog.push({ night: g.night, clean: 100 - room.dirt });
+    // An unreadable rate keeps the card already standing (the debug team's
+    // catch: a NaN rate was accepted and dealt an empty night).
+    if (Number.isFinite(plan.rate)) g.rate = clamp(Math.round(plan.rate), 35, 180);
     // Pass F3: the premium card. It exists only while a renovated room does;
     // the first morning it can be set, it opens at the standard card + $25.
     if (g.rooms.some(r => r.tier === 'renovated')){
-      if (plan.premiumRate != null) g.ratePremium = clamp(Math.round(plan.premiumRate), 35, 220);
+      if (plan.premiumRate != null && Number.isFinite(plan.premiumRate)) g.ratePremium = clamp(Math.round(plan.premiumRate), 35, 220);
       else if (g.ratePremium == null) g.ratePremium = clamp(g.rate + 25, 35, 220);
     } else g.ratePremium = null;
     // A promise made at the desk comes due (Pass P1): a block booked by
@@ -1522,11 +1553,16 @@ const SIM = (() => {
     // set at the desk in the morning, replacing the old flat $7 (and the
     // new-wing $8: the premium card is the whole price for such a room).
     // Phone bookings and named guests keep the rate they were promised.
-    const premium = (a.inquiry || a.challenge) ? 0
+    const premium = (a.inquiry || a.challenge || a.settled != null) ? 0
       : (room.tier === 'renovated' ? (g.ratePremium != null ? g.ratePremium - g.rate : 7) : 0)
       + (room.id > 8 && room.tier !== 'renovated' ? 8 : 0);
     const deal = a.dealTaken && a.deal ? a.deal : null;
-    room.guest = { name: a.name, segment: a.segment, nightsLeft: deal ? deal.nights : a.nights, ratePaid: deal ? deal.ratePer : a.ratePaid + premium,
+    // A haggled price is a promise, like a phone booking: the premium never
+    // stacks on a settled negotiation (the debug team's catch — with the
+    // premium card set under the rate, the stack could drive the price
+    // negative and the checkout score to NaN). The max() is the belt: a
+    // price is never below zero, whatever a card says.
+    room.guest = { name: a.name, segment: a.segment, nightsLeft: deal ? deal.nights : a.nights, ratePaid: deal ? deal.ratePer : Math.max(0, a.ratePaid + premium),
                    dirtAtCheckIn: room.dirt, waitScore: clamp(100 - g.processed * 11, 35, 100),
                    trait: a.trait || null, returning: !!a.returning, visits: a.visits || 0,
                    // A regular who phoned for their room: getting it starts the
@@ -1654,6 +1690,10 @@ const SIM = (() => {
   }
 
   function closeDesk(g){
+    // The desk closes once, from the desk (the debug team's catch: a
+    // morning call settled a phantom night out of an empty queue).
+    if (g.over) return { error: 'The season is over.' };
+    if (g.phase !== 'arrivals') return { error: 'The desk is not open.' };
     settleRegular(g);
     // A knock nobody answered answers itself, and not in your favour.
     if (g.incident && !g.incident.resolved){
@@ -1751,15 +1791,15 @@ const SIM = (() => {
       g.rating = clamp(g.rating - 0.3, 1.5, 5);
       applyCreditDraw(g);
       g.lastInspection = { night: g.night, avg, outcome: 'fine', fine: 400,
-        text: `The inspector averaged last week's check-in cleanliness at ${avg}. Under 45 is a $400 fine and a word with the county — it came out of the till this morning, and the rating took the knock.` };
+        text: `The inspector averaged the week's cleanliness at ${avg} — the rooms left standing dirty counted the same as the rest. Under 45 is a $400 fine and a word with the county — it came out of the till this morning, and the rating took the knock.` };
     } else if (avg >= 80){
       g.amenities = clamp(g.amenities + 3, 0, 110);
       g.stats.certificates++;
       g.lastInspection = { night: g.night, avg, outcome: 'certificate', fine: 0,
-        text: `The inspector averaged last week's check-in cleanliness at ${avg} and left a framed certificate for the office wall. The place reads better for it — amenities +3, for good.` };
+        text: `The inspector averaged the week's cleanliness at ${avg} and left a framed certificate for the office wall. The place reads better for it — amenities +3, for good.` };
     } else {
       g.lastInspection = { night: g.night, avg, outcome: 'pass', fine: 0,
-        text: `The inspector averaged last week's check-in cleanliness at ${avg}. Passed — nothing framed, nothing fined. The certificate wants 80; the fine waits under 45.` };
+        text: `The inspector averaged the week's cleanliness at ${avg}. Passed — nothing framed, nothing fined. The certificate wants 80; the fine waits under 45.` };
     }
   }
 
@@ -1943,6 +1983,30 @@ const SIM = (() => {
     const costTotal = roundMoney(Object.values(costs).reduce((a, b) => a + b, 0));
     let profit = roundMoney(revenue - costTotal);
     g.cash = roundMoney(g.cash + profit);
+    // Pass J13: the placards are judged at settlement — HERE, before the
+    // credit draw and the bankruptcy snap below. The envelope is part of
+    // the night's taking: a bounty earned tonight is in the till when the
+    // bank decides, so a house it would have saved is saved whole, and the
+    // register and the till agree to the cent. (The debug team's catch:
+    // judged after the snap, the bounty landed on a till already snapped
+    // to −$1,501 and the difference vanished silently.)
+    let placardLine = '', placardBounty = 0;
+    g.foreEarned = (g.foreEarned || 0) + foreRevenue;
+    if (g.placards){
+      const wonLines = [];
+      for (const id of g.placards.dealt){
+        if (g.placards.won[id]) continue;
+        const p = PLACARDS.find(x => x.id === id);
+        if (p && p.test(g, { revenue, checkouts, occ })){
+          g.placards.won[id] = g.night;
+          g.cash = roundMoney(g.cash + p.bounty);
+          placardBounty += p.bounty;
+          wonLines.push(`A placard comes down: ${p.name} — $${p.bounty} in an envelope from the highway association.`);
+        }
+      }
+      placardLine = wonLines.join(' ');
+      if (placardBounty) profit = roundMoney(profit + placardBounty);
+    }
     g.stats.nights++; g.stats.revenue += revenue;
     if (g.stats.bestNightProfit === null || profit > g.stats.bestNightProfit) g.stats.bestNightProfit = profit;
     if (g.night >= 20) g.stats.lowestRatingAfter20 = g.stats.lowestRatingAfter20 === null ? g.rating : Math.min(g.stats.lowestRatingAfter20, g.rating);
@@ -2026,27 +2090,10 @@ const SIM = (() => {
       }
       if (ups.length) segLine = `Word of mouth: the ${SEGMENTS[ups[0]].label} road has taken to the place — it runs thicker now, and its people notice more.`;
     }
-    // Pass J13: the placards are judged at settlement.
-    let placardLine = '', placardBounty = 0;
-    g.foreEarned = (g.foreEarned || 0) + foreRevenue;
+    // The placards themselves are judged earlier in this settlement, before
+    // the bank's draw and the bankruptcy snap (see above) — only the
+    // drew-once bookkeeping stays down here, past the draw it describes.
     if (g.credit > 0) g.drewOnce = true;
-    if (g.placards){
-      const wonLines = [];
-      for (const id of g.placards.dealt){
-        if (g.placards.won[id]) continue;
-        const p = PLACARDS.find(x => x.id === id);
-        if (p && p.test(g, { revenue, checkouts, occ })){
-          g.placards.won[id] = g.night;
-          g.cash = roundMoney(g.cash + p.bounty);
-          placardBounty += p.bounty;
-          wonLines.push(`A placard comes down: ${p.name} — $${p.bounty} in an envelope from the highway association.`);
-        }
-      }
-      placardLine = wonLines.join(' ');
-      // The envelope is part of the night's taking: it joins the profit
-      // so the till and the register agree, to the cent.
-      if (placardBounty) profit = roundMoney(profit + placardBounty);
-    }
     const report = { night: g.night, dow: DOW_NAMES[dowOf(g.night)], revenue, roomRevenue, vendingRevenue, voucherRevenue, foreRevenue, foreLine: foreLines.join(' '), costs, costTotal,
                      profit, cashAfter: g.cash, occupied: occ, checkouts,
                      ratingAfter: g.rating, turnedAwayTotal: g.stats.turnedAway, droveOn: g.droveOn || 0,

@@ -233,10 +233,14 @@ function ledgerRow(l){
   return `<div class="led"><span>Summer ${summerWord(l.season)} — ${esc(TIER_NAMES[l.tier] || l.tier || 'A summer kept')}</span><b>${money(l.cash)} · ${l.rating}★ · ${l.occ}% full</b></div>`;
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
-const TONIGHT_KEY = 'starlight_tonight_v1';
 const TONIGHT_BEST_KEY = 'starlight_tonight_best_v1';
 let tonightMode = false;
-function save(){ try { localStorage.setItem(tonightMode ? TONIGHT_KEY : SAVE_KEY, JSON.stringify(G)); } catch(e){} }
+/* Tonight Only keeps its word — "No saves. Just tonight." The mode used to
+ * write its in-progress night to a key nothing ever read (the debug team's
+ * catch: a save written on every action, resumable nowhere). Now the night
+ * lives in memory only; the best card is the one thing Tonight leaves
+ * behind, and it is written by its own hand at the card. */
+function save(){ if (tonightMode) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch(e){} }
 /* the daily seed: the local calendar date, hashed — the same motel for
  * everyone who opens Tonight Only today, and the same shared-season seed */
 function dailySeed(){
@@ -249,7 +253,24 @@ function dailySeed(){
 function todayLabel(){
   return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
-function loadSave(){ try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch(e){ return null; } }
+function loadSave(){
+  try {
+    const s = localStorage.getItem(SAVE_KEY);
+    if (!s) return null;
+    const g = JSON.parse(s);
+    /* The save gate (the debug team's catch): a save is a plain object, of
+     * this version or older, with a court of rooms and a till that reads
+     * as a number. Anything else — an array in the slot, a save from a
+     * future version, a mangled shape — is no save at all: the title opens
+     * fresh rather than offering a Continue that breaks. Older well-formed
+     * saves pass, and ensureSeason absorbs what they're missing. */
+    if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
+    if (typeof g.version === 'number' && g.version > 2) return null;
+    if (!Array.isArray(g.rooms) || !g.rooms.length) return null;
+    if (!Number.isFinite(Number(g.cash))) return null;
+    return g;
+  } catch(e){ return null; }
+}
 
 /* ---------- the scene ---------- */
 const STAR = '0,-36 8.5,-11.7 34.2,-11.1 13.7,4.5 21.2,29.1 0,14.4 -21.2,29.1 -13.7,4.5 -34.2,-11.1 -8.5,-11.7';
@@ -1273,9 +1294,17 @@ function renderArrivals(){
   if (px) px.onclick = () => { draft.sel = null; deskSay = null; sfx('tick'); render(); };
   wireDeskRow();
   wireCoach();
-  document.getElementById('btn-close').onclick = () => {
+  document.getElementById('btn-close').onclick = (ev) => {
+    // The lights-out moment defers the settle; the button must not take a
+    // second press while it plays (the debug team's catch — a double-tap
+    // settled the night twice). Disable on first press, and let finish
+    // itself refuse a second run.
+    const btn = ev.currentTarget;
+    if (btn.disabled) return;
+    btn.disabled = true;
     sfx('night');
-    const finish = () => { SIM.closeDesk(G); draft = null; save(); render();
+    let finished = false;
+    const finish = () => { if (finished) return; finished = true; SIM.closeDesk(G); draft = null; save(); render();
       if (G.phase === 'morning' && G.lastReport) sfx(G.lastReport.profit >= 0 ? 'till' : 'ledger'); };
     const scene = document.getElementById('scene');
     const lit = Array.from(document.querySelectorAll('.unit.occ'));
