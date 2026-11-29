@@ -10,6 +10,17 @@ let catOpen = 'shop'; // the catalog section to land on (consumed by renderCatal
 let prestigeMore = false; // the grounds card: one line until tapped for more
 let uiFlash = null, uiKnockKey = null;
 let deskSay = null; // the desk speaks when a door refuses — never silence
+let queueRise = false; // the queue rises once, as a group, when the desk opens (Pass F)
+let exitBusy = false;  // a guest is mid-exit; the desk's queue clicks wait (Pass F)
+// Let a guest leave before the queue reflows: mark the card, give the
+// exit its beat, then commit the sim answer (Projectionist P6).
+function exitCard(id, commit){
+  const card = document.querySelector(`[data-guest="${id}"]`);
+  if (!card){ commit(); return; }
+  exitBusy = true;
+  card.classList.add('leaving');
+  setTimeout(() => { exitBusy = false; commit(); }, 330);
+}
 let renovPick = null, fitPick = null, roomPick = null;
 let lastViewKey = null;
 
@@ -503,7 +514,7 @@ function reportHTML(){
       ${myReply && myReply.idx === ci ? `<div class="replyline">Your reply — “${esc(myReply.text)}” ${myReply.mult >= 1.08 ? 'That one will travel well.' : myReply.mult >= 1 ? 'That will travel fine.' : 'That may travel badly.'}</div>`
         : (!myReply && G.phase === 'morning' && !G.over) ? `<div class="replyrow"><span class="replylbl">Reply — one a morning:</span><button class="stamp sm" data-reply="${ci}:gracious">Gracious</button><button class="stamp sm" data-reply="${ci}:funny">Funny</button><button class="stamp sm" data-reply="${ci}:firm">Firm</button></div>` : ''}
     </div>`).join('');
-  return `<div class="paper register">
+  return `<div class="paper register${G.squeeze ? ' squeezed' : ''}">
     <div class="reg-tab">NIGHT AUDIT</div>
     <div class="reg-title">The Register</div>
     <div class="reg-head">Last night — ${esc(rep.dow)}</div>
@@ -511,7 +522,7 @@ function reportHTML(){
     ${rep.phoneLine ? `<div class="reg-sub">${esc(rep.phoneLine)}</div>` : ''}
     ${rep.blockLine ? `<div class="reg-sub">${esc(rep.blockLine)}</div>` : ''}
     ${rep.regularLine ? `<div class="reg-sub">${esc(rep.regularLine)}</div>` : ''}
-    ${rep.squeezeLine ? `<div class="reg-sub">${esc(rep.squeezeLine)}</div>` : ''}
+    ${rep.squeezeLine ? `<div class="reg-sub${G.squeeze ? ' squeeze-line' : ''}">${esc(rep.squeezeLine)}</div>` : ''}
     ${rep.plantLine ? `<div class="reg-sub">${esc(rep.plantLine)}</div>` : ''}
     ${rep.levelLine ? `<div class="reg-sub">${esc(rep.levelLine)}</div>` : ''}
     ${rep.serviceLine ? `<div class="reg-sub">${esc(rep.serviceLine)}</div>` : ''}
@@ -675,7 +686,7 @@ function renderMorning(){
     </div>`).join('');
 
   const rateCard = `<div class="paper ratecard">
-      <div class="reg-title">Tonight's rate — the card in the office window</div>
+      <div class="reg-title">Tonight's rate — the card in the window</div>
       <div class="rc-top">
         <button class="stepbtn" id="rate-down" aria-label="Lower rate">−</button>
         <div class="rate-big">$${draft.rate}</div>
@@ -767,7 +778,7 @@ function renderMorning(){
   });
   document.getElementById('btn-open').onclick = () => {
     if (draftMinutes() > pool) { alert('Housekeeping is over the minutes you have. Deep-clean fewer rooms, or call in the second cleaner.'); return; }
-    applyDraftToPlan(); draft.sel = null; uiTab = 'tonight'; sfx('page'); save(); render();
+    applyDraftToPlan(); draft.sel = null; uiTab = 'tonight'; queueRise = true; sfx('page'); save(); render();
   };
   document.getElementById('btn-quit').onclick = () => { save(); G = null; draft = null; render(); };
   document.querySelectorAll('[data-inq]').forEach(b => b.onclick = () => { draft.inquiryDecision = b.dataset.inq; sfx('stamp'); render(); });
@@ -1028,7 +1039,8 @@ function renderCatalog(){
       const toGo = ex.unlock - G.night;
       const pct = Math.max(0, Math.min(100, Math.round(100 * (G.night - gateFrom) / Math.max(1, ex.unlock - gateFrom))));
       return `<div class="shoprow${locked ? ' locked' : ''}">${shopGlyph('expansion', false)}<div class="shop-main"><div class="shop-name">${esc(ex.name)}</div>
-        <div class="shop-blurb">Two more doors on the court, condition 90, ready tonight. New-wing rooms let for $8 over the card rate, and housekeeping gains a hand (+40 minutes a day). The mortgage stands at $${mortgageNow.toLocaleString('en-US')} a night — this wing takes it to $${(mortgageNow + 16).toLocaleString('en-US')}.</div>
+        <div class="shop-blurb">Two more doors on the court, condition 90, ready tonight. New-wing rooms let for $8 over the card rate, and housekeeping gains a hand (+40 minutes a day).</div>
+        <div class="shop-blurb" style="margin-top:8px">The mortgage stands at $${mortgageNow.toLocaleString('en-US')} a night — this wing takes it to $${(mortgageNow + 16).toLocaleString('en-US')}.</div>
         <div class="payback">${paybackNote('expansion', ex.cost)}</div>
         ${locked ? `<div class="lockbar"><i style="width:${pct}%"></i></div>` : ''}</div>
         ${locked ? `<span class="locktag">Night ${ex.unlock} · ${toGo} night${toGo === 1 ? '' : 's'} to go</span>` : `<button class="stamp" data-expand="1">Build — $${ex.cost.toLocaleString('en-US')} · +$16 a night</button>`}</div>`;
@@ -1044,7 +1056,8 @@ function renderCatalog(){
       ${townRows}`;
   const foreBody = `<div class="shop-blurb">A second business on the same concrete — it trades on its own account, and the register keeps its little P&amp;L.</div>
       ${foreRows}`;
-  const roomworkBody = `<div class="shop-blurb">Repair — $55 a room, condition +25. Renovate — $950 a room, condition back to 100, lets at the premium card you set, and the room reads renovated (+8 when guests judge it). A renovation takes a finish — quiet, plush or bright — and the finish stays with the room.</div>
+  const roomworkBody = `<div class="shop-blurb">Repair — $55 a room, condition +25. Renovate — $950 a room, condition back to 100, lets at the premium card you set, and the room reads renovated (+8 when guests judge it).</div>
+      <div class="shop-blurb" style="margin-top:8px">A renovation takes a finish — quiet, plush or bright — and the finish stays with the room.</div>
       <div class="shop-blurb" style="margin-top:10px"><b>Repair</b> — $55 a room, done on the tap.</div>
       <div class="stamps" style="margin-top:6px">${repairStamps || '<div class="emptycard">Every room is sound — nothing to repair.</div>'}</div>
       <div class="shop-blurb" style="margin-top:12px"><b>Renovate</b> — $950, then pick its finish.</div>
@@ -1055,14 +1068,17 @@ function renderCatalog(){
       ${fitPanel}`;
   const hiringBody = `<div class="cat-gist">You hire a person, not a role — each with their own gift, wages nightly, and levels as they learn the place. Shifts sit on each roster card.</div>
       <div class="hk-note">${G.rooms.length <= 8
-        ? 'Honest word on the housekeeping job itself: at eight doors the minutes are comfort, not need — the morning pool covers the work. Buy any of them with profit, not hope; the job earns its keep once the wings grow.'
+        ? 'Honest word on the housekeeping job itself: at eight doors the minutes are comfort, not need — the morning pool covers the work.'
         : G.rooms.length <= 12
         ? 'Honest word on the housekeeping job itself: the wings are growing into the minutes — the job earns its keep on the heavy mornings now.'
         : 'Honest word on the housekeeping job itself: at this size, the minutes earn their keep most nights.'}</div>
+      ${G.rooms.length <= 8 ? '<div class="hk-note" style="margin-top:8px">Buy any of them with profit, not hope; the job earns its keep once the wings grow.</div>' : ''}
       ${hkBook}
-      <div class="hk-note" style="margin-top:12px">Honest word on the clerk's job itself: it earns its keep on full, rowdy nights, when the knocks come. On quiet ones a clerk is a lamp left burning — company, at a nightly wage.</div>
+      <div class="hk-note" style="margin-top:12px">Honest word on the clerk's job itself: it earns its keep on full, rowdy nights, when the knocks come.</div>
+      <div class="hk-note" style="margin-top:8px">On quiet ones a clerk is a lamp left burning — company, at a nightly wage.</div>
       ${clerkBook}
-      <div class="hk-note" style="margin-top:12px">Honest word on the watchman's job itself: he earns his keep on the nights trouble would have knocked — most nights you will never know what he prevented, which is the job. His one loud tool is the eject: on a noise knock, a watchman who will lay a hand can walk the loud room out. The desk keeps the guest who knocked, loses the loud room for the night, and cleans it in the morning.</div>
+      <div class="hk-note" style="margin-top:12px">Honest word on the watchman's job itself: he earns his keep on the nights trouble would have knocked — most nights you will never know what he prevented, which is the job.</div>
+      <div class="hk-note" style="margin-top:8px">His one loud tool is the eject: on a noise knock, a watchman who will lay a hand can walk the loud room out. The desk keeps the guest who knocked, loses the loud room for the night, and cleans it in the morning.</div>
       ${watchBook}
       <div class="cat-foot">You don't hire a role any more — you hire a person, and what they bring is what they bring. Wages are nightly, hiring happens in the morning, and if you let someone go in the morning, tonight's wage is never charged. People learn the place, too: levels at 8, 20, 38 and 60 nights worked bring more minutes, cleaner cleans and softer knocks — and wages rise 6% a level. Shifts sit on each roster card: an evening housekeeper trades the morning pool for rooms that wear less dirt; a clerk on morning cover turns rooms early and writes the replies, but is home by noon when the knocks come.</div>`;
   const bankBody = `<div class="shop-blurb">Credit drawn: <b>${money(G.credit)}</b> of $8,000, at 0.25% a night on the first $4,000 and 0.5% past it. Anything cash cannot cover draws on the line by itself.</div>
@@ -1168,12 +1184,13 @@ function renderRoom(){
       ${fitted.length >= 2 ? '' : Object.entries(SIM.FITTINGS).filter(([k]) => !fitted.includes(k)).map(([k, f]) =>
         `<div class="shop-blurb" style="margin-top:4px"><b>${f.name}</b> — ${f.ask ? 'Guests ask for it by name. ' : ''}${k === 'curtains' ? 'The room sleeps darker (+8 noise) and light sleepers take to it.' : k === 'desk' ? 'Crew and long-stay guests take to it (+10 match).' : k === 'fridge' ? 'Families (+8) and long-stay guests (+6) take to it.' : 'Tourists (+8), families (+6) and the road-worn (+8) take to it, and the room reads newer (+3 condition).'}</div>`).join('')}`;
   app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning') + deskOpen(`
-    <div class="paper register">
+    <div class="paper register roomsheet">
       <div class="reg-title">Room ${room.id}</div>
       <div class="reg-head">${stateLine}</div>
       <div class="shop-blurb" style="margin-top:8px"><b>Condition ${Math.round(room.condition)}</b> — ${tierLine}</div>
       <div class="condbar"><i style="width:${Math.max(0, Math.round(room.condition))}%;background:${condCol}"></i></div>
-      <div class="shop-blurb" style="margin-top:6px">${esc(quirkLine)}. Fitted: ${fitted.length ? fitted.map(f => SIM.FITTINGS[f].name).join(', ') : 'nothing yet'}.</div>
+      <div class="shop-blurb" style="margin-top:6px">${esc(quirkLine)}.</div>
+      <div class="shop-blurb" style="margin-top:6px">Fitted: ${fitted.length ? fitted.map(f => SIM.FITTINGS[f].name).join(', ') : 'nothing yet'}.</div>
       ${dirtyBlock}
       ${repairRow}
       ${renovRow}
@@ -1269,7 +1286,7 @@ function incidentHTML(){
   const guest = room.guest;
   if (inc.resolved){
     const said = { fix: 'You sent the tools up. It hums like it should now.', comp: 'You took the night off their bill.', ride: 'You let it ride. They will remember that it rode.', move: 'You moved them to a fresh room.', eject: 'The watchman walked the loud room out. The court is quiet, the room is yours to clean, and the night it would have paid for is gone with them.' }[inc.resolved];
-    return `<div class="paper incident"><div class="reg-title">A knock at the desk — seen to</div>
+    return `<div class="paper incident resolved"><div class="reg-title">A knock at the desk — seen to</div>
       <div class="inc-head">${esc(guest.name)} — Room ${inc.roomId}: ${esc(k.label)}</div>
       <div class="inc-done">${said}</div></div>`;
   }
@@ -1324,6 +1341,18 @@ function phoneCardHTML(){
 function renderArrivals(){
   if (!draft) draft = { rate: G.rate, premiumRate: null, cleans: {}, services: [], extraCleaner: false, sel: null, inquiryDecision: null, moving: false, handyman: false, vouchers: false };
   const q = G.queue;
+  const riseNow = queueRise; queueRise = false;
+  // A thin night gets a line of weather (Singles Pass D): one or two
+  // parties can read as a loading failure; the keeper names it instead,
+  // in the forecast's own mood — quiet, busy, or ordinary.
+  let thinLine = '';
+  if (q.length >= 1 && q.length <= 2){
+    const hint = SIM.forecast(G, G.rate).moodHint;
+    const dow = WD[SIM.dowOf(G.night)], next = WD[SIM.dowOf(G.night + 1)];
+    thinLine = hint === 'quiet' ? `<div class="desk-note thin">A slow ${dow} — the road owes you a busier ${next}.</div>`
+      : hint === 'busy' ? `<div class="desk-note thin">A thin ${dow} at the desk — the road is busy, but tonight they're passing the sign by.</div>`
+      : `<div class="desk-note thin">A thin ${dow} — ${q.length === 1 ? 'one party' : 'two parties'}, and the lot mostly yours by midnight.</div>`;
+  }
   const cards = q.map((a, i) => `
     <div class="guest ${draft && draft.sel === a.id ? 'sel' : ''}" data-guest="${a.id}">
       <div class="g-name">${esc(a.name)} <span class="segtag">${SIM.SEGMENTS[a.segment].label}</span>${a.trait ? ` <span class="traittag">${SIM.TRAITS[a.trait].label}</span>` : ''}${a.returning ? ` <span class="rettag">Back again · stay #${a.visits}</span>` : ''}${a.inquiry ? ` <span class="blocktag">Block booking</span>` : ''}${a.phone ? ` <span class="blocktag">Off the bus</span>` : ''}${a.challenge ? ` <span class="chtag">★ A name to keep</span>` : ''}</div>
@@ -1342,24 +1371,29 @@ function renderArrivals(){
   app.innerHTML = sceneHTML('sky-desk', G.rooms, 'arrivals', { labels: !!selArrival, want: selArrival ? selArrival.want : null, wantRoom: selArrival ? selArrival.wantRoom : null }) + deskOpen(`
     <div class="desk-h">Evening — the desk</div>
     ${coachCard()}
-    <div class="desk-note">Rate tonight: <b>$${G.rate}</b>${G.ratePremium != null ? ` · Premium <b>$${G.ratePremium}</b>` : ''}. ${q.length} part${q.length === 1 ? 'y' : 'ies'} waiting.${coach.done ? '' : ' Tap a guest card, then tap a door with an amber outline. End doors — 1 and 8 — are the quiet ones. Whoever is still waiting when the desk closes drives on.'}</div>
+    <div class="desk-note">Rate tonight: <b>$${G.rate}</b>${G.ratePremium != null ? ` · Premium <b>$${G.ratePremium}</b>` : ''}. ${q.length} part${q.length === 1 ? 'y' : 'ies'} waiting.</div>
+    ${thinLine}
+    ${coach.done
+      ? '<div class="desk-howto">The doors up top are live — a guest first, then a door. Tap a door on its own for its sheet.</div>'
+      : '<div class="desk-howto">Tap a guest card, then tap a door with an amber outline. End doors — 1 and 8 — are the quiet ones. Whoever is still waiting when the desk closes drives on.</div>'}
     ${selArrival ? `<div class="placing">Placing <b>${esc(selArrival.name)}</b> — tap a lit door. <span class="placing-x" id="placing-x">put back</span></div>` : ''}
     ${deskSay ? `<div class="desk-say">${deskSay}</div>` : ''}
     ${phoneCardHTML()}
     ${incidentHTML()}
-    ${cards ? `<div class="guestlist">${cards}</div>` : '<div class="desk-note">The lot is quiet. Everyone who is coming is here.</div>'}
+    ${cards ? `<div class="guestlist${riseNow ? ' rise' : ''}">${cards}</div>` : '<div class="desk-note">The lot is quiet. Everyone who is coming is here.</div>'}
     <div class="deskrow"><button class="btn btn-ghost" id="btn-book">The guest book</button><button class="btn btn-ghost" id="btn-wall">The corkboard</button></div>
     <div class="actionbar"><div class="desk-status">Night ${G.night} · ${money(G.cash)} in the till · ${G.rating.toFixed(1)}★${G.credit > 0 ? ` · credit ${money(G.credit)}` : ''}</div><button class="btn btn-walnut" id="btn-close">Close the desk — nightfall</button></div>`);
 
   const sc = document.getElementById('scene');
   if (sc) sc.classList.add('desk-sticky');
-  document.querySelectorAll('[data-haggle-take]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = SIM.answerHaggle(G, Number(el.dataset.haggleTake), 'take'); if (r.error) alert(r.error); else sfx('coin'); save(); render(); });
-  document.querySelectorAll('[data-haggle-counter]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = SIM.answerHaggle(G, Number(el.dataset.haggleCounter), 'counter'); if (r.error) alert(r.error); else sfx(r.outcome === 'settled' ? 'coin' : 'deny'); save(); render(); });
-  document.querySelectorAll('[data-haggle-pass]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = SIM.answerHaggle(G, Number(el.dataset.hagglePass), 'pass'); if (r.error) alert(r.error); else sfx('deny'); save(); render(); });
-  document.querySelectorAll('[data-phone]').forEach(el => el.onclick = () => { const r = SIM.answerPhone(G, el.dataset.phone === 'take'); if (r.error) alert(r.error); else { sfx(el.dataset.phone === 'take' ? 'coin' : 'deny'); save(); render(); } });
-  document.querySelectorAll('[data-deal-accept]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = SIM.answerDeal(G, Number(el.dataset.dealAccept), true); if (r.error) alert(r.error); else sfx('stamp'); save(); render(); });
-  document.querySelectorAll('[data-deal-decline]').forEach(el => el.onclick = e => { e.stopPropagation(); const r = SIM.answerDeal(G, Number(el.dataset.dealDecline), false); if (r.error) alert(r.error); else sfx('stamp'); save(); render(); });
+  document.querySelectorAll('[data-haggle-take]').forEach(el => el.onclick = e => { e.stopPropagation(); if (exitBusy) return; const r = SIM.answerHaggle(G, Number(el.dataset.haggleTake), 'take'); if (r.error) alert(r.error); else sfx('coin'); save(); render(); });
+  document.querySelectorAll('[data-haggle-counter]').forEach(el => el.onclick = e => { e.stopPropagation(); if (exitBusy) return; const id = Number(el.dataset.haggleCounter); const r = SIM.answerHaggle(G, id, 'counter'); if (r.error) alert(r.error); else { sfx(r.outcome === 'settled' ? 'coin' : 'deny'); save(); if (r.outcome === 'droveon'){ const card = document.querySelector(`[data-guest="${id}"]`); if (card){ exitBusy = true; card.classList.add('leaving'); setTimeout(() => { exitBusy = false; render(); }, 330); } else render(); } else render(); } });
+  document.querySelectorAll('[data-haggle-pass]').forEach(el => el.onclick = e => { e.stopPropagation(); if (exitBusy) return; const id = Number(el.dataset.hagglePass); sfx('deny'); exitCard(id, () => { const r = SIM.answerHaggle(G, id, 'pass'); if (r.error) alert(r.error); else { save(); render(); } }); });
+  document.querySelectorAll('[data-phone]').forEach(el => el.onclick = () => { if (exitBusy) return; const r = SIM.answerPhone(G, el.dataset.phone === 'take'); if (r.error) alert(r.error); else { sfx(el.dataset.phone === 'take' ? 'coin' : 'deny'); save(); render(); } });
+  document.querySelectorAll('[data-deal-accept]').forEach(el => el.onclick = e => { e.stopPropagation(); if (exitBusy) return; const r = SIM.answerDeal(G, Number(el.dataset.dealAccept), true); if (r.error) alert(r.error); else sfx('stamp'); save(); render(); });
+  document.querySelectorAll('[data-deal-decline]').forEach(el => el.onclick = e => { e.stopPropagation(); if (exitBusy) return; const r = SIM.answerDeal(G, Number(el.dataset.dealDecline), false); if (r.error) alert(r.error); else sfx('stamp'); save(); render(); });
   document.querySelectorAll('[data-guest]').forEach(el => el.onclick = e => {
+    if (exitBusy) return;
     if (e.target.dataset.turn) return;
     draft.sel = draft.sel === Number(el.dataset.guest) ? null : Number(el.dataset.guest);
     deskSay = null;
@@ -1367,14 +1401,21 @@ function renderArrivals(){
   });
   document.querySelectorAll('[data-turn]').forEach(el => el.onclick = e => {
     e.stopPropagation();
-    SIM.turnAway(G, Number(el.dataset.turn)); draft.sel = null; sfx('deny'); save(); render();
+    if (exitBusy) return;
+    const id = Number(el.dataset.turn);
+    sfx('deny');
+    exitCard(id, () => { SIM.turnAway(G, id); draft.sel = null; save(); render(); });
   });
   document.querySelectorAll('[data-inc]').forEach(el => el.onclick = () => {
     const act = el.dataset.inc;
     if (act === 'move'){ draft.moving = !draft.moving; deskSay = null; sfx('tick'); render(); return; }
-    SIM.resolveIncident(G, act); draft.moving = false;
+    // The stamp lands before the telling changes (Projectionist P7):
+    // the chosen stamp holds its .on beat, then the resolved card
+    // arrives without a fresh knock's rise.
+    if (el.classList.contains('on')) return;
+    el.classList.add('on');
     sfx(act === 'comp' ? 'coin' : act === 'ride' ? 'deny' : 'stamp');
-    save(); render();
+    setTimeout(() => { SIM.resolveIncident(G, act); draft.moving = false; save(); render(); }, 250);
   });
   document.querySelectorAll('[data-room]').forEach(el => el.onclick = () => {
     const room = G.rooms.find(r => r.id === Number(el.dataset.room));
