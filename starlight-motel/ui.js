@@ -307,8 +307,7 @@ function signSVG(phase){
   return `<div class="signwrap ${weak} ${pro ? 'sign-pro' : ''}">${bookBoard}
     <div class="sign-glow"></div>
     <svg viewBox="0 0 160 302" role="img" aria-label="Starlight Hotel sign">
-      <rect x="76" y="198" width="8" height="104" fill="#2A1E15"/>
-      <rect x="58" y="214" width="44" height="6" fill="#2A1E15"/>
+      <rect x="77.5" y="198" width="5" height="104" fill="#2A1E15"/>
       <rect x="14" y="8" width="132" height="192" rx="14" fill="#1E4340" stroke="#C6A45E" stroke-width="2"/>
       <g transform="translate(80,58)">
         <polygon class="n-halo" points="${STAR}"/>

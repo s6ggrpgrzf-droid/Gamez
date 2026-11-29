@@ -1092,10 +1092,10 @@ body{ -webkit-tap-highlight-color:transparent; }
   background:repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), rgba(20,16,12,.5) calc(25% - 1px) 25%); }
 .lobby b{ position:absolute; left:50%; top:-13px; transform:translateX(-50%); font-family:'IBM Plex Mono',monospace;
   font-size:8px; letter-spacing:.34em; color:#FFD9A0; text-shadow:0 1px 3px rgba(0,0,0,.6); font-weight:600; }
-.cochere{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(15.5% + 40px); width:52%; height:6px; z-index:5; pointer-events:none;
+.cochere{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(15.5% + 67px); width:52%; height:6px; z-index:5; pointer-events:none;
   background:linear-gradient(180deg,#2A2118,#171208); border-radius:3px;
   box-shadow:0 2px 6px rgba(0,0,0,.45), 0 0 0 1px rgba(198,164,94,.35); }
-.cochere::before,.cochere::after{ content:''; position:absolute; top:6px; width:3px; height:14px; background:#171208; }
+.cochere::before,.cochere::after{ content:''; position:absolute; top:6px; width:3px; height:33px; background:#171208; }
 .cochere::before{ left:12%; } .cochere::after{ right:12%; }
 .units.wing.upper{ box-shadow:0 6px 0 -3px rgba(10,8,14,.55); border-bottom:2px solid rgba(198,164,94,.4); padding-bottom:3px; }
 /* The chart-frame question is settled at the foot of the stylesheet
@@ -1231,3 +1231,34 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
    because the composition stratum above resets the chart's padding
    to 0 — this is the later word. */
 #scene.chart{ padding-bottom:70px; }
+/* ============ VISUAL PASS 1 (2026-11-29): THE CHART READS AS FLOORS ============
+   The hotel's floors shattered in the in-game scene: an E7 rule wrapped
+   every wing at four doors (a motel court of eight read fine at 4+4; a
+   floor of eight does not), a composition stratum floated the building
+   as a 76% postcard inset inside a fixed 332px frame, and at 32 rooms
+   the building measured 824px tall with its top floors hanging above
+   the scene. Now the chart building stands in the frame at full width,
+   the scene takes the building's own height, and every floor is one
+   unbroken row of eight. The floor label, written for the old dark
+   wall, goes brass-dark on the cream. The window's status pill shrinks
+   to fit a floor-of-eight window and may hang a breath over its corner
+   rather than clip. */
+#scene.chart .building{ position:static; width:auto; }
+#scene.chart:not(.desk-sticky):has(.units.wing){ height:auto; }
+#scene.chart .units.wing{ flex-wrap:nowrap; }
+#scene.chart .units.wing .unit{ flex:1 1 0; min-width:0; }
+#scene.chart .units.wing::before{ color:#7A5A20; }
+#scene.chart .units.wing{ padding-top:15px; }
+#scene.chart .units.wing::before{ position:absolute; top:2px; left:1px; margin:0; }
+#scene.chart .u-opening{ display:none; }
+#scene.chart .unit.dirty .u-door{ transform:none; }
+#scene.chart .u-window{ overflow:visible; }
+#scene.chart .u-window::after{ font-size:7.5px; padding:0 3px; left:2px; bottom:3px; }
+/* The lobby glass was anchored to the desktop building's base line;
+   at phone width the building sits lower (13.5%), so the glass floated
+   8px off the ground and the canopy sliced the ground-floor numbers.
+   Both now key off the phone base line, the canopy clear above them. */
+@media (max-width:620px){
+  .lobby{ bottom:13.5%; }
+  .cochere{ bottom:calc(13.5% + 67px); }
+}
