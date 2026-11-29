@@ -322,7 +322,7 @@ button{ font:inherit; }
 /* ============ PORTRAIT: the court recomposed ============ */
 @media (max-width:620px){
   #scene{ height:clamp(330px,46vh,440px); }
-  .signwrap{ width:102px; left:2%; bottom:auto; top:3%; }
+  .signwrap{ width:88px; left:0.5%; bottom:auto; top:2%; }
   .building{ width:94%; right:3%; bottom:13.5%; }
   .units{ flex-wrap:wrap; row-gap:7px; }
   .unit{ flex:1 1 21%; }
@@ -1262,3 +1262,30 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
   .lobby{ bottom:13.5%; }
   .cochere{ bottom:calc(13.5% + 67px); }
 }
+
+/* ============ AUDIT FIXES (2026-11-29) ============ */
+/* The ending's till sparkline ran off its card: the svg is a flex child
+   with flex:0 0 auto from the .spark rule, so its fixed 260 width could
+   never shrink against the row's fixed label. Shrink is now allowed
+   (never grow), and the viewBox keeps the line's shape as it scales. */
+.sparkrow .spark{ flex:0 1 auto; min-width:0; }
+/* The LOBBY wordmark floated over the ground floor's lit windows and read
+   as half-sunk. It now sits on its own dark fascia plaque with a brass
+   hairline, the way a lobby sign is actually mounted. */
+.lobby b{ background:#171208; border:1px solid rgba(198,164,94,.55); border-radius:2px;
+  padding:2px 2px 2px 5px; top:-15px; }
+/* The state pill on chart windows (VC / VD / OC) has been dead since the
+   Visual Program's sheen stratum out-specified it — the desk has been
+   reading room state by door colour alone. Restored at the size Visual
+   Pass 1 intended, with the pill's own dark chip; the sheen survives on
+   the title postcard, which is not a working surface. */
+#scene.chart .unit .u-window::after{ content:'VC'; position:absolute; left:2px; bottom:3px; inset:auto;
+  white-space:nowrap; background:rgba(6,12,24,.55); color:#FFE9BD; padding:0 3px; border-radius:99px;
+  font-family:var(--voice); font-size:7.5px; font-weight:700; letter-spacing:.05em; }
+#scene.chart .unit.dirty .u-window::after, #scene.chart .unit.dark .u-window::after{ content:'VD'; }
+#scene.chart .unit.occ .u-window::after{ content:'OC'; }
+/* At sixteen rooms the morning court floated: the building is in flow
+   but the court was absolute, so a band of bare scene gradient showed
+   between the building's base and the court's top. In the non-desk
+   chart the court now follows the building in flow. */
+#scene.chart:not(.desk-sticky) .court{ position:relative; height:46px; }

@@ -1879,7 +1879,7 @@ const SIM = (() => {
     if (st.certificates >= 2) trophies.push({ name: 'Clean Sheet', text: 'Both inspections ended with a framed certificate.' });
     else if (st.certificates === 1) trophies.push({ name: 'Framed Certificate', text: 'An inspector left something for the office wall.' });
     if (st.returners >= 10) trophies.push({ name: 'The Regulars’ Place', text: `${st.returners} stays were people coming back.` });
-    if (g.rooms.length >= 16) trophies.push({ name: 'The Whole Court', text: 'Sixteen rooms by summer’s end.' });
+    if (g.rooms.length >= 32) trophies.push({ name: 'The Whole House', text: 'Thirty-two rooms by summer’s end.' });
     if ((st.maxCredit || 0) === 0) trophies.push({ name: 'Never Borrowed', text: 'The credit line stayed in its envelope all season.' });
     if (st.lowestRatingAfter20 !== null && st.lowestRatingAfter20 < 2.9 && rating >= 3.8)
       trophies.push({ name: 'The Comeback', text: `Down to ${st.lowestRatingAfter20.toFixed(1)}★ and back up to ${rating.toFixed(1)}★.` });
@@ -2302,7 +2302,7 @@ const SIM = (() => {
       { name: 'Doyle Rusk', segment: 'crew', visits: 1, lastStars: 3, lastScore: 63, lastNight: 18, trait: null, lastRoom: 6 }
     ];
     // a plausible summer so far behind the register
-    g.stats = { nights: 42, revenue: 38140, guestsServed: 186, guests: 186, reviews: 121, checkouts: 186, roomNights: 231, possibleRoomNights: 42 * 9, reviewsPosted: 121, fiveStars: 34, turnedAway: 41 };
+    g.stats = { nights: 42, revenue: 38140, guestsServed: 186, guests: 186, reviews: 121, checkouts: 186, roomNights: 231, possibleRoomNights: 21 * 16 + 21 * 24, reviewsPosted: 121, fiveStars: 34, turnedAway: 41 };
     g.cashHistory = [];
     let walk = 4250;
     for (let n = 0; n < 42; n++){ walk += ri(g, -160, 210); g.cashHistory.push(Math.max(900, walk)); }

@@ -259,6 +259,10 @@ function applyCarry(){
     const carry = JSON.parse(c);
     if (Array.isArray(carry.guestBook) && carry.guestBook.length) G.guestBook = carry.guestBook;
     if (Array.isArray(carry.reviewWall) && carry.reviewWall.length) G.reviewWall = carry.reviewWall;
+    // Audit fix (2026-11-29): the carry always wrote the season count and
+    // nothing ever read it back — a motel-era keeper on season 3 quietly
+    // restarted at season 1 while their book and wall carried over.
+    if (typeof carry.season === 'number' && carry.season > 1) G.season = carry.season;
     localStorage.removeItem('starlight_carry_v1');
   } catch(e){}
 }
@@ -1069,16 +1073,27 @@ function renderCatalog(){
       const gateFrom = G.expansions ? SIM.EXPANSIONS[G.expansions - 1].unlock : 1;
       const toGo = ex.unlock - G.night;
       const pct = Math.max(0, Math.min(100, Math.round(100 * (G.night - gateFrom) / Math.max(1, ex.unlock - gateFrom))));
+      // Audit fix (2026-11-29): this card once sold motel wings — two doors,
+      // +$8, +40 minutes, a +$16 mortgage step — because its figures were
+      // written into the copy. Every figure now comes from the sim: the
+      // class step from KLASS_STEP, the pool gain from housekeepingPool
+      // itself at the two house sizes, and the mortgage after from the
+      // settlement formula at the new room count, so the card and the
+      // register cannot disagree again.
+      const klassName = (G.expansions || 0) === 0 ? 'deluxe' : 'suite';
+      const klassStep = SIM.KLASS_STEP[klassName];
+      const mortgageAfter = 110 + Math.max(0, G.rooms.length + ex.rooms - 8) * 8;
+      const poolGain = SIM.housekeepingPool({ ...G, rooms: G.rooms.concat(Array(ex.rooms).fill(G.rooms[0])) }) - SIM.housekeepingPool(G);
       return `<div class="shoprow${locked ? ' locked' : ''}">${shopGlyph('expansion', false)}<div class="shop-main"><div class="shop-name">${esc(ex.name)}</div>
-        <div class="shop-blurb">Two more doors on the court, condition 90, ready tonight. New-wing rooms let for $8 over the card rate, and housekeeping gains a hand (+40 minutes a day).</div>
-        <div class="shop-blurb" style="margin-top:8px">The mortgage stands at $${mortgageNow.toLocaleString('en-US')} a night — this wing takes it to $${(mortgageNow + 16).toLocaleString('en-US')}.</div>
+        <div class="shop-blurb">Eight more doors, condition 90, ready tonight. ${klassName === 'deluxe' ? 'Deluxe rooms' : 'Suites'} — they let for $${klassStep} over the card rate, and housekeeping gains ${poolGain} minutes a day.</div>
+        <div class="shop-blurb" style="margin-top:8px">The mortgage stands at $${mortgageNow.toLocaleString('en-US')} a night — this floor takes it to $${mortgageAfter.toLocaleString('en-US')}.</div>
         <div class="payback">${paybackNote('expansion', ex.cost)}</div>
         ${locked ? `<div class="lockbar"><i style="width:${pct}%"></i></div>` : ''}</div>
-        ${locked ? `<span class="locktag">Night ${ex.unlock} · ${toGo} night${toGo === 1 ? '' : 's'} to go</span>` : `<button class="stamp" data-expand="1">Build — $${ex.cost.toLocaleString('en-US')} · +$16 a night</button>`}</div>`;
+        ${locked ? `<span class="locktag">Night ${ex.unlock} · ${toGo} night${toGo === 1 ? '' : 's'} to go</span>` : `<button class="stamp" data-expand="1">Build — $${ex.cost.toLocaleString('en-US')} · +$${mortgageAfter - mortgageNow} a night</button>`}</div>`;
     })()
-      : '<div class="emptycard">Sixteen rooms — the whole court is built.</div>';
+      : '<div class="emptycard">Thirty-two rooms — the whole house is built.</div>';
   const tonightBody = `<div class="shoprow">${shopGlyph('wrench', false)}<div class="shop-main"><div class="shop-name">Handyman on rounds</div>
-      <div class="shop-blurb">$80 tonight. He walks the court and tightens what rattles (+1 condition everywhere), and knocks at the desk get rarer.</div></div>
+      <div class="shop-blurb">$80 tonight. He walks the house and tightens what rattles (+1 condition everywhere), and knocks at the desk get rarer.</div></div>
       <button class="stamp ${draft && draft.handyman ? 'on' : ''}" data-handyman="1">${draft && draft.handyman ? 'Booked' : 'Book him'}</button></div>`;
   const plantBody = `<div class="cat-gist">Sound works in full, tired at half, failing not at all — a morning service puts a machine back to 100.</div>
       ${plantRows}
@@ -1092,7 +1107,7 @@ function renderCatalog(){
       <div class="shop-blurb" style="margin-top:10px"><b>Repair</b> — $55 a room, done on the tap.</div>
       <div class="stamps" style="margin-top:6px">${repairStamps || '<div class="emptycard">Every room is sound — nothing to repair.</div>'}</div>
       <div class="shop-blurb" style="margin-top:12px"><b>Renovate</b> — $950, then pick its finish.</div>
-      <div class="stamps" style="margin-top:6px">${renovateStamps || '<div class="emptycard">Every room renovated — the whole court gleams.</div>'}</div>
+      <div class="stamps" style="margin-top:6px">${renovateStamps || '<div class="emptycard">Every room renovated — the whole house gleams.</div>'}</div>
       ${finishPanel}`;
   const fittingsBody = `<div class="shop-blurb">Bought for one room and fitted by the desk, in the morning. A fitting is that room's answer to a kind of guest — pick the room, then the fitting.</div>
       <div class="stamps" style="margin-top:8px">${fitStamps}</div>
