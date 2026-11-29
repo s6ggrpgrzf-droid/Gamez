@@ -52,6 +52,14 @@ const SIM = (() => {
   // Pass J6: the court's big rooms — the two ends and every fourth door,
   // the way a motor court was actually built.
   function roomSize(id){ return (id === 1 || id % 4 === 0) ? 'large' : 'standard'; }
+  // Hotel Pass 2: a room's class is its floor — the house was built in
+  // storeys of intent. Floors one and two are standard rooms, the third
+  // floor is deluxe, the fourth is suites. Class is a property of the
+  // room (stored, migratable), priced as a step over the card, lived in
+  // harder, and sought by the guests who can tell the difference.
+  function roomKlass(id){ return id >= 25 ? 'suite' : id >= 17 ? 'deluxe' : 'standard'; }
+  const KLASS_STEP = { standard: 0, deluxe: 14, suite: 32 };
+  const KLASS_DIRT = { standard: 1, deluxe: 1.15, suite: 1.3 };
   const DOW_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const CLEAN_LEVELS = {
     deep:     { label:'Deep',     min:45, dirt:2 },
@@ -69,7 +77,7 @@ const SIM = (() => {
     { id:'website',   name:'Booking website',        cost:400,  amenity:0,  blurb:'Your own page on the internet, taking reservations direct. Every pool +8%.' },
     { id:'sign',      name:'Neon sign repair',       cost:500,  amenity:0,  blurb:'Every tube lit, every letter honest. The highway can read you again — every pool +12%.' },
     { id:'vending',   name:'Vending & ice machines', cost:600,  amenity:5,  blurb:'Cold drinks and ice that is actually there. Amenities +5, and about $1.60 a room a night.' },
-    { id:'security',  name:'Security lights & cameras', cost:800, amenity:0, blurb:'A lit court and a camera over the office. Trouble at the desk gets about a third rarer.' },
+    { id:'security',  name:'Security lights & cameras', cost:800, amenity:0, blurb:'A lit forecourt and a camera over the door. Trouble at the desk gets about a third rarer.' },
     { id:'wifi',      name:'Wi-Fi throughout',       cost:750,  amenity:12, blurb:'A signal in every room, not just near the office. Amenities +12.' },
     { id:'laundry',   name:'In-house laundry',       cost:800,  amenity:0,  blurb:'Sheets washed on site. Laundry costs −60%, and housekeeping runs about 10% faster.' },
     { id:'mattress',  name:'Mattress refresh',       cost:1250, amenity:0,  blurb:'Every bed in the house replaced, once. Every room’s condition +20.' },
@@ -78,16 +86,14 @@ const SIM = (() => {
     { id:'breakfast', name:'Breakfast nook',         cost:1100, amenity:12, blurb:'Coffee, toast and a place to sit. Amenities +12; families forgive $8 more on the rate. Costs $0.90 a room a night to run.' },
     { id:'pool',      name:'Pool resurface',         cost:2100, amenity:12, blurb:'New plaster, honest blue. Amenities +12, and families look for you first in the high weeks.' },
     { id:'truckpad',  name:'Truck pad & EV chargers', cost:900,  amenity:0,  blurb:'A gravel pad out back and two chargers on the wall. Truckers find you first (+15%), and road-trippers in EVs too (+6%).' },
-    { id:'pets',      name:'Pet-friendly & dog run', cost:700,  amenity:4,  blurb:'A fenced run by the far wing and a welcome for dogs. Amenities +4, families travelling with dogs look for you (+8%) — and about one room in five pays the $12 pet fee. Dogs do knock, though.' },
+    { id:'pets',      name:'Pet-friendly & dog run', cost:700,  amenity:4,  blurb:'A fenced run by the far stair and a welcome for dogs. Amenities +4, families travelling with dogs look for you (+8%) — and about one room in five pays the $12 pet fee. Dogs do knock, though.' },
     { id:'piewindow', name:'Pie & coffee window',   cost:1100, amenity:6,  blurb:'A hatch in the office wall: coffee at dawn, pie till late. Amenities +6, about $3.40 a room a night over the counter, and families forgive $5 more on the rate.' },
-    { id:'solar',     name:'Solar panels',          cost:2600, amenity:0,  blurb:'Panels over the office and the east wing. The meter runs backward — utilities fall by more than half, every night, sold or empty.' },
+    { id:'solar',     name:'Solar panels',          cost:2600, amenity:0,  blurb:'Panels over the office and the east roof. The meter runs backward — utilities fall by more than half, every night, sold or empty.' },
     { id:'billboard', name:'Highway billboard (leased)', cost:250, amenity:0, blurb:'Your star, forty feet tall, two miles out. Every pool +10% — but the lease is $13 a night, every night, whether they come or not. It runs to the end of the season.' }
   ];
   const EXPANSIONS = [
-    { rooms:2, cost:3600, unlock:15, name:'Rooms 9–10 — the east court' },
-    { rooms:2, cost:4400, unlock:30, name:'Rooms 11–12 — past the pool' },
-    { rooms:2, cost:5400, unlock:45, name:'Rooms 13–14 — the back wing' },
-    { rooms:2, cost:6200, unlock:60, name:'Rooms 15–16 — the whole court' }
+    { rooms:8, cost:8400, unlock:22, name:'The third floor — Rooms 17–24' },
+    { rooms:8, cost:10800, unlock:48, name:'The fourth floor — Rooms 25–32' }
   ];
   // Combos (after Hot Springs Story): two things that belong together draw
   // a named crowd. A combo is not a third purchase — it is what a pair you
@@ -99,7 +105,7 @@ const SIM = (() => {
     { id:'trucksupper',   name:'The Trucker’s Supper', a:'truckpad',  b:'vending',   seg:{ trucker:1.12 },
       line:'A place to park and a hot bite off the wall — the pad fills first.' },
     { id:'seenhighway',   name:'Seen From the Highway', a:'sign',     b:'billboard', seg:{ tourist:1.15 },
-      line:'The star twice — once on the board, once over the court. Road-trippers turn in.' },
+      line:'The star twice — once on the board, once over the forecourt. Road-trippers turn in.' },
     { id:'workingweek',   name:'The Working Week',     a:'wifi',      b:'breakfast', seg:{ crew:1.12 },
       line:'Signal and a hot breakfast: crews book the week, not the night.' },
     { id:'backroom',      name:'The Back Room',        a:'laundry',   b:'deepclean', minutes:0.85,
@@ -115,7 +121,7 @@ const SIM = (() => {
     { id:'roadwork',  from:26, to:29, name:'Highway Roadwork',       kind:'event', seg:{ trucker:0.85 }, noiseRoad:12, note:'One lane, flaggers, dust. Truckers thin out; the road-side rooms hear it.' },
     { id:'inspection1', from:30, to:30, name:'Health Inspection',    kind:'notice', note:'The inspector comes this morning. Last week’s cleanliness decides it — every room, slept in or standing dirty: under 45 earns a $400 fine, 80 or better earns a framed certificate.' },
     { id:'storm',     from:36, to:37, name:'Storm Front',            kind:'event', all:0.68, price:1.25, note:'The highway empties — but the stranded who do stop will pay. Knocks at the desk get likelier.' },
-    { id:'competitor', from:43, to:84, name:'The Starling Suites Opens', kind:'notice', note:'A chain motel opens across the highway. It takes almost nothing from a 4★ house, about an eighth from a middling one — and a tired house under 3.4 stars bleeds a fifth of the road, then more.' },
+    { id:'competitor', from:43, to:84, name:'The Starling Suites Opens', kind:'notice', note:'A chain hotel opens across the highway. It takes almost nothing from a 4★ house, about an eighth from a middling one — and a tired house under 3.4 stars bleeds a fifth of the road, then more.' },
     { id:'suites-soft', from:36, to:36, name:'The Suites Hang Their Sign', kind:'notice', note:'Across the highway the chain takes its first bookings, quiet-like, a week before the grand opening. Half the pull the opening will have — and a tired house feels it first.' },
     { id:'crew',      from:50, to:52, name:'Tinker Crew Contract',   kind:'event', seg:{ crew:1.60 }, note:'A big contract out at the base. Work crews are looking for rooms all week.' },
     { id:'inspection2', from:60, to:60, name:'Health Inspection',    kind:'notice', note:'The inspector returns this morning. Same rules as night 30.' },
@@ -245,6 +251,7 @@ const SIM = (() => {
     for (const r of g.rooms) if (!r.quirk) r.quirk = drawQuirk(g);
     if (typeof s.peakCash !== 'number') s.peakCash = g.cash;
     for (const r of g.rooms) if (!r.tier) r.tier = 'standard';
+    for (const r of g.rooms) if (!r.klass) r.klass = roomKlass(r.id);
     for (const r of g.rooms){ if (!Array.isArray(r.fittings)) r.fittings = []; if (r.finish === undefined) r.finish = null; if (r.tier === 'renovated' && !r.finish) r.finish = 'quiet'; }
     if (!g.staff) g.staff = { hk: false, clerk: false };
     return g;
@@ -286,7 +293,7 @@ const SIM = (() => {
     hollis:  { role:'watch', name:'Hollis Brandt', wage:17, deter:0.38, eject:true,
       gift:'A presence — trouble at the desk runs 38% rarer, and he can walk a loud party out.', },
     petra:   { role:'watch', name:'Petra Lindqvist', wage:16, deter:0.20, eject:true,
-      gift:'Quiet rounds — the court stays hushed under her: every stay judges the noise four points kinder.', },
+      gift:'Quiet rounds — the house stays hushed under her: every stay judges the noise four points kinder.', },
     doyle:   { role:'watch', name:'Doyle Riggs', wage:21, deter:0.58, eject:true,
       gift:'Ex-cop — trouble at the desk runs 58% rarer, and his ejects are final.',
       }
@@ -353,7 +360,16 @@ const SIM = (() => {
     let mins = 0;
     if (hk && !(g.shifts && g.shifts.hk === 'evening')) mins = hk.minutes + (personLevel(g, g.staff.hk) - 1) * 8;
     const clerkCover = g.shifts && g.shifts.clerk === 'morning' && staffPerson(g, 'clerk') ? 20 : 0;
-    return BASE_MINUTES + Math.max(0, g.rooms.length - 8) * 20 + (extra ? EXTRA_MINUTES : 0) + mins + clerkCover;
+    // Hotel Pass 3: the minutes stop keeping pace with the dirt. The
+    // third floor brings fourteen minutes a door, the fourth only
+    // seven — a bigger house is more house to keep, and the morning's
+    // triage (who gets the deep clean, who gets the quick pass) is the
+    // game the top floors add. Measured before it moved: across 64
+    // paired seeds the tighter pool changed no ending — the downgrade
+    // ladder and the extra-cleaner call absorb it in the bots' hands,
+    // which is exactly why the figure is a feel figure, set where a
+    // human keeper starts choosing, not where a bot starts failing.
+    return BASE_MINUTES + Math.min(8, Math.max(0, g.rooms.length - 16)) * 14 + Math.max(0, g.rooms.length - 24) * 7 + (extra ? EXTRA_MINUTES : 0) + mins + clerkCover;
   }
   // ---------- Pass E3: staff, review replies, weekly-rate deals ----------
   // Kept as the steady hands' shorthand: on = hire the baseline person.
@@ -562,11 +578,11 @@ const SIM = (() => {
     ensureSeason(g);
     if (g.phase !== 'morning' || g.over) return { error: 'Building only happens in the morning.' };
     const ex = EXPANSIONS[g.expansions];
-    if (!ex) return { error: 'The court is complete — sixteen rooms.' };
+    if (!ex) return { error: 'The hotel is complete — thirty-two rooms.' };
     if (g.night < ex.unlock) return { error: `The crew can start on night ${ex.unlock}.` };
     if (!payWithCredit(g, ex.cost)) return { error: 'Not enough cash or credit to build.' };
     for (let i = 0; i < ex.rooms; i++){
-      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1) });
+      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', klass: roomKlass(g.rooms.length + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1) });
     }
     g.expansions++;
     return { ok: true, expansion: ex };
@@ -712,7 +728,7 @@ const SIM = (() => {
   }
   function prestige(g){ return prestigeDetail(g).score; }
   function prestigeRefMult(g){ return 1 + Math.min(0.10, prestige(g) * 0.0015); }
-  function poolRooms(g){ const mid = Math.ceil(g.rooms.length / 2); return [mid, mid + 1]; }
+  function poolRooms(g){ return [4, 5]; } // Hotel Pass 1: the pool sits before the ground floor's middle doors, however tall the house grows
   // ---------- Pass J8: THE HIGHWAY GUIDE ----------
   // Twice a summer the guide prints its rankings for this stretch of
   // highway: the Starlight against the Starling Suites across the road,
@@ -740,8 +756,8 @@ const SIM = (() => {
       'The Desert Inn': Math.round(76 + (guideHash(g, 'desert') - 0.5) * 6),
       'The Palm Court Lodge': Math.round(74 - n * 0.08 + (guideHash(g, 'palm') - 0.5) * 4)
     };
-    const rows = [{ name: 'The Starlight Motel', score: you, you: true,
-                    line: you >= 95 ? 'The court everybody talks about at the diner.' : you >= 85 ? 'A kept court with a lit sign — the pick of the independents.' : you >= 75 ? 'Honest rooms, honestly kept. The guide has its eye on it.' : 'A plain court on a loud highway. The guide is waiting to be impressed.' },
+    const rows = [{ name: 'The Starlight Hotel', score: you, you: true,
+                    line: you >= 95 ? 'The house everybody talks about at the diner.' : you >= 85 ? 'A kept house with a lit sign — the pick of the independents.' : you >= 75 ? 'Honest rooms, honestly kept. The guide has its eye on it.' : 'A plain house on a loud highway. The guide is waiting to be impressed.' },
                   ...GUIDE_RIVALS.map(r => ({ name: r.name, score: scores[r.name], line: (r.name === 'The Starling Suites' && g.rivalAnswer && g.rivalAnswer.fired) ? 'Reopened brighter — new sign, new carpets. A chain that spent real money answering the Starlight.' : r.line }))];
     rows.sort((a, b) => b.score - a.score);
     const prev = g.guidePrev || [];
@@ -782,7 +798,7 @@ const SIM = (() => {
     { id:'piecase', name:'The diner — a new pie case', cost:900,  line:'Families and tourists run 6% thicker — folks stop for pie and stay the night. Unlocks diner vouchers at the desk.' },
     { id:'garage',  name:'The garage — a tow rig',     cost:1200, line:'Truckers run 8% thicker, and the garage owes you: a handyman callout is $50, not $80.' },
     { id:'church',  name:'The church hall — a new roof', cost:750, line:'Long-stay traffic runs 10% thicker — retreats, visiting preachers, cousins in for the reunion.' },
-    { id:'drivein', name:'The drive-in — a second screen', cost:1500, line:'Tourists run 12% thicker, and families and tourists judge the court 2 kinder — a night at the pictures counts.' }
+    { id:'drivein', name:'The drive-in — a second screen', cost:1500, line:'Tourists run 12% thicker, and families and tourists judge the house 2 kinder — a night at the pictures counts.' }
   ];
   function hasTown(g, id){ return !!g.town && g.town.includes(id); }
   function buyTown(g, id){
@@ -819,7 +835,7 @@ const SIM = (() => {
   const FORE = [
     { id:'shop', name:'The forecourt shop', cost:800,  line:'A counter, a fridge, a shelf of road food. You stock it by the case and set the shelf price; it sells against the night\u2019s occupancy.' },
     { id:'pump', name:'The fuel pump',      cost:1400, line:'One pump on the forecourt. Set the sign: match the highway, a cent under it, or premium — the take follows, and so does the talk.' },
-    { id:'wash', name:'The car wash',       cost:950,  line:'A coin-box wash at the court\u2019s edge. Six dollars a car, and a full court washes more cars.' }
+    { id:'wash', name:'The car wash',       cost:950,  line:'A coin-box wash at the forecourt\u2019s edge. Six dollars a car, and a full house washes more cars.' }
   ];
   const SHELF_PRICES = [4, 6, 8, 10];
   const SHELF_TAKE = { 4: 0.9, 6: 0.7, 8: 0.5, 10: 0.32 };
@@ -865,7 +881,7 @@ const SIM = (() => {
     { id:'stars4',    fam:'house', name:'Four Stars Standing', line:'Hold four stars at a night\u2019s settlement.', bounty:250, test:(g) => g.rating >= 4.0 },
     { id:'gloves',    fam:'house', name:'White Gloves', line:'Five or more checkouts in one night, every one scoring 80 or better.', bounty:300, test:(g, ctx) => ctx.checkouts.length >= 5 && ctx.checkouts.every(c => c.score >= 80) },
     { id:'plantsound',fam:'house', name:'The Plant, Sound', line:'Three or more machines standing, every one at 70 or better.', bounty:200, test:(g) => { const ps = Object.values(g.plant || {}); return ps.length >= 3 && ps.every(p => p.c >= 70); } },
-    { id:'doors16',   fam:'house', name:'Sixteen Doors', line:'Grow the court to sixteen doors.', bounty:400, test:(g) => g.rooms.length >= 16 },
+    { id:'doors16',   fam:'house', name:'Thirty-Two Doors', line:'Grow the house to thirty-two doors.', bounty:400, test:(g) => g.rooms.length >= 32 },
     { id:'roadtaken', fam:'road',  name:'A Road Taken', line:'Bring any one road to standing 2.', bounty:250, test:(g) => Object.keys(SEGMENTS).some(s => segLevel(g, s) >= 2) },
     { id:'inguide',   fam:'road',  name:'In the Guide', line:'Stand first or second when the Highway Guide prints.', bounty:300, test:(g) => !!g.guide && g.guide.pos <= 2 },
     { id:'town3',     fam:'road',  name:'The Town Stands With You', line:'Put money into three places in town.', bounty:300, test:(g) => (g.town || []).length >= 3 },
@@ -898,7 +914,7 @@ const SIM = (() => {
   function createGame(seed, content, season){
     const seasonNum = (typeof season === 'number' && season > 0) ? Math.floor(season) : 1;
     const g = {
-      version: 2, seed: seed >>> 0, rng: seed >>> 0,
+      version: 3, seed: seed >>> 0, rng: seed >>> 0,
       season: seasonNum, calendar: buildCalendar(seasonNum, seed >>> 0), ledger: [], standing: null,
       night: 1, phase: 'morning', cash: 4250, rating: 3.4,
       rate: 79, ratePremium: null, seasonFactor: seasonArc(1), amenities: 60,
@@ -916,9 +932,9 @@ const SIM = (() => {
                incidents:0, incidentsHandled:0, certificates:0, bestNightProfit:null,
                lowestRatingAfter20:null, maxCredit:0, peakCash:4250 }
     };
-    const conds = [88, 82, 79, 76, 74, 71, 68, 65];
-    for (let i = 0; i < 8; i++){
-      g.rooms.push({ id: i + 1, state: 'ready', dirt: ri(g, 0, 6), condition: conds[i], tier: 'standard', finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(i + 1) });
+    const conds = [88, 82, 79, 76, 74, 71, 68, 65, 90, 86, 83, 80, 77, 75, 72, 69];
+    for (let i = 0; i < 16; i++){
+      g.rooms.push({ id: i + 1, state: 'ready', dirt: ri(g, 0, 6), condition: conds[i], tier: 'standard', klass: roomKlass(i + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(i + 1) });
     }
     g.roadMood = rollRoadMood(g);
     return g;
@@ -1047,6 +1063,12 @@ const SIM = (() => {
     if (room.finish === 'bright' && (guest.segment === 'family' || guest.segment === 'tourist')) m += 8;
     if (guest.want && (room.quirk === guest.want || fits.includes(guest.want))) m += 24;
     if (guest.big) m += room.size === 'large' ? 14 : -10; // Pass J6: the size want, honoured or not
+    // Hotel Pass 2: the class of the room is part of the match — the
+    // road's finer guests seek the upper floors, and the working road
+    // would rather have a plain door than a suite to tiptoe in.
+    const klass = room.klass || 'standard';
+    if (klass === 'deluxe'){ if (guest.segment === 'tourist') m += 6; else if (guest.segment === 'longstay') m += 5; else if (guest.segment === 'family') m += 4; }
+    if (klass === 'suite'){ if (guest.segment === 'tourist') m += 10; else if (guest.segment === 'longstay') m += 8; else if (guest.segment === 'family') m += 2; else if (guest.segment === 'trucker') m -= 6; else if (guest.segment === 'crew') m -= 4; }
     if (guest.referred) m += 8; // Pass J11: they arrived half-sold
     return clamp(m, 5, 100);
   }
@@ -1559,7 +1581,11 @@ const SIM = (() => {
     // Phone bookings and named guests keep the rate they were promised.
     const premium = (a.inquiry || a.challenge || a.settled != null) ? 0
       : (room.tier === 'renovated' ? (g.ratePremium != null ? g.ratePremium - g.rate : 7) : 0)
-      + (room.id > 8 && room.tier !== 'renovated' ? 8 : 0);
+      + (room.tier !== 'renovated' ? (KLASS_STEP[room.klass || 'standard'] || 0) : 0);
+    // Hotel Pass 2: the class step (deluxe +$14, suite +$32) replaces the
+    // old new-wing $8 — the second floor is not new any more, and the
+    // upper floors are finer rooms, priced as what they are. A renovated
+    // room still lets at the premium card whole, class included.
     const deal = a.dealTaken && a.deal ? a.deal : null;
     // A haggled price is a promise, like a phone booking: the premium never
     // stacks on a settled negotiation (the debug team's catch — with the
@@ -1820,6 +1846,7 @@ const SIM = (() => {
     for (const id of (g.upgrades || [])){ const u = UPGRADES.find(x => x.id === id); if (u) v += u.cost; }
     for (const r of (g.rooms || [])){
       if (r.tier === 'renovated') v += 950;
+      if (r.klass === 'deluxe') v += 250; else if (r.klass === 'suite') v += 600; // Hotel Pass 2: the finer floors stand in the walls
       for (const f of (r.fittings || [])) if (FITTINGS[f]) v += FITTINGS[f].cost;
     }
     for (const pid of Object.keys(g.plant || {})){ const p = PLANT[pid]; if (p && p.cost) v += p.cost; }
@@ -1839,11 +1866,11 @@ const SIM = (() => {
     // cash + walls gross, grading borrowed money as the player's own).
     const walls = buildValueOf(g), worth = worthOf(g);
     let tier, title, text;
-    if (worth >= 18000 && rating >= 4.2){ tier = 'legend'; title = 'Starlight Legend';
-      text = 'Count the drawer and count the walls and the summer comes to a number worth framing. The board is kind, and the star over the court is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
-    else if (worth >= 10000 && rating >= 3.5){ tier = 'saved'; title = 'Season Saved';
+    if (worth >= 30000 && rating >= 4.2){ tier = 'legend'; title = 'Starlight Legend';
+      text = 'Count the drawer and count the walls and the summer comes to a number worth framing. The board is kind, and the star over the house is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
+    else if (worth >= 20000 && rating >= 3.5){ tier = 'saved'; title = 'Season Saved';
       text = 'The Starlight comes through the summer worth more standing than it started, with its name in good standing. The mortgage company sends statements, not warnings.'; }
-    else if (worth >= 4000){ tier = 'scraped'; title = 'Scraped By';
+    else if (worth >= 8000){ tier = 'scraped'; title = 'Scraped By';
       text = 'The sign stays lit and the deed stays yours — barely. Another summer like this one and the arithmetic changes, but this summer, you held.'; }
     else { tier = 'bank'; title = 'The Bank Takes the Sign';
       text = 'The season ends with the numbers where they are. The bank is patient right up until it is not, and this was the summer it stopped being patient.'; }
@@ -1982,7 +2009,7 @@ const SIM = (() => {
       }
       g.cleanLog.push({ night: g.night, clean: 100 - guest.dirtAtCheckIn });
       room.condition = clamp(Math.round((room.condition - wear * (room.finish === 'plush' ? 0.5 : 1)) * 10) / 10, 35, 100);
-      room.dirt = clamp(Math.round(45 + rnd(g) * 35 + s.dirtMod), 30, 95);
+      room.dirt = clamp(Math.round((45 + rnd(g) * 35 + s.dirtMod) * (KLASS_DIRT[room.klass || 'standard'] || 1)), 30, 95); // Hotel Pass 2: finer rooms, harder lived in
       if (g.staff && g.staff.hk && g.shifts && g.shifts.hk === 'evening') room.dirt = Math.round(room.dirt * 0.6); // the evening turn-down
       room.state = 'dirty'; room.guest = null;
       g.stats.checkouts++;
@@ -2160,9 +2187,9 @@ const SIM = (() => {
       // round 2: frozen walls under-promised a still-building player
       // in 8/8 spender seasons).
       const proj = Math.round(2 * g.cash - 4250) - Math.round(g.credit || 0) + 2 * buildValueOf(g);
-      const pace = (g.rating >= 4.2 && proj >= 18000) ? 'Starlight Legend'
-                 : (g.rating >= 3.5 && proj >= 10000) ? 'Season Saved'
-                 : (proj >= 4000) ? 'Scraped By' : 'The Bank Takes the Sign';
+      const pace = (g.rating >= 4.2 && proj >= 30000) ? 'Starlight Legend'
+                 : (g.rating >= 3.5 && proj >= 20000) ? 'Season Saved'
+                 : (proj >= 8000) ? 'Scraped By' : 'The Bank Takes the Sign';
       g.standing = { night: 43, cash: Math.round(g.cash), rating: +g.rating.toFixed(2),
                      occ: g.stats.possibleRoomNights ? Math.round(100 * g.stats.roomNights / g.stats.possibleRoomNights) : 0,
                      pace, proj, worth: worthOf(g) };
@@ -2243,11 +2270,11 @@ const SIM = (() => {
     g.cash = 5200;
     g.rating = 3.9;
     g.upgrades = ['sign', 'wifi', 'laundry'];
-    // the second wing: rooms 9 and 10, dealt quirks like any expansion
-    for (let i = 0; i < 2; i++)
-      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1) });
+    // the third floor, built on night 22 like any expansion
+    for (let i = 0; i < 8; i++)
+      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', klass: roomKlass(g.rooms.length + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1) });
     g.expansions = 1;
-    const conds = [88, 74, 91, 63, 79, 55, 84, 70, 95, 68];
+    const conds = [88, 74, 91, 63, 79, 55, 84, 70, 95, 68, 81, 73, 89, 66, 77, 58, 92, 71, 85, 64, 78, 60, 87, 69];
     g.rooms.forEach((r, i) => { r.condition = conds[i]; });
     // three parties already in the house from last night
     const stays = [
@@ -2265,7 +2292,7 @@ const SIM = (() => {
         recovery: 0, returning: s.visits > 0, visits: s.visits, compProtected: false, wantsQuiet: false };
     }
     // last night's leavers left their rooms in honest states
-    const dirt = { 4: 65, 5: 40, 6: 85, 7: 25, 8: 2, 9: 5, 10: 0 };
+    const dirt = { 4: 65, 5: 40, 6: 85, 7: 25, 8: 2, 9: 5, 10: 0, 18: 45, 21: 70, 23: 12 };
     for (const id in dirt){ const room = g.rooms.find(r => r.id === +id); room.dirt = dirt[id]; room.state = dirt[id] >= 15 ? 'dirty' : 'ready'; }
     // the book has names in it by night 43 — one of them keeps Room 8
     g.guestBook = [
@@ -2290,7 +2317,7 @@ const SIM = (() => {
            startNextSeason, buildCalendar, genInquiry, buildTonight,
            purchase, purchaseExpansion, roomWork, adjustCredit, ensureSeason, hasUpgrade,
            PLANT, buyPlant, servicePlant, settlePlant, plantFactor,
-           PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize,
+           PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize, roomKlass, KLASS_STEP,
            prestige, prestigeDetail, buildValueOf, worthOf, bookProb, guideRows,
            AD_TIERS, mktCost, setFocus, setAdTier, setPackage,
            TOWN, hasTown, buyTown, segLevel, SEG_XP_AT,

@@ -77,9 +77,9 @@ var GAMES = [
   { id:'chess', name:'CHESS', cls:'DAILY · VS COMPUTER', ops:['daily','puzzle'], href:'./chess/',
     glyph:'<path d="M7 20.5v-3.6c0-2.7 1.4-4.4 4.3-5.5L8.7 8.6C7.4 6.6 7.9 4 10 2.3L11.5 1l2.5 2.7 2.8-1.7c1.2 2.6 1.9 5.1 1.9 7.9v5.1c2.3.9 3.6 2.6 3.6 5v3.5Z"/>',
     blurb:'The royal game, drawn deep: a black lacquer board seamed with gold, an ivory and ebony Staunton set, and four strengths of opponent from Beginner to Master. One daily pairing for the whole world.' },
-  { id:'starlight-motel', name:'THE STARLIGHT MOTEL', cls:'NEW · DAILY', ops:['daily','long'], href:'./starlight-motel/',
+  { id:'starlight-motel', name:'THE STARLIGHT HOTEL', cls:'NEW · DAILY', ops:['daily','long'], href:'./starlight-motel/',
     glyph:'<path d="M12 2.6 L14.3 8.9 L21 9.3 L15.8 13.5 L17.4 20 L12 16.7 L6.6 20 L8.2 13.5 L3 9.3 L9.7 8.9 Z"/>',
-    blurb:'A roadside-motel season on the old highway: set the rate, work the desk, mind the book — 84 nights, eight doors that become sixteen, and a neon star that flickers when the rating falls. Tonight Only deals the whole world the same single night.' }
+    blurb:'A roadside-hotel season on the old highway: set the rate, work the desk, mind the book — 84 nights, sixteen doors that become thirty-two, and a neon star that flickers when the rating falls. Tonight Only deals the whole world the same single night.' }
 ];
 function byId(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
 

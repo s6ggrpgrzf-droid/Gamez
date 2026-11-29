@@ -185,7 +185,7 @@ const COACH_STEPS = [
   { phase:'arrivals', night:1, title:'Working the desk', btn:'Next',
     text:'Tap a guest card, then tap the door that fits — the right door glows brass. Whoever is still standing when you close the desk drives on into the night.' },
   { phase:'morning', night:2, title:'The morning after', btn:'Got it',
-    text:'The register tells you what the night earned and what it cost. The guest book remembers everyone, the corkboard keeps what they wrote, and the catalog is where a good week turns into a better motel.' }
+    text:'The register tells you what the night earned and what it cost. The guest book remembers everyone, the corkboard keeps what they wrote, and the catalog is where a good week turns into a better hotel.' }
 ];
 function coachCard(){
   if (coach.done || !G) return '';
@@ -252,6 +252,16 @@ function dailySeed(){
 function todayLabel(){
   return new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
+function applyCarry(){
+  try {
+    const c = localStorage.getItem('starlight_carry_v1');
+    if (!c || !G) return;
+    const carry = JSON.parse(c);
+    if (Array.isArray(carry.guestBook) && carry.guestBook.length) G.guestBook = carry.guestBook;
+    if (Array.isArray(carry.reviewWall) && carry.reviewWall.length) G.reviewWall = carry.reviewWall;
+    localStorage.removeItem('starlight_carry_v1');
+  } catch(e){}
+}
 function loadSave(){
   try {
     const s = localStorage.getItem(SAVE_KEY);
@@ -264,7 +274,18 @@ function loadSave(){
      * fresh rather than offering a Continue that breaks. Older well-formed
      * saves pass, and ensureSeason absorbs what they're missing. */
     if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
-    if (typeof g.version === 'number' && g.version > 2) return null;
+    if (typeof g.version === 'number' && g.version > 3) return null;
+    if (typeof g.version === 'number' && g.version <= 2){
+      /* Hotel Pass 1: the motel became a hotel, and a motel season cannot
+       * furnish it — but the book is the book. The guest book, the review
+       * wall and the season count carry into the first hotel season; the
+       * season itself starts fresh, as the keeper was told it would. */
+      try { localStorage.setItem('starlight_carry_v1', JSON.stringify({
+        guestBook: Array.isArray(g.guestBook) ? g.guestBook : [],
+        reviewWall: Array.isArray(g.reviewWall) ? g.reviewWall : [],
+        season: (typeof g.season === 'number' && g.season > 0) ? g.season : 1 })); } catch(e){}
+      return null;
+    }
     if (!Array.isArray(g.rooms) || !g.rooms.length) return null;
     if (!Number.isFinite(Number(g.cash))) return null;
     return g;
@@ -285,7 +306,7 @@ function signSVG(phase){
   const bookBoard = inGame && G.upgrades.includes('website') ? '<div class="mark-bookdirect">Book<br>Direct</div>' : '';
   return `<div class="signwrap ${weak} ${pro ? 'sign-pro' : ''}">${bookBoard}
     <div class="sign-glow"></div>
-    <svg viewBox="0 0 160 302" role="img" aria-label="Starlight Motel sign">
+    <svg viewBox="0 0 160 302" role="img" aria-label="Starlight Hotel sign">
       <rect x="76" y="198" width="8" height="104" fill="#2A1E15"/>
       <rect x="58" y="214" width="44" height="6" fill="#2A1E15"/>
       <rect x="14" y="8" width="132" height="192" rx="14" fill="#1E4340" stroke="#C6A45E" stroke-width="2"/>
@@ -296,7 +317,7 @@ function signSVG(phase){
         <polygon class="n-tube tube-top" points="${SPIKE}" fill="none"/>
       </g>
       <text class="n-script" x="80" y="130" text-anchor="middle" font-size="31">Starlight</text>
-      <text class="n-motel" x="83" y="158" text-anchor="middle" font-size="16" letter-spacing="6">MOTEL</text>
+      <text class="n-motel" x="83" y="158" text-anchor="middle" font-size="16" letter-spacing="6">HOTEL</text>
       <rect x="36" y="166" width="88" height="1.5" fill="#C6A45E" opacity="0.6"/>
       <rect x="28" y="174" width="104" height="19" rx="9.5" fill="#141210" stroke="rgba(198,164,94,.5)"/>
       <text class="n-vac" x="80" y="187.5" text-anchor="middle" font-size="10.5" letter-spacing="2.5" fill="${full ? '#C63A2A' : '#79A96F'}">${full ? 'NO VACANCY' : 'VACANCY'}</text>
@@ -310,6 +331,8 @@ function doorLabel(r){
   for (const f of (r.fittings || [])) if (SIM.FITTINGS[f]) parts.push(SIM.FITTINGS[f].short);
   if (r.finish && SIM.FINISHES[r.finish]) parts.push(SIM.FINISHES[r.finish].short);
   if (r.tier === 'renovated' && G && G.ratePremium != null) parts.push('$' + G.ratePremium);
+  else if (G && r.klass === 'deluxe') parts.push('$' + (G.rate + SIM.KLASS_STEP.deluxe));
+  else if (G && r.klass === 'suite') parts.push('$' + (G.rate + SIM.KLASS_STEP.suite));
   return parts.join(' · ');
 }
 function unitHTML(r, phase, opts){
@@ -330,11 +353,12 @@ function unitHTML(r, phase, opts){
 
 function sceneHTML(sky, rooms, phase, opts){
   let units;
-  if (rooms.length > 8){
-    const row = rs => `<div class="units wing">${rs.map(r => unitHTML(r, phase, opts)).join('')}</div>`;
-    units = row(rooms.slice(0, 8)) + row(rooms.slice(8));
-  } else {
-    units = `<div class="units">${rooms.map(r => unitHTML(r, phase, opts)).join('')}</div>`;
+  {
+    const floorLabel = fi => ['1', '2', '3 — DELUXE', '4 — SUITES'][fi] || String(fi + 1);
+    const row = (rs, fi) => `<div class="units wing${fi > 0 ? ' upper' : ''}" data-floor="${floorLabel(fi)}">${rs.map(r => unitHTML(r, phase, opts)).join('')}</div>`;
+    let rows = '';
+    for (let i = 0; i < rooms.length; i += 8) rows += row(rooms.slice(i, i + 8), i / 8);
+    units = rows;
   }
   // PASS V3: purchases show on the building. Every owned upgrade leaves a
   // trace on the motel itself — panels on the roof, lamps in the court, a
@@ -371,8 +395,8 @@ function sceneHTML(sky, rooms, phase, opts){
     ${courtMarks}
     <div class="pool ${up('pool') ? 'pro' : ''}"><div class="shimmer"></div><div class="shimmer s2"></div>${up('pool') ? '<div class="pool-umb"></div><div class="pool-lounger" style="right:-15px"></div><div class="pool-lounger flip" style="right:-27px"></div>' : ''}</div>
     <div class="road"><div class="passcar"><i></i></div></div>
-    <div class="wire"><svg viewBox="0 0 100 12" preserveAspectRatio="none"><path d="M0 2.5 Q30 10 62 6 T100 3.5" stroke="#0E0A14" stroke-width="0.45" fill="none" opacity="0.55"/></svg></div>
-    <div class="pole"></div>
+    <div class="cochere"></div>
+    <div class="lobby"><b>LOBBY</b></div>
     <div class="vig"></div>
     <div class="grain"></div>
   </div>`;
@@ -448,14 +472,14 @@ function applyDraftToPlan(){
 /* ---------- screens ---------- */
 function renderTitle(){
   const sv = loadSave();
-  const fake = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, state: 'occupied' }));
+  const fake = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, state: 'occupied' }));
   app.innerHTML = sceneHTML('sky-desk', fake, 'title') + deskOpen(`
     <div class="paper titlecard">
-      <p class="pitch">Eight rooms, one neon star, and a highway that decides whether tonight you eat. Work the desk — every guest remembers, and some of them write it down.</p>
+      <p class="pitch">Sixteen rooms, one neon star, and a highway that decides whether tonight you eat. Work the desk — every guest remembers, and some of them write it down.</p>
       ${sv ? `<button class="btn btn-primary" id="btn-continue">Continue — ${sv.season > 1 ? `Summer ${summerWord(sv.season)} · ` : ''}Night ${sv.night}</button>` : ''}
-      <div class="modecard"><div class="mc-main"><div class="mc-name">A new season</div><div class="mc-line">Eighty-four nights from a bare court — the whole summer is yours to make.</div></div><button class="btn ${sv ? 'btn-walnut' : 'btn-primary'}" id="btn-new">New season</button></div>
+      <div class="modecard"><div class="mc-main"><div class="mc-name">A new season</div><div class="mc-line">Eighty-four nights from an empty house — the whole summer is yours to make.</div></div><button class="btn ${sv ? 'btn-walnut' : 'btn-primary'}" id="btn-new">New season</button></div>
       <div class="modecard"><div class="mc-main"><div class="mc-name">The shared season</div><div class="mc-line">Everyone who opens one today starts the same summer — same road, same weather, same luck.</div></div><button class="btn btn-walnut" id="btn-shared">Shared season</button></div>
-      <div class="modecard"><div class="mc-main"><div class="mc-name">Tonight only</div><div class="mc-line">One night at a standing motel — night 43, the Suites just opened across the highway, the same house for the whole world today, ${todayLabel()}. One sitting; your season is never touched.${tonightBestLine()}</div></div><button class="btn btn-walnut" id="btn-tonight">Tonight only</button></div>
+      <div class="modecard"><div class="mc-main"><div class="mc-name">Tonight only</div><div class="mc-line">One night at a standing hotel — night 43, the Suites just opened across the highway, the same house for the whole world today, ${todayLabel()}. One sitting; your season is never touched.${tonightBestLine()}</div></div><button class="btn btn-walnut" id="btn-tonight">Tonight only</button></div>
       ${sv && sv.ledger && sv.ledger.length ? `<div class="reg-title" style="margin-top:16px">The Keeper's Ledger</div>${sv.ledger.map(ledgerRow).join('')}` : ''}
       <div class="fine">A season is 84 nights · autosaves on this device</div>
     </div>`);
@@ -463,6 +487,7 @@ function renderTitle(){
   if (nb) nb.onclick = () => {
     if (sv && !confirm('Start a new season? The current one is wiped.')) return;
     G = SIM.createGame((Date.now() % 900000) + 1000, typeof CONTENT !== 'undefined' ? CONTENT : null);
+    applyCarry();
     draft = null; save(); render();
   };
   const cb = document.getElementById('btn-continue');
@@ -472,6 +497,7 @@ function renderTitle(){
     if (sv && !confirm('Start the shared season? The current season is wiped.')) return;
     tonightMode = false;
     G = SIM.createGame(dailySeed(), typeof CONTENT !== 'undefined' ? CONTENT : null);
+    applyCarry();
     draft = null; save(); render();
   };
   const tnb = document.getElementById('btn-tonight');
@@ -608,7 +634,7 @@ function renderMorning(){
       ${!G.tonight && !G.regularGone && G.night >= 29 && (G.night - 1) % 7 === 0 ? `<div class="season-next">Tonight: <b>Earl Dobbins</b>, his Friday room — <b>Room 4</b>. Leave it empty and ready at the desk and he takes it at the card, no fuss.${G.regular && G.regular.kept ? ` He has kept <b>${G.regular.kept} ${G.regular.kept === 1 ? 'Friday' : 'Fridays'}</b> so far.` : ''}${G.regular && G.regular.streakMiss === 1 ? ` <b>He drove on last Friday — one more dark Friday and he takes his route elsewhere.</b>` : ''}</div>` : ''}
       ${!G.tonight && (G.credit >= 6000 || G.cash < 0) ? `<div class="season-next"><b>The squeeze is on.</b> The line stands at $${G.credit.toLocaleString('en-US')} of $8,000${G.cash < 0 ? ', and the cash is under water' : ''}. The phone will ring more; the deals on the desk will run meaner. Claw the line back under $6,000 and it eases.</div>` : ''}
       ${!G.tonight ? `<div class="season-next" style="margin-top:6px"><b>The place, all told</b> — ${money(SIM.worthOf(G))}: ${money(G.cash)} in the drawer, ${money(SIM.buildValueOf(G))} standing in the walls${G.credit > 0 ? `, less ${money(G.credit)} still owed on the line` : ''}. The summer is graded on all of it, not the drawer alone.</div>` : ''}
-      <div class="season-goal">Starlight Legend asks <b>$18,000 all told and 4.2★</b> by Night 84; Season Saved, <b>$10,000 and 3.5★</b>. ${G.credit > 0 ? `Credit line: <b>${money(G.credit)}</b> of $8,000 drawn.` : 'The $8,000 credit line sits untouched in its envelope.'}</div>
+      <div class="season-goal">Starlight Legend asks <b>$30,000 all told and 4.2★</b> by Night 84; Season Saved, <b>$20,000 and 3.5★</b>. ${G.credit > 0 ? `Credit line: <b>${money(G.credit)}</b> of $8,000 drawn.` : 'The $8,000 credit line sits untouched in its envelope.'}</div>
       <div class="deskrow" style="margin-top:10px"><button class="btn btn-ghost dk" id="btn-calendar">The season calendar</button><button class="btn btn-ghost dk" id="btn-catalog">Supply catalog &amp; bank</button></div>
     </div>`;
 
@@ -800,7 +826,7 @@ function renderCalendar(){
   // Pass J15: the guide's printings stand on the calendar too — the page
   // promises nothing coming ambushes you, and since J8 the printings come.
   const guideRows = G.tonight ? [] : [
-    { from: 43, to: 43, name: 'The Highway Guide prints', note: 'The road’s rankings in ink — where the Starlight stands among the courts of the county.' },
+    { from: 43, to: 43, name: 'The Highway Guide prints', note: 'The road’s rankings in ink — where the Starlight stands among the houses of the county.' },
     { from: 78, to: 78, name: 'The Highway Guide prints again', note: 'The second printing. Whatever the summer made of the place, set down in ink.' }
   ];
   const rows = (G.calendar || SIM.CALENDAR).concat(guideRows).slice().sort((a, b) => a.from - b.from || a.to - b.to).map(e => {
@@ -1020,7 +1046,7 @@ function renderCatalog(){
   const upOwnedN = SIM.UPGRADES.filter(u => owned(u.id)).length;
   const upNext = SIM.UPGRADES.filter(u => !owned(u.id)).map(u => u.cost);
   const sumShop = `${upOwnedN} of ${SIM.UPGRADES.length} yours` + (upNext.length ? ` · from $${Math.min(...upNext).toLocaleString('en-US')}` : ' · the set is complete');
-  const sumBuild = ex ? (G.night < ex.unlock ? `The next wing opens night ${ex.unlock}` : `The next wing — $${ex.cost.toLocaleString('en-US')}`) : 'Sixteen rooms — the whole court is built';
+  const sumBuild = ex ? (G.night < ex.unlock ? `The next floor opens night ${ex.unlock}` : `The next floor — $${ex.cost.toLocaleString('en-US')}`) : 'Thirty-two rooms — the whole house is built';
   const plantStates = Object.keys(SIM.PLANT).filter(id => G.plant && G.plant[id]).map(id => G.plant[id]);
   const sumPlant = plantStates.length
     ? `${plantStates.length} machine${plantStates.length === 1 ? '' : 's'} in the ground` + (plantStates.some(p => p.broken) ? ' · one broken' : plantStates.some(p => p.c < 40) ? ' · one wearing thin' : ' · all sound')
@@ -1161,8 +1187,11 @@ function renderRoom(){
     ? `${esc(room.guest.name)} is in — ${SIM.SEGMENTS[room.guest.segment].label.toLowerCase()}, ${room.guest.nightsLeft} night${room.guest.nightsLeft === 1 ? '' : 's'} to run.`
     : 'Ready — made up for tonight.';
   const quirkLine = room.quirk && SIM.QUIRKS[room.quirk] ? SIM.QUIRKS[room.quirk].name : 'No particular character';
+  const klassName = room.klass === 'suite' ? 'Suite' : room.klass === 'deluxe' ? 'Deluxe' : 'Standard';
   const tierLine = room.tier === 'renovated'
-    ? `Renovated — ${SIM.FINISHES[room.finish] ? SIM.FINISHES[room.finish].name : 'quiet finish'} finish, lets at the premium card.`
+    ? `${klassName} — renovated, ${SIM.FINISHES[room.finish] ? SIM.FINISHES[room.finish].name : 'quiet finish'} finish, lets at the premium card.`
+    : room.klass === 'deluxe' ? `Deluxe — lets at the card + $14. Not yet renovated.`
+    : room.klass === 'suite' ? `Suite — lets at the card + $32. Not yet renovated.`
     : 'Standard — not yet renovated.';
   const fitted = room.fittings || [];
   const condCol = room.condition >= 70 ? '#2F6F6A' : room.condition >= 45 ? '#B07E2E' : '#C0452F';
@@ -1291,7 +1320,7 @@ function incidentHTML(){
   const k = SIM.INCIDENTS[inc.kind];
   const guest = room.guest;
   if (inc.resolved){
-    const said = { fix: 'You sent the tools up. It hums like it should now.', comp: 'You took the night off their bill.', ride: 'You let it ride. They will remember that it rode.', move: 'You moved them to a fresh room.', eject: 'The watchman walked the loud room out. The court is quiet, the room is yours to clean, and the night it would have paid for is gone with them.' }[inc.resolved];
+    const said = { fix: 'You sent the tools up. It hums like it should now.', comp: 'You took the night off their bill.', ride: 'You let it ride. They will remember that it rode.', move: 'You moved them to a fresh room.', eject: 'The watchman walked the loud room out. The house is quiet, the room is yours to clean, and the night it would have paid for is gone with them.' }[inc.resolved];
     return `<div class="paper incident resolved"><div class="reg-title">A knock at the desk — seen to</div>
       <div class="inc-head">${esc(guest.name)} — Room ${inc.roomId}: ${esc(k.label)}</div>
       <div class="inc-done">${said}</div></div>`;
@@ -1333,7 +1362,7 @@ function phoneCardHTML(){
     line = `“Starlight? Our tour bus just gave up at the mile marker, and I've got a driver and a coachload of tired people standing in the dark.”`;
     terms = `<b>${ev.count} more parties</b> join your line at the full card — road-worn, patient about everything except a bed. If you've got the doors.`;
   } else {
-    line = `“I'm scouting for a picture that's shooting up the highway. Your court is the one we want in the background of everything.”`;
+    line = `“I'm scouting for a picture that's shooting up the highway. Your house is the one we want in the background of everything.”`;
     terms = `<b>$${ev.deposit} down in tonight's audit</b>, and <b>${ev.rooms} rooms on night ${ev.night}</b> at <b>$${ev.rate} a door</b> — the crew fills them before your line forms, whatever the road sends.`;
   }
   return `<div class="phonecard">
@@ -1548,7 +1577,7 @@ function renderOver(){
         <div class="pc-line">The sign still buzzes for a night or two after.</div>
       </div><div class="pc-mark">Starlight<br>Closed<br>Night ${G.stats.nights}</div></div>
       <div class="reg-head">The bank took the Starlight.</div>
-      <p style="font-family:'Source Serif 4',serif;font-size:15.5px;line-height:1.55">The sign still buzzes for a night or two after. Somebody else will stand in this court at dusk and see what you saw. What you built — and what the reviews said — stays in the book.</p>
+      <p style="font-family:'Source Serif 4',serif;font-size:15.5px;line-height:1.55">The sign still buzzes for a night or two after. Somebody else will stand in this forecourt at dusk and see what you saw. What you built — and what the reviews said — stays in the book.</p>
       <div class="stats-mono">
         Nights run&nbsp;&nbsp;${G.stats.nights}<br>
         Guests hosted&nbsp;&nbsp;${G.stats.guests}<br>

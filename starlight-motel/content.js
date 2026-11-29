@@ -123,7 +123,7 @@ const CONTENT = {
         "No line, no fuss, no twenty questions. Just a key and a 'sleep well.'",
         "They saw the kids melting down in the car and got us checked in fast without making a show of it.",
         "Called ahead from the road and the room was ready and waiting when we rolled in.",
-        "Fastest check-in I've had at any motel on this stretch, chain or otherwise.",
+        "Fastest check-in I've had at any place on this stretch, chain or otherwise.",
         "Key card worked the first try. Put it in the review because that is not normal anymore.",
         "He had the paperwork done before I'd finished saying my name. Road magic.",
         "In and out of that office in ninety seconds, with directions to food that were RIGHT."
@@ -174,7 +174,7 @@ const CONTENT = {
         "For a place this close to the interstate it is genuinely peaceful after dark.",
         "No slamming, no TV bleed, no parking-lot opera at midnight. Just sleep.",
         "The night clerk walks the lot around 11 and settles things down. Old-school. Works.",
-        "Woke up once, to nothing at all. Best sound a motel makes.",
+        "Woke up once, to nothing at all. Best sound a hotel makes.",
         "They keep the loud end for the loud folks and the quiet end for the rest of us. System works.",
         "Didn't hear the room on either side all night. Whatever is in those walls, it earns its keep."
       ]
@@ -222,7 +222,7 @@ const CONTENT = {
         "Cheaper than the chain by the interstate and better kept. Easy math.",
         "Worth every dollar — cold AC, hot shower, real coffee, and a rate that respects a working man.",
         "Weekly rate was honest and they didn't play games when I extended. Staying another week.",
-        "You get more than you pay for here, and I do not say that about motels as a rule.",
+        "You get more than you pay for here, and I do not say that about roadside places as a rule.",
         "Game weekend and they kept the rate decent while everybody else on the strip doubled theirs. Remembered that."
       ]
     }
@@ -284,7 +284,7 @@ const CONTENT = {
     "A train called out twice from the crossing, far off and lonesome.",
     "Heat lightning past the water tower, too far away to hear.",
     "The lot cat inspected every tire and found them acceptable.",
-    "A tumbleweed crossed the court at dusk and did not stop to register.",
+    "A tumbleweed crossed the forecourt at dusk and did not stop to register.",
     "The sign's star held steady all night. The road can do what it likes.",
     "Dew on the windshields by five, gone by seven, like it was never there.",
     "A semi geared down for the junction and thought better of stopping.",
@@ -294,20 +294,20 @@ const CONTENT = {
     "The pay phone by the laundry rang once at midnight. Nobody got to it in time.",
     "Moths again at the lamp by room 6. The convention is becoming a season ticket.",
     "The clerk watered the plant by the desk. It remains, against odds, alive.",
-    "Heat came off the court in waves till well past ten.",
+    "Heat came off the forecourt in waves till well past ten.",
     "A freight went through at 3 AM and set every window humming in its frame.",
     "The sign has a letter's worth of buzz in it now. It has earned it.",
     "The lot cat has inspected ten thousand tires and found them all acceptable.",
     "The ice machine hums in B-flat still. Some things a season cannot change.",
     "The road out front is quieter than it was in the high weeks. It rests too.",
-    "A room stayed dark tonight that is usually lit. The court noticed.",
+    "A room stayed dark tonight that is usually lit. The house noticed.",
     "The clerk knows the night sounds by name now, every one.",
     "Cicadas winding down in the cottonwoods, a week slower than last week.",
     "The register's pages are more than half turned. The hand that writes is steadier.",
     "One lamp by room 6 finally gave out. The moths held a small, confused service.",
     "The star has burned every night of the season without a flicker of doubt.",
     "Guests ask for rooms by number now, the way regulars do.",
-    "The season is in the court's bones. You can hear it in the screen doors."
+    "The season is in the house's bones. You can hear it in the halls."
   ]
 };
 
