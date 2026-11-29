@@ -974,7 +974,7 @@ const SIM = (() => {
     'big-tub':      { name:'The big tub',       short:'Big tub',    ask:'the big tub',                   seg:{ family:14, tourist:8 }, trait:{ 'road-worn':6 } },
     'sagging-bed':  { name:'Sagging bed',       short:'Sagging bed', ask:'',                             seg:{ family:-12, longstay:-12, tourist:-6, trucker:-2 }, trait:{ 'road-worn':-14 } },
     'fresh-paint':  { name:'Fresh paint',       short:'Fresh paint', ask:'',                            seg:{ tourist:-3, family:-3 }, trait:{ neat:-16 } },
-    'quiet-back':   { name:'Behind the office', short:'Quiet back', ask:'the quiet room behind the office', noise:10, seg:{ longstay:6 }, trait:{ 'light-sleeper':14 } },
+    'quiet-back':   { name:'The quiet end', short:'Quiet end', ask:'the quiet room at the end of the hall', noise:10, seg:{ longstay:6 }, trait:{ 'light-sleeper':14 } },
     'highway-view': { name:'Highway view',      short:'Hwy view',   ask:'a view of the highway',         seg:{ tourist:10, trucker:6 }, trait:{ 'light-sleeper':-8 } },
     'cloud-bed':    { name:'Cloud-soft bed',    short:'Soft bed',   ask:'the soft bed',                  seg:{ family:6, longstay:8 }, trait:{ 'road-worn':12 } },
     'big-tv':       { name:'The big TV',        short:'Big TV',     ask:'the big TV',                    seg:{ family:8, tourist:6, crew:6 } },
@@ -999,7 +999,7 @@ const SIM = (() => {
   const CHALLENGES = {
     marla: { id:'marla', name:'Marla Quinn', segment:'tourist', trait:'chatty', want:'quiet-back', nights:2, first:9, every:12, goal:2,
       title:'Judges the county rodeo — the circuit trusts her word.',
-      wantLine:'Sleeps before dawn rides: the quiet room behind the office, and a clean one.',
+      wantLine:'Sleeps before dawn rides: the quiet room at the end of the hall, and a clean one.',
       line:'In for the rodeo — she judges at dawn and sleeps like it matters.',
       unlockLine:'In the programme — the Starlight is printed in the rodeo programme.',
       note:'Marla Quinn put the Starlight in the rodeo programme before she left — a line of print, and the road reads it. Families and road-trippers will find you a little easier from here on.' },
