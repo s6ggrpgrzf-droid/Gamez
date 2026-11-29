@@ -589,6 +589,7 @@ function reportHTML(){
 }
 
 function renderMorning(){
+  SIM.ensureSeason(G); // the morning's controls write sim state (advertising above all): the state must exist before they render — a fresh or older save had no mkt until the first desk-open, and every advertising button silently refused
   if (!draft) initDraft();
   const premCount = G.rooms.filter(r => r.tier === 'renovated').length;
   if (premCount && draft.premiumRate == null) draft.premiumRate = G.ratePremium != null ? G.ratePremium : Math.min(220, draft.rate + 25);
@@ -746,7 +747,7 @@ function renderMorning(){
       ${G.staff && G.staff.hk ? '<div class="hk-note" style="margin-top:2px">The housekeeper’s minutes are already in the pool.</div>' : ''}
       ${dirty.length ? fobRows : '<div class="fobtag" style="padding:8px 0">Every room is ready. A quiet morning.</div>'}
       ${svcRows ? `<div class="hk-note" style="margin-top:10px">In house — a service is a towel run and a tidy for a guest mid-stay: twenty minutes, once a stay, and the room they judge at checkout is the tidier one.</div>${svcRows}` : ''}
-      <label class="chk" id="btn-extra"><span class="box">${draft.extraCleaner ? '✓' : ''}</span> Call in a second cleaner (+150 min, $95)</label>
+      <label class="chk" id="btn-extra"><span class="box">${draft.extraCleaner ? '✓' : ''}</span> Call in a second cleaner (+${SIM.EXTRA_MINUTES} min, $${SIM.EXTRA_COST})</label>
       <div class="hk-note">A room you skip stays dark tonight. A quick clean sells — and the guest can tell.</div>
     </div>`;
   const deskRowHTML = `<div class="deskrow"><button class="btn btn-ghost" id="btn-book">The guest book</button><button class="btn btn-ghost" id="btn-wall">The corkboard</button></div>`;
@@ -1025,7 +1026,7 @@ function renderCatalog(){
     `<button class="stamp ${renovPick === r.id ? 'on' : ''}" data-renovate="${r.id}">R${r.id}</button>`).join('');
   const renovRoom = renovPick ? G.rooms.find(r => r.id === renovPick) : null;
   const finishPanel = renovRoom && renovRoom.tier !== 'renovated' ? `
-      <div class="shop-blurb" style="margin-top:8px">Renovate <b>Room ${renovRoom.id}</b> — $950, condition back to 100, lets for $7 over the card rate. The finish is the room's character from here on; pick the one this door wants:</div>
+      <div class="shop-blurb" style="margin-top:8px">Renovate <b>Room ${renovRoom.id}</b> — $950, condition back to 100, lets at the premium card you set — $7 over the card if you set none. The finish is the room's character from here on; pick the one this door wants:</div>
       <div class="stamps" style="margin-top:6px">${Object.entries(SIM.FINISHES).map(([k, f]) =>
         `<button class="stamp" data-finish="${k}">${f.name}</button>`).join('')}
         <button class="stamp" data-finish-cancel="1">Not yet</button></div>
@@ -1067,7 +1068,7 @@ function renderCatalog(){
   // and a locked wing says exactly what it wants and how far off it is.
   // The mortgage figures mirror the sim's settlement line (base $110 +
   // $8 per room past eight), so the card and the register never disagree.
-  const mortgageNow = 110 + Math.max(0, G.rooms.length - 8) * 8;
+  const mortgageNow = SIM.mortgageOf(G);
   const buildBody = ex ? (() => {
       const locked = G.night < ex.unlock;
       const gateFrom = G.expansions ? SIM.EXPANSIONS[G.expansions - 1].unlock : 1;
@@ -1082,7 +1083,7 @@ function renderCatalog(){
       // register cannot disagree again.
       const klassName = (G.expansions || 0) === 0 ? 'deluxe' : 'suite';
       const klassStep = SIM.KLASS_STEP[klassName];
-      const mortgageAfter = 110 + Math.max(0, G.rooms.length + ex.rooms - 8) * 8;
+      const mortgageAfter = SIM.mortgageOf(Object.assign({}, G, { rooms: G.rooms.concat(Array.from({ length: ex.rooms }, () => ({}))) }));
       const poolGain = SIM.housekeepingPool({ ...G, rooms: G.rooms.concat(Array(ex.rooms).fill(G.rooms[0])) }) - SIM.housekeepingPool(G);
       return `<div class="shoprow${locked ? ' locked' : ''}">${shopGlyph('expansion', false)}<div class="shop-main"><div class="shop-name">${esc(ex.name)}</div>
         <div class="shop-blurb">Eight more doors, condition 90, ready tonight. ${klassName === 'deluxe' ? 'Deluxe rooms' : 'Suites'} — they let for $${klassStep} over the card rate, and housekeeping gains ${poolGain} minutes a day.</div>
@@ -1093,7 +1094,7 @@ function renderCatalog(){
     })()
       : '<div class="emptycard">Thirty-two rooms — the whole house is built.</div>';
   const tonightBody = `<div class="shoprow">${shopGlyph('wrench', false)}<div class="shop-main"><div class="shop-name">Handyman on rounds</div>
-      <div class="shop-blurb">$80 tonight. He walks the house and tightens what rattles (+1 condition everywhere), and knocks at the desk get rarer.</div></div>
+      <div class="shop-blurb">$${SIM.handymanCost(G)} tonight. He walks the house and tightens what rattles (+1 condition everywhere), and knocks at the desk get rarer.</div></div>
       <button class="stamp ${draft && draft.handyman ? 'on' : ''}" data-handyman="1">${draft && draft.handyman ? 'Booked' : 'Book him'}</button></div>`;
   const plantBody = `<div class="cat-gist">Sound works in full, tired at half, failing not at all — a morning service puts a machine back to 100.</div>
       ${plantRows}
@@ -1143,7 +1144,7 @@ function renderCatalog(){
       ${prestigeBlock}
       ${section('shop', 'Upgrades', sumShop, items)}
       ${section('build', 'Build', sumBuild, buildBody)}
-      ${section('tonight', 'Tonight', 'Handyman on rounds — $80', tonightBody)}
+      ${section('tonight', 'Tonight', 'Handyman on rounds — $' + SIM.handymanCost(G), tonightBody)}
       ${section('plant', 'The plant', sumPlant, plantBody)}
       ${section('town', 'The town', sumTown, townBody)}
       ${section('forecourt', 'The forecourt', sumFore, foreBody)}
@@ -1217,7 +1218,7 @@ function renderRoom(){
       <div class="shop-blurb">Done on the tap — condition +25.</div></div>
       <button class="stamp" data-repair="${room.id}">Repair — $55</button></div>` : '';
   const finishPanel = renovPick === room.id ? `
-      <div class="shop-blurb" style="margin-top:8px">Renovate <b>Room ${room.id}</b> — $950, condition back to 100, lets for $7 over the card rate. The finish is the room's character from here on; pick the one this door wants:</div>
+      <div class="shop-blurb" style="margin-top:8px">Renovate <b>Room ${room.id}</b> — $950, condition back to 100, lets at the premium card you set — $7 over the card if you set none. The finish is the room's character from here on; pick the one this door wants:</div>
       <div class="stamps" style="margin-top:6px">${Object.entries(SIM.FINISHES).map(([k, f]) =>
         `<button class="stamp" data-finish="${k}">${f.name}</button>`).join('')}
         <button class="stamp" data-finish-cancel="1">Not yet</button></div>

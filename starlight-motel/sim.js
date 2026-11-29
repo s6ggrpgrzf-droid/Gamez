@@ -83,7 +83,7 @@ const SIM = (() => {
     { id:'mattress',  name:'Mattress refresh',       cost:1250, amenity:0,  blurb:'Every bed in the house replaced, once. Every room’s condition +20.' },
     { id:'deepclean', name:'Deep-clean equipment',   cost:1100, amenity:0,  blurb:'A real extractor and a cart that fits the walkway. Cleaning minutes cost about a third less.' },
     { id:'ac',        name:'AC overhaul',            cost:1400, amenity:10, blurb:'Every unit serviced and sealed. Amenities +10, heat waves stop hurting, rooms wear slower.' },
-    { id:'breakfast', name:'Breakfast nook',         cost:1100, amenity:12, blurb:'Coffee, toast and a place to sit. Amenities +12; families forgive $8 more on the rate. Costs $0.90 a room a night to run.' },
+    { id:'breakfast', name:'Breakfast nook',         cost:1100, amenity:12, blurb:'Coffee, toast and a place to sit. Amenities +12; families forgive $10 more on the rate. Costs $0.90 a room a night to run.' },
     { id:'pool',      name:'Pool resurface',         cost:2100, amenity:12, blurb:'New plaster, honest blue. Amenities +12, and families look for you first in the high weeks.' },
     { id:'truckpad',  name:'Truck pad & EV chargers', cost:900,  amenity:0,  blurb:'A gravel pad out back and two chargers on the wall. Truckers find you first (+15%), and road-trippers in EVs too (+6%).' },
     { id:'pets',      name:'Pet-friendly & dog run', cost:700,  amenity:4,  blurb:'A fenced run by the far stair and a welcome for dogs. Amenities +4, families travelling with dogs look for you (+8%) — and about one room in five pays the $12 pet fee. Dogs do knock, though.' },
@@ -801,6 +801,12 @@ const SIM = (() => {
     { id:'drivein', name:'The drive-in — a second screen', cost:1500, line:'Tourists run 12% thicker, and families and tourists judge the house 2 kinder — a night at the pictures counts.' }
   ];
   function hasTown(g, id){ return !!g.town && g.town.includes(id); }
+  // Reconciliation fix (2026-11-29): the money figures the desk quotes are
+  // computed HERE, once — the catalog used to re-type them ($80 on the
+  // handyman card while the garage made the charge $50; the mortgage
+  // re-typed as literals) and the copies drifted from the charges.
+  function handymanCost(g){ return hasTown(g, 'garage') ? 50 : 80; }
+  function mortgageOf(g){ return MORTGAGE + Math.max(0, g.rooms.length - 8) * 8; }
   function buyTown(g, id){
     const t = TOWN.find(x => x.id === id);
     if (!t) return { error: 'No such place in town.' };
@@ -937,6 +943,7 @@ const SIM = (() => {
       g.rooms.push({ id: i + 1, state: 'ready', dirt: ri(g, 0, 6), condition: conds[i], tier: 'standard', klass: roomKlass(i + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(i + 1) });
     }
     g.roadMood = rollRoadMood(g);
+    ensureSeason(g); // born complete: every backfilled field (mkt, town, shop…) exists from night 1, not from the first desk-open
     return g;
   }
 
@@ -2019,14 +2026,14 @@ const SIM = (() => {
     const plan = g.lastPlan || { minutesUsed: 0, extraCleaner: false };
     const evNow = activeEvent(g, g.night);
     const costs = {
-      mortgage: MORTGAGE + Math.max(0, g.rooms.length - 8) * 8,
+      mortgage: mortgageOf(g),
       utilities: roundMoney((16 + 6.5 * occ) * (evNow && evNow.utilities ? evNow.utilities : 1) * (hasUpgrade(g, 'solar') ? 0.45 : 1)),
       housekeeping: roundMoney(plan.minutesUsed * HK_WAGE + (plan.extraCleaner ? EXTRA_COST : 0)),
       laundry: roundMoney(2.1 * occ * (hasUpgrade(g, 'laundry') ? 1 - 0.6 * plantFactor(g, 'laundry') : 1)),
       supplies: roundMoney(1.4 * occ)
     };
     if (hasUpgrade(g, 'breakfast')) costs.breakfast = roundMoney(0.9 * occ); // Fix Pass 2: $3.80 ate the whole amenity gain — the worst buy in the game. The team's $1.90 still landed -$199 against their own test; $0.90 clears it (+396, win 0.61)
-    if (g.handymanTonight) costs.handyman = hasTown(g, 'garage') ? 50 : 80; // Pass J10: the garage owes you
+    if (g.handymanTonight) costs.handyman = handymanCost(g); // Pass J10: the garage owes you
     const staffWage = wageOf(g, 'hk') + wageOf(g, 'clerk') + wageOf(g, 'watch');
     if (staffWage) costs.staff = staffWage;
     if (serviceCost) costs.service = serviceCost;
@@ -2320,13 +2327,13 @@ const SIM = (() => {
            PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize, roomKlass, KLASS_STEP,
            prestige, prestigeDetail, buildValueOf, worthOf, bookProb, guideRows,
            AD_TIERS, mktCost, setFocus, setAdTier, setPackage,
-           TOWN, hasTown, buyTown, segLevel, SEG_XP_AT,
+           TOWN, hasTown, buyTown, handymanCost, mortgageOf, segLevel, SEG_XP_AT,
            FORE, SHELF_PRICES, PUMP_MODES, buyForecourt, buyStock, setShelfPrice, setPumpMode,
            PLACARDS, dealPlacards,
            SEGMENTS, SEG_KEYS, CLEAN_LEVELS, DOW_NAMES, dowOf, repMult,
            TRAITS, INCIDENTS, UPGRADES, EXPANSIONS, CALENDAR, COMBOS, activeCombos, CHALLENGES,
-           activeEvent, calendarEntry, nextCalendar, seasonArc, competitorFactor, segmentPool, bookProb,
-           QUIRKS, FITTINGS, FINISHES, matchScore, scoreStay, SEGMENTS, INCIDENTS,
+           activeEvent, calendarEntry, nextCalendar, seasonArc, competitorFactor, segmentPool,
+           QUIRKS, FITTINGS, FINISHES, matchScore, scoreStay,
            setStaff, replyToReview, answerDeal, answerHaggle, answerPhone, REPLIES,
            housekeepingPool, cleanMinutes, queueCap,
            SEASON_NIGHTS, CREDIT_LIMIT,

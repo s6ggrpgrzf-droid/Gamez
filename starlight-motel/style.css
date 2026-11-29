@@ -478,7 +478,10 @@ body:not(.frame-arrivals) #panel{ padding-bottom:84px; }
 .paper.incident{ border-color:var(--coral); box-shadow:0 0 0 3px #0A101E, 0 0 0 4px var(--coral), 0 18px 34px rgba(0,0,0,.5); }
 .inc-head{ font-family:'IBM Plex Mono',monospace; color:#FFFFFF; font-size:16px; }
 .inc-done{ font-family:'IBM Plex Mono',monospace; color:var(--txt); font-size:13.5px; }
-.inquiry::before{ display:none; }
+/* Reconciliation fix (2026-11-29): the inquiry note's tape strip (drawn
+   with the card at the paper stratum) was display:none'd here in silence —
+   the same silent-kill pattern that hid the window pills. Restored: the
+   strip is deliberate now; remove the drawing, not the display, to kill it. */
 
 .inq-terms{ color:var(--dim); }
 
@@ -1278,12 +1281,26 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
    Visual Program's sheen stratum out-specified it — the desk has been
    reading room state by door colour alone. Restored at the size Visual
    Pass 1 intended, with the pill's own dark chip; the sheen survives on
-   the title postcard, which is not a working surface. */
-#scene.chart .unit .u-window::after{ content:'VC'; position:absolute; left:2px; bottom:3px; inset:auto;
+   the title postcard, which is not a working surface.
+   REPAIR (same day, the reconciliation's catch): the first restore
+   declared the full chip only on the base selector (1 ID + 3 classes);
+   its state rules set content alone, so VD and OC kept the sheen rule's
+   font-size:0 and no chip — the letters existed and never showed. The
+   state rules below carry the whole declaration at the sheen's own
+   specificity (1 ID + 4 classes), and the verification probe reads
+   content AND size AND chip for every state, ready, dirty, dark and
+   occupied alike. The chip hangs centred under the window slot: the
+   slot is narrower than two letters, and a chip inside it spilled
+   under the door slab and read as one letter and a sliver. */
+#scene.chart .unit .u-window::after{ content:'VC'; position:absolute; left:50%; transform:translateX(-50%); top:100%; margin-top:2px; bottom:auto; inset:auto;
   white-space:nowrap; background:rgba(6,12,24,.55); color:#FFE9BD; padding:0 3px; border-radius:99px;
   font-family:var(--voice); font-size:7.5px; font-weight:700; letter-spacing:.05em; }
-#scene.chart .unit.dirty .u-window::after, #scene.chart .unit.dark .u-window::after{ content:'VD'; }
-#scene.chart .unit.occ .u-window::after{ content:'OC'; }
+#scene.chart .unit.dirty .u-window::after, #scene.chart .unit.dark .u-window::after{ content:'VD'; position:absolute; left:50%; transform:translateX(-50%); top:100%; margin-top:2px; bottom:auto; inset:auto;
+  white-space:nowrap; background:rgba(6,12,24,.55); color:#FFE9BD; padding:0 3px; border-radius:99px;
+  font-family:var(--voice); font-size:7.5px; font-weight:700; letter-spacing:.05em; }
+#scene.chart .unit.occ .u-window::after{ content:'OC'; position:absolute; left:50%; transform:translateX(-50%); top:100%; margin-top:2px; bottom:auto; inset:auto;
+  white-space:nowrap; background:rgba(6,12,24,.55); color:#FFE9BD; padding:0 3px; border-radius:99px;
+  font-family:var(--voice); font-size:7.5px; font-weight:700; letter-spacing:.05em; }
 /* At sixteen rooms the morning court floated: the building is in flow
    but the court was absolute, so a band of bare scene gradient showed
    between the building's base and the court's top. In the non-desk
