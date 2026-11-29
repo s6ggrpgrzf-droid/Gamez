@@ -1534,6 +1534,12 @@ const SIM = (() => {
     const a = g.queue.find(q => q.id === arrivalId);
     const room = g.rooms.find(r => r.id === roomId);
     if (!a || !room || room.state !== 'ready') return { error: 'That will not work.' };
+    // Settle first (Improvement Pass 1): a guest who named a price is mid-
+    // negotiation — the desk answers the price (take, counter, or let them
+    // drive on) before a door is offered. Placing them undecided used to
+    // charge the full card in silence, which made engaging with the haggle
+    // strictly worse than ignoring it.
+    if (a.haggle) return { error: 'They named a price — settle it first.' };
     room.state = 'occupied';
     // New-wing and renovated rooms let over the card rate — the guest agreed to
     // the card, and the room itself earns the difference. Phone bookings keep

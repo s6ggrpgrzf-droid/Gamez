@@ -485,6 +485,11 @@ function reportHTML(){
   const rep = G.lastReport;
   if (!rep) return '';
   const c = rep.costs;
+  // The night desk leaves one line at the foot of the register
+  // (Improvement Pass 2): the nightNotes were written for this page and
+  // never shown. Rotation is by the night the register reports, so the
+  // same night always closes with the same line.
+  const note = CONTENT.nightNotes[(rep.night - 1) % CONTENT.nightNotes.length];
   const row = (label, v, cls) => `<div class="led ${cls || ''}"><span>${label}</span><b>${money(v)}</b></div>`;
   const co = rep.checkouts.map(x => {
     const cls = x.score >= 80 ? 'hi' : x.score >= 60 ? 'mid' : 'lo';
@@ -537,6 +542,7 @@ function reportHTML(){
     ${G.cashHistory && G.cashHistory.length > 1 ? `<div class="sparkrow"><span>The till, night by night</span>${sparkSVG(G.cashHistory, 210, 34)}</div>` : ''}
     ${rep.checkouts.length ? `<div class="reg-title" style="margin-top:14px">Checked out</div>${co}` : ''}
     ${reviews.length ? `<div class="reg-title" style="margin-top:14px">Comment cards</div>${replyHint}${rev}` : ''}
+    <div class="reg-note">${esc(note)}</div>
   </div>`;
 }
 
@@ -1387,8 +1393,12 @@ function renderArrivals(){
       save(); render(); return;
     }
     if (!draft.sel){ deskSay = 'Pick a guest first — tap their card, then tap the door you want for them.'; sfx('deny'); render(); return; }
+    const selA = G.queue.find(q => q.id === draft.sel);
+    if (selA && selA.haggle){ deskSay = `Settle with ${selA.name.split(' ')[0]} first — they named a price, and the desk doesn't wave a price through. Take it, counter it, or let them drive on.`; sfx('deny'); render(); return; }
     if (room.state !== 'ready'){ deskSay = whyNot; sfx('deny'); render(); return; }
-    SIM.assignRoom(G, draft.sel, room.id); draft.sel = null; deskSay = null;
+    const placed = SIM.assignRoom(G, draft.sel, room.id);
+    if (placed.error){ deskSay = placed.error; sfx('deny'); render(); return; }
+    draft.sel = null; deskSay = null;
     uiFlash = room.id; setTimeout(() => { uiFlash = null; }, 950);
     sfx('assign'); save(); render();
   });
@@ -1407,7 +1417,13 @@ function renderArrivals(){
     sfx('night');
     let finished = false;
     const finish = () => { if (finished) return; finished = true; SIM.closeDesk(G); draft = null; save(); render();
-      if (G.phase === 'morning' && G.lastReport) sfx(G.lastReport.profit >= 0 ? 'till' : 'ledger'); };
+      // The season's last page gets the same two voices (Improvement
+      // Pass 2): the till for an ending, the ledger's low thump for the
+      // bank's — and no register-reveal sound that night, because there
+      // is no morning register after it; the ending screen is the page.
+      if (G.over === 'season') sfx('till');
+      else if (G.over === 'bankrupt') sfx('ledger');
+      else if (G.phase === 'morning' && G.lastReport) sfx(G.lastReport.profit >= 0 ? 'till' : 'ledger'); };
     const scene = document.getElementById('scene');
     const lit = Array.from(document.querySelectorAll('.unit.occ'));
     if (scene && lit.length){
