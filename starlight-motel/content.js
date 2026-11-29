@@ -283,7 +283,31 @@ const CONTENT = {
     "The night clerk swears the coffee tastes better during a storm. Unverified.",
     "A train called out twice from the crossing, far off and lonesome.",
     "Heat lightning past the water tower, too far away to hear.",
-    "The lot cat inspected every tire and found them acceptable."
+    "The lot cat inspected every tire and found them acceptable.",
+    "A tumbleweed crossed the court at dusk and did not stop to register.",
+    "The sign's star held steady all night. The road can do what it likes.",
+    "Dew on the windshields by five, gone by seven, like it was never there.",
+    "A semi geared down for the junction and thought better of stopping.",
+    "The pool light made its green coin on the water till the timer cut it.",
+    "Somebody left a paperback on the bench by the office. Western. Dog-eared.",
+    "The night smelled of rain on hot asphalt, though none fell.",
+    "The pay phone by the laundry rang once at midnight. Nobody got to it in time.",
+    "Moths again at the lamp by room 6. The convention is becoming a season ticket.",
+    "The clerk watered the plant by the desk. It remains, against odds, alive.",
+    "Heat came off the court in waves till well past ten.",
+    "A freight went through at 3 AM and set every window humming in its frame.",
+    "The sign has a letter's worth of buzz in it now. It has earned it.",
+    "The lot cat has inspected ten thousand tires and found them all acceptable.",
+    "The ice machine hums in B-flat still. Some things a season cannot change.",
+    "The road out front is quieter than it was in the high weeks. It rests too.",
+    "A room stayed dark tonight that is usually lit. The court noticed.",
+    "The clerk knows the night sounds by name now, every one.",
+    "Cicadas winding down in the cottonwoods, a week slower than last week.",
+    "The register's pages are more than half turned. The hand that writes is steadier.",
+    "One lamp by room 6 finally gave out. The moths held a small, confused service.",
+    "The star has burned every night of the season without a flicker of doubt.",
+    "Guests ask for rooms by number now, the way regulars do.",
+    "The season is in the court's bones. You can hear it in the screen doors."
   ]
 };
 

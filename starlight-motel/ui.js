@@ -181,7 +181,7 @@ const COACH_STEPS = [
   { phase:'morning', night:1, title:'First — the rate', btn:'Next',
     text:'This card is what the highway sees. The forecast under it is a range, not a promise — the road has moods, and the forecast tells you which one is driving tonight. Price for the road you hear, not the one you hope for.' },
   { phase:'morning', night:1, title:'Then — the cleaning', btn:'Next',
-    text:'You hold 300 minutes of housekeeping against every dirty room. A deep clean earns its reviews; a quick clean sells tonight and charges you tomorrow. When the morning is set, open the desk.' },
+    text:'You hold 240 minutes of housekeeping against every dirty room. A deep clean earns its reviews; a quick clean sells tonight and charges you tomorrow. When the morning is set, open the desk.' },
   { phase:'arrivals', night:1, title:'Working the desk', btn:'Next',
     text:'Tap a guest card, then tap the door that fits — the right door glows brass. Whoever is still standing when you close the desk drives on into the night.' },
   { phase:'morning', night:2, title:'The morning after', btn:'Got it',
@@ -496,8 +496,13 @@ function reportHTML(){
   // The night desk leaves one line at the foot of the register
   // (Improvement Pass 2): the nightNotes were written for this page and
   // never shown. Rotation is by the night the register reports, so the
-  // same night always closes with the same line.
-  const note = CONTENT.nightNotes[(rep.night - 1) % CONTENT.nightNotes.length];
+  // same night always closes with the same line. Fix Pass 5: the pool
+  // is 36 now — the first 24 rotate through the season's first two
+  // months, and the last 12 are reserved for the long month (nights
+  // 57-84), so the register's voice ages with the season and no line
+  // closes more than about two or three nights in a summer.
+  const NN = CONTENT.nightNotes;
+  const note = rep.night >= 57 ? NN[24 + (rep.night - 57) % 12] : NN[(rep.night - 1) % 24];
   const row = (label, v, cls) => `<div class="led ${cls || ''}"><span>${label}</span><b>${money(v)}</b></div>`;
   const co = rep.checkouts.map(x => {
     const cls = x.score >= 80 ? 'hi' : x.score >= 60 ? 'mid' : 'lo';
@@ -637,7 +642,8 @@ function renderMorning(){
   const mkt = G.mkt || { focus: {}, ad: 0, pkg: { weekend: false, weekly: false } };
   const mktCard = `<div class="paper">
       <div class="reg-title">The word gets out — $${SIM.mktCost(G)} a night, as it stands</div>
-      <div class="hk-note">A campaign talks to one road at a time — $25 a night while it runs, and that road runs a quarter thicker. An advert talks to all of them at once.</div>
+      <div class="hk-note">A campaign talks to one road at a time — $9 a night while it runs, and that road runs a quarter thicker. An advert talks to all of them at once.</div>
+      ${G.night >= 57 && G.night <= 70 ? '<div class="hk-note">The long month: the walk-in road runs a tenth thin till night 70. An advert or a campaign holds it at full strength.</div>' : ''}
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
         ${Object.keys(SIM.SEGMENTS).map(k => `<button class="stamp sm" data-focus="${k}" ${mkt.focus[k] ? 'style="border-color:var(--brass);color:var(--brass)"' : ''}>${esc(SIM.SEGMENTS[k].label)}${mkt.focus[k] ? ' — running' : ''}</button>`).join('')}
       </div>
@@ -650,7 +656,7 @@ function renderMorning(){
         <button class="stamp sm" data-pkg="weekly" ${mkt.pkg.weekly ? 'style="border-color:var(--brass);color:var(--brass)"' : ''}>The Trucker Weekly${mkt.pkg.weekly ? ' — offered' : ''}</button>
       </div>
       ${Object.keys(SIM.SEGMENTS).filter(k => SIM.segLevel(G, k) > 0).map(k => `<div class="hk-note" style="margin-top:6px">${esc(SIM.SEGMENTS[k].label)} — taken with the place (standing ${SIM.segLevel(G, k)}): the road runs thicker, its people forgive the card and notice dirt deeper, and they send their own.</div>`).join('')}
-      ${SIM.hasTown(G, 'piecase') ? `<label class="chk" id="btn-vouchers" style="margin-top:10px"><span class="box">${draft.vouchers ? '✓' : ''}</span> Sell diner vouchers tonight — $5 a room over the counter; the pie window stays dark</label>` : ''}
+      ${SIM.hasTown(G, 'piecase') ? `<label class="chk" id="btn-vouchers" style="margin-top:10px"><span class="box">${draft.vouchers ? '✓' : ''}</span> Sell diner vouchers tonight — $3.50 a room over the counter; the pie window stays dark</label>` : ''}
     </div>`;
 
   const guideCard = (G.guide && G.guide.night === G.night) ? `<div class="paper inspection cert">
@@ -711,7 +717,7 @@ function renderMorning(){
       ${G.staff && G.staff.hk ? '<div class="hk-note" style="margin-top:2px">The housekeeper’s minutes are already in the pool.</div>' : ''}
       ${dirty.length ? fobRows : '<div class="fobtag" style="padding:8px 0">Every room is ready. A quiet morning.</div>'}
       ${svcRows ? `<div class="hk-note" style="margin-top:10px">In house — a service is a towel run and a tidy for a guest mid-stay: twenty minutes, once a stay, and the room they judge at checkout is the tidier one.</div>${svcRows}` : ''}
-      <label class="chk" id="btn-extra"><span class="box">${draft.extraCleaner ? '✓' : ''}</span> Call in a second cleaner (+150 min, $55)</label>
+      <label class="chk" id="btn-extra"><span class="box">${draft.extraCleaner ? '✓' : ''}</span> Call in a second cleaner (+150 min, $95)</label>
       <div class="hk-note">A room you skip stays dark tonight. A quick clean sells — and the guest can tell.</div>
     </div>`;
   const deskRowHTML = `<div class="deskrow"><button class="btn btn-ghost" id="btn-book">The guest book</button><button class="btn btn-ghost" id="btn-wall">The corkboard</button></div>`;
@@ -836,7 +842,7 @@ function paybackNote(id, cost){
   else if (id === 'pool') gain = rev * 0.035;
   else if (id === 'truckpad') gain = rev * 0.05;
   else if (id === 'pets') gain = 12 * 0.18 * occN + rev * 0.02;
-  else if (id === 'piewindow') gain = 2.6 * occN + rev * 0.015;
+  else if (id === 'piewindow') gain = 3.4 * occN + rev * 0.015;
   else if (id === 'solar') gain = (16 + 6.5 * occN) * 0.55;
   else if (id === 'billboard') truth = 'Pays in guests, not cash — every pool a tenth bigger, against $13 a night of lease, come or stay away.';
   else if (id === 'expansion') gain = (occN / G.rooms.length) * 125;
@@ -844,7 +850,7 @@ function paybackNote(id, cost){
   else if (id === 'mattress') truth = 'Pays in stars, not cash — one morning of work, and every bed judges newer all season.';
   else if (id === 'deepclean') truth = 'Pays in mornings, not cash — deep cleans take a third less time, so more care fits before the desk.';
   else if (id === 'ac') truth = 'Pays in July and in repairs — heat waves stop biting, and the rooms wear half as fast.';
-  else if (id === 'breakfast') truth = 'Pays in families — they forgive $10 more of rate and write kinder cards, against $3.80 a room-night to run.';
+  else if (id === 'breakfast') truth = 'Pays in families — they forgive $10 more of rate and write kinder cards, against $0.90 a room-night to run.';
   if (gain !== null && gain > 0){
     const nights = Math.max(1, Math.ceil(cost / gain));
     if (nights <= left) return `At your recent pace, pays for itself in about ${nights} nights.`;
@@ -1295,11 +1301,11 @@ function incidentHTML(){
     <div class="inc-head">${esc(guest.name)} — Room ${inc.roomId}: ${esc(k.label)}</div>
     <div class="inc-text">${esc(inc.variant && k.text2 ? k.text2 : k.text)}</div>
     ${inc.cause ? `<div class="inc-note" style="color:#FFC46B">${esc(inc.cause)}</div>` : ''}
-    <div class="inc-note">A fresh room is the best apology there is. A comped guest won't post the savage review. Fixing costs $28 and a shrug from the toolbox.${G.staff && G.staff.clerk ? ' Your clerk has half-answered this one — a fix, a move or a comp lands softer.' : ''}</div>
+    <div class="inc-note">A fresh room is the best apology there is. A comped guest won't post the savage review. Fixing costs $45 and a shrug from the toolbox.${G.staff && G.staff.clerk ? ' Your clerk has half-answered this one — a fix, a move or a comp lands softer.' : ''}</div>
     ${draft && draft.moving ? '<div class="inc-done"><b>Tap a ready door</b> — the brass-outlined ones — to move them there.</div>' : ''}
     ${inc.kind === 'noise' && G.staff && G.staff.watch && !SIM.PEOPLE[G.staff.watch].eject ? '<div class="inc-note">Petra won’t lay a hand — this one is yours to handle.</div>' : ''}
     <div class="inc-stamps">
-      <button class="stamp" data-inc="fix">Fix it tonight — $28</button>
+      <button class="stamp" data-inc="fix">Fix it tonight — $45</button>
       <button class="stamp ${draft && draft.moving ? 'on' : ''}" data-inc="move">Move them</button>
       <button class="stamp" data-inc="comp">Comp the night — $${guest.ratePaid}</button>
       ${inc.kind === 'noise' && G.staff && G.staff.watch && SIM.PEOPLE[G.staff.watch].eject ? `<button class="stamp" data-inc="eject">Eject the loud room — ${esc(SIM.PEOPLE[G.staff.watch].name.split(' ')[0])} walks them out</button>` : ''}

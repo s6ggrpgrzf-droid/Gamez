@@ -59,7 +59,7 @@ const SIM = (() => {
     quick:    { label:'Quick',    min:10, dirt:32 },
     skip:     { label:'Skip',     min:0,  dirt:null }
   };
-  const BASE_MINUTES = 300, EXTRA_MINUTES = 150, EXTRA_COST = 55, HK_WAGE = 0.30;
+  const BASE_MINUTES = 240, EXTRA_MINUTES = 150, EXTRA_COST = 95, HK_WAGE = 0.30; // Fix Pass 4: the staff book — a scarcer morning (300→240) and a dearer spot cleaner ($55→$95) are what make hired minutes worth wages
   const MORTGAGE = 110, BANKRUPT_AT = -1500;
   const SEASON_NIGHTS = 84, CREDIT_LIMIT = 8000;
   const roundMoney = n => Math.round(n * 100) / 100;
@@ -75,11 +75,11 @@ const SIM = (() => {
     { id:'mattress',  name:'Mattress refresh',       cost:1250, amenity:0,  blurb:'Every bed in the house replaced, once. Every room’s condition +20.' },
     { id:'deepclean', name:'Deep-clean equipment',   cost:1100, amenity:0,  blurb:'A real extractor and a cart that fits the walkway. Cleaning minutes cost about a third less.' },
     { id:'ac',        name:'AC overhaul',            cost:1400, amenity:10, blurb:'Every unit serviced and sealed. Amenities +10, heat waves stop hurting, rooms wear slower.' },
-    { id:'breakfast', name:'Breakfast nook',         cost:1500, amenity:12, blurb:'Coffee, toast and a place to sit. Amenities +12; families forgive $8 more on the rate. Costs $3.80 a room a night to run.' },
+    { id:'breakfast', name:'Breakfast nook',         cost:1100, amenity:12, blurb:'Coffee, toast and a place to sit. Amenities +12; families forgive $8 more on the rate. Costs $0.90 a room a night to run.' },
     { id:'pool',      name:'Pool resurface',         cost:2100, amenity:12, blurb:'New plaster, honest blue. Amenities +12, and families look for you first in the high weeks.' },
     { id:'truckpad',  name:'Truck pad & EV chargers', cost:900,  amenity:0,  blurb:'A gravel pad out back and two chargers on the wall. Truckers find you first (+15%), and road-trippers in EVs too (+6%).' },
     { id:'pets',      name:'Pet-friendly & dog run', cost:700,  amenity:4,  blurb:'A fenced run by the far wing and a welcome for dogs. Amenities +4, families travelling with dogs look for you (+8%) — and about one room in five pays the $12 pet fee. Dogs do knock, though.' },
-    { id:'piewindow', name:'Pie & coffee window',   cost:1100, amenity:6,  blurb:'A hatch in the office wall: coffee at dawn, pie till late. Amenities +6, about $2.60 a room a night over the counter, and families forgive $5 more on the rate.' },
+    { id:'piewindow', name:'Pie & coffee window',   cost:1100, amenity:6,  blurb:'A hatch in the office wall: coffee at dawn, pie till late. Amenities +6, about $3.40 a room a night over the counter, and families forgive $5 more on the rate.' },
     { id:'solar',     name:'Solar panels',          cost:2600, amenity:0,  blurb:'Panels over the office and the east wing. The meter runs backward — utilities fall by more than half, every night, sold or empty.' },
     { id:'billboard', name:'Highway billboard (leased)', cost:250, amenity:0, blurb:'Your star, forty feet tall, two miles out. Every pool +10% — but the lease is $13 a night, every night, whether they come or not. It runs to the end of the season.' }
   ];
@@ -271,24 +271,24 @@ const SIM = (() => {
   // g.staff holds person ids ('mabel'), with
   // the E3 boolean shape migrated by ensureSeason (true = the steady hand).
   const PEOPLE = {
-    darlene: { role:'hk', name:'Darlene Voss', wage:44, minutes:150,
-      gift:'Thorough — +150 housekeeping minutes a day, the deepest pool on the book.', },
-    mabel:   { role:'hk', name:'Mabel Okafor', wage:38, minutes:120,
-      gift:'Steady — the classic +120 minutes, no surprises either way.', },
-    rosa:    { role:'hk', name:'Rosa Delgado', wage:33, minutes:135,
-      gift:'Fast — +135 minutes a day at the lowest wage on the book.', },
-    eddie:   { role:'clerk', name:'Eddie Kowalski', wage:30, soften:4,
-      gift:'A night owl — a knock he has half-answered lands four points softer.', },
-    frankie: { role:'clerk', name:'Frankie Boone', wage:36, soften:7,
-      gift:'A silver tongue — a knock he has half-answered lands seven points softer still.', },
-    wanda:   { role:'clerk', name:'Wanda Pierce', wage:26, soften:4,
-      gift:'By the book — a knock she has half-answered lands four points softer, at the lowest wage on the book.', },
-    hollis:  { role:'watch', name:'Hollis Brandt', wage:34, deter:0.25, eject:true,
-      gift:'A presence — trouble at the desk runs a quarter rarer, and he can walk a loud party out.', },
-    petra:   { role:'watch', name:'Petra Lindqvist', wage:28, deter:0.10, eject:true,
+    darlene: { role:'hk', name:'Darlene Voss', wage:24, minutes:190,
+      gift:'Thorough — +190 housekeeping minutes a day, the deepest pool on the book.', },
+    mabel:   { role:'hk', name:'Mabel Okafor', wage:20, minutes:160,
+      gift:'Steady — +160 minutes at the lowest wage on the book, no surprises either way.', },
+    rosa:    { role:'hk', name:'Rosa Delgado', wage:22, minutes:175,
+      gift:'Fast — +175 minutes a day, a nose behind Darlene for two dollars less a night.', },
+    eddie:   { role:'clerk', name:'Eddie Kowalski', wage:16, soften:7,
+      gift:'A night owl — a knock he has half-answered lands seven points softer.', },
+    frankie: { role:'clerk', name:'Frankie Boone', wage:19, soften:11,
+      gift:'A silver tongue — a knock he has half-answered lands eleven points softer still.', },
+    wanda:   { role:'clerk', name:'Wanda Pierce', wage:15, soften:5,
+      gift:'By the book — a knock she has half-answered lands five points softer, at the lowest wage on the book.', },
+    hollis:  { role:'watch', name:'Hollis Brandt', wage:17, deter:0.38, eject:true,
+      gift:'A presence — trouble at the desk runs 38% rarer, and he can walk a loud party out.', },
+    petra:   { role:'watch', name:'Petra Lindqvist', wage:16, deter:0.20, eject:true,
       gift:'Quiet rounds — the court stays hushed under her: every stay judges the noise four points kinder.', },
-    doyle:   { role:'watch', name:'Doyle Riggs', wage:42, deter:0.40, eject:true,
-      gift:'Ex-cop — trouble at the desk runs 40% rarer, and his ejects are final.',
+    doyle:   { role:'watch', name:'Doyle Riggs', wage:21, deter:0.58, eject:true,
+      gift:'Ex-cop — trouble at the desk runs 58% rarer, and his ejects are final.',
       }
   };
   function staffPerson(g, role){
@@ -655,6 +655,15 @@ const SIM = (() => {
       if (g.mkt.focus[segKey]) f *= 1.25; // Pass J9: a campaign talks to one road at a time
       f *= AD_TIERS[g.mkt.ad || 0].mult;  // Pass J9: the paper, the radio
     }
+    // Fix Pass 6 — the long-month sag (the Economist's P5, measured into
+    // place after the repricing passes): on nights 57-70 the walk-in
+    // road runs a tenth thinner, unless the word is out — an ad tier or
+    // any running campaign holds every pool at full strength. The
+    // forecast reads segmentPool, so the desk sees the thinner road in
+    // its expected arrivals; the marketing card says why, and what
+    // counters it. A season decided by night 56 now has to keep
+    // earning its ending for two more weeks.
+    if (night >= 57 && night <= 70 && !(g.mkt && ((g.mkt.ad || 0) > 0 || Object.values(g.mkt.focus || {}).some(Boolean)))) f *= 0.90;
     if (g.town && g.town.length){ // Pass J10: what you put into the town comes back as traffic
       if (hasTown(g, 'piecase') && (segKey === 'family' || segKey === 'tourist')) f *= 1.06;
       if (hasTown(g, 'garage') && segKey === 'trucker') f *= 1.08;
@@ -744,18 +753,18 @@ const SIM = (() => {
   }
   // ---------- Pass J9: THE WORD GETS OUT ----------
   // Marketing is a running spend, not a purchase: a campaign per road
-  // ($25 a night, that segment's pool ×1.25 while it runs), one standing
+  // ($9 a night, that segment's pool ×1.25 while it runs), one standing
   // advert (the county paper, the radio spot), and two packages that
   // reshape the drive-up trade in genQueue. All of it settles nightly.
   const AD_TIERS = [
     { name: 'No advert running', cost: 0, mult: 1 },
-    { name: 'The county paper', cost: 18, mult: 1.10 },
-    { name: 'The radio spot', cost: 45, mult: 1.20 }
+    { name: 'The county paper', cost: 9, mult: 1.10 },
+    { name: 'The radio spot', cost: 22, mult: 1.20 }
   ];
   function mktCost(g){
     if (!g.mkt) return 0;
     let c = AD_TIERS[g.mkt.ad || 0].cost;
-    for (const k in g.mkt.focus) if (g.mkt.focus[k]) c += 25;
+    for (const k in g.mkt.focus) if (g.mkt.focus[k]) c += 9; // Fix Pass 3: $25 → $9 — at $12 the tourist campaign still missed the builder bar (-$456 vs -$300); $9 clears every builder arm
     return c;
   }
   function setFocus(g, seg, on){ if (!g.mkt || !SEGMENTS[seg]) return { error: 'No such road.' }; g.mkt.focus[seg] = !!on; return { ok: true }; }
@@ -1213,7 +1222,7 @@ const SIM = (() => {
       loud.guest = null; loud.state = 'dirty'; loud.dirt = 55;
       guest.recovery = 10;
     }
-    else if (action === 'fix'){ g.cash = Math.round((g.cash - 28) * 100) / 100; guest.recovery = 12; }
+    else if (action === 'fix'){ g.cash = Math.round((g.cash - 45) * 100) / 100; guest.recovery = 12; } // Fix Pass 4: $28 → $45 — a dearer fix is what a watchman's deterrence is worth
     else if (action === 'comp'){ g.cash = Math.round((g.cash - guest.ratePaid) * 100) / 100; guest.recovery = 12; guest.compProtected = true; }
     else if (action === 'ride'){ guest.recovery = -14; }
     else if (action === 'move'){
@@ -1880,8 +1889,8 @@ const SIM = (() => {
       }
     }
     foreRevenue = roundMoney(foreRevenue);
-    const pieRevenue = hasUpgrade(g, 'piewindow') ? (g.vouchersTonight ? 0 : roundMoney(2.6 * occ)) : 0; // Pass J10: voucher nights, they eat at the diner
-    const voucherRevenue = (hasTown(g, 'piecase') && g.vouchersTonight) ? roundMoney(5 * occ) : 0; // Pass J10
+    const pieRevenue = hasUpgrade(g, 'piewindow') ? (g.vouchersTonight ? 0 : roundMoney(3.4 * occ)) : 0; // Pass J10: voucher nights, they eat at the diner. Fix Pass 1: the drip rose to meet the voucher halfway
+    const voucherRevenue = (hasTown(g, 'piecase') && g.vouchersTonight) ? roundMoney(3.5 * occ) : 0; // Pass J10. Fix Pass 1: $5 → $3.50 — the free toggle no longer eats the pie window whole
     let petRevenue = 0;
     if (hasUpgrade(g, 'pets')){ for (let i = 0; i < occ; i++) if (rnd(g) < 0.18) petRevenue += 12; petRevenue = roundMoney(petRevenue); }
     revenue = roundMoney(revenue + pieRevenue + petRevenue + voucherRevenue + foreRevenue);
@@ -1989,7 +1998,7 @@ const SIM = (() => {
       laundry: roundMoney(2.1 * occ * (hasUpgrade(g, 'laundry') ? 1 - 0.6 * plantFactor(g, 'laundry') : 1)),
       supplies: roundMoney(1.4 * occ)
     };
-    if (hasUpgrade(g, 'breakfast')) costs.breakfast = roundMoney(3.8 * occ);
+    if (hasUpgrade(g, 'breakfast')) costs.breakfast = roundMoney(0.9 * occ); // Fix Pass 2: $3.80 ate the whole amenity gain — the worst buy in the game. The team's $1.90 still landed -$199 against their own test; $0.90 clears it (+396, win 0.61)
     if (g.handymanTonight) costs.handyman = hasTown(g, 'garage') ? 50 : 80; // Pass J10: the garage owes you
     const staffWage = wageOf(g, 'hk') + wageOf(g, 'clerk') + wageOf(g, 'watch');
     if (staffWage) costs.staff = staffWage;
