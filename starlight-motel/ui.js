@@ -8,7 +8,7 @@ let uiView = 'desk', uiPhase = null;
 let uiTab = 'tonight'; // the morning's three drawers: tonight / house / office
 let catOpen = 'shop'; // the catalog section to land on (consumed by renderCatalog)
 let prestigeMore = false; // the grounds card: one line until tapped for more
-let uiFlash = null, uiCashPrev = null, uiKnockKey = null;
+let uiFlash = null, uiKnockKey = null;
 let deskSay = null; // the desk speaks when a door refuses — never silence
 let renovPick = null, fitPick = null, roomPick = null;
 let lastViewKey = null;
@@ -172,7 +172,7 @@ const COACH_STEPS = [
   { phase:'morning', night:1, title:'Then — the cleaning', btn:'Next',
     text:'You hold 300 minutes of housekeeping against every dirty room. A deep clean earns its reviews; a quick clean sells tonight and charges you tomorrow. When the morning is set, open the desk.' },
   { phase:'arrivals', night:1, title:'Working the desk', btn:'Next',
-    text:'Tap a guest card, and every door tells you its character — the big tub, the soft bed, the thin walls. Guests say what they are hoping for, and the door that fits them glows brass. Whoever is still standing when you close the desk drives on into the night — and the end doors, 1 and 8, are the quiet ones. And some nights the knock comes from inside — a dripping tap, a rattling unit. Seeing to it costs money or goodwill; letting it ride costs more. The desk decides what a quiet night is worth.' },
+    text:'Tap a guest card, then tap the door that fits — the right door glows brass. Whoever is still standing when you close the desk drives on into the night.' },
   { phase:'morning', night:2, title:'The morning after', btn:'Got it',
     text:'The register tells you what the night earned and what it cost. The guest book remembers everyone, the corkboard keeps what they wrote, and the catalog is where a good week turns into a better motel.' }
 ];
@@ -200,24 +200,12 @@ function sparkSVG(values, w, h){
   const pts = values.map((v, i) => (i / (values.length - 1) * (w - 4) + 2).toFixed(1) + ',' + (h - 3 - (v - min) / span * (h - 6)).toFixed(1)).join(' ');
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#2F6F6A" stroke-width="1.6"/></svg>`;
 }
-function animateCash(el, from, to){
-  const t0 = performance.now(), dur = 550;
-  const stepFn = t => {
-    const p = Math.min(1, (t - t0) / dur);
-    el.textContent = money(from + (to - from) * (1 - Math.pow(1 - p, 3)));
-    if (p < 1) requestAnimationFrame(stepFn);
-  };
-  requestAnimationFrame(stepFn);
-}
 function afterRender(){
   const sb = document.getElementById('btn-sound');
   if (sb) sb.onclick = () => toggleSound();
-  const el = document.querySelector('.db-cash');
-  if (el && G){
-    const now = Math.round(G.cash);
-    if (uiCashPrev !== null && uiCashPrev !== now) animateCash(el, uiCashPrev, now);
-    uiCashPrev = now;
-  }
+  // The till has ONE roll now (Pass G2's, in render()). The older
+  // afterRender roll dueled it — two writers, and the figure could
+  // visibly un-spend. Removed in Visual Pass 4.
   if (G && G.phase === 'arrivals' && G.incident && !G.incident.resolved){
     const key = G.night + ':' + G.incident.roomId;
     if (uiKnockKey !== key){ uiKnockKey = key; sfx('knock'); }
@@ -399,6 +387,15 @@ function courtCars(phase, rooms){
 }
 
 function deskbarHTML(){
+  // Over the ending, the bar closes its book (Visual Pass 2): no live
+  // night, no guests "in house" on the page that ends the season —
+  // the summer, its close, and the final till.
+  if (G.over) return `<div class="deskbar">
+    <span class="db-sys">★ THE STARLIGHT</span>
+    <span class="db-night">${G.over === 'season' ? `Summer ${G.season} · Season's end` : `Closed · Night ${G.stats.nights}`}</span>
+    <span class="db-cash ${G.cash < 0 ? 'neg' : ''}" id="db-cash">${money(G.cash)}</span>
+    <button class="sndbtn" id="btn-sound">${audio.on ? 'Sound on' : 'Sound off'}</button>
+  </div>`;
   const occ = G.rooms.filter(r => r.state === 'occupied').length;
   const dn = (G.lastReport && (G.over || G.tonight)) ? G.lastReport.night : G.night;
   return `<div class="deskbar">
@@ -406,7 +403,7 @@ function deskbarHTML(){
     <span class="db-night">Night ${dn} · ${WD[SIM.dowOf(dn)]}</span>
     <span><span class="db-stars">${stars(G.rating)}</span> <span class="db-rating">${G.rating.toFixed(1)}</span></span>
     <span class="db-house">${occ}/${G.rooms.length} in house</span>
-    ${G.credit > 0 ? `<span class="db-house" style="color:#E8A37A">Credit ${money(G.credit)}</span>` : ''}
+    ${G.credit > 0 ? `<span class="db-credit${G.squeeze ? ' squeeze' : ''}">Credit ${money(G.credit)}</span>` : ''}
     <span class="db-cash ${G.cash < 0 ? 'neg' : ''}" id="db-cash">${money(G.cash)}</span>
     <button class="sndbtn" id="btn-sound">${audio.on ? 'Sound on' : 'Sound off'}</button>
   </div>`;
@@ -898,7 +895,7 @@ function renderCatalog(){
       <div class="shop-main"><div class="shop-name">${esc(u.name)} ${owned(u.id) ? '<span class="ownedtag">Yours</span>' : ''}</div>
       <div class="shop-blurb">${esc(u.blurb)}</div>${owned(u.id) ? '' : `<div class="payback">${paybackNote(u.id, u.cost)}</div>`}${comboLine(u)}</div>
       ${owned(u.id) ? '' : `<button class="stamp" data-buy="${u.id}">Buy — $${u.cost.toLocaleString('en-US')}</button>`}
-    </div>`).join('');
+    </div>${comboNote && comboNote.id === u.id ? `<div class="combolit-note">★ The pair is lit — <b>${esc(comboNote.name)}</b>. ${esc(comboNote.line)}</div>` : ''}`).join('');
   const ex = SIM.EXPANSIONS[G.expansions];
   // Pass J2: the plant board — unowned plant stock as purchases, owned
   // machines as condition cards with a service stamp.
@@ -1081,7 +1078,6 @@ function renderCatalog(){
       <div class="reg-title">The Supply Catalog — &amp; the Bank Envelope</div>
       <div class="reg-head">Order in the morning; it is yours by the desk.</div>
       <div class="catbar"><span>In the till <b>${money(G.cash)}</b></span><span>Credit <b>${money(G.credit)}</b> of $8,000</span><button class="stamp sm" id="btn-bankjump">The bank envelope ↓</button></div>
-      ${comboNote ? `<div class="combolit-note">★ The pair is lit — <b>${esc(comboNote.name)}</b>. ${esc(comboNote.line)}</div>` : ''}
       ${prestigeBlock}
       ${section('shop', 'Upgrades', sumShop, items)}
       ${section('build', 'Build', sumBuild, buildBody)}
@@ -1097,7 +1093,7 @@ function renderCatalog(){
     <div class="center"><button class="btn btn-ghost" id="btn-back">${(G.phase === 'morning' && !G.tonight) ? 'Back to the register' : 'Back to the desk'}</button></div>`);
   if (keepScroll) window.scrollTo(0, keepScroll);
   if (catOpen){ const target = document.getElementById('cat-' + catOpen); catOpen = ''; if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 40); }
-  document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const r = SIM.purchase(G, b.dataset.buy); if (r.error) alert(r.error); else { sfx('coin'); if (r.comboLit) lastCombo = { name: r.comboLit, line: r.comboLine }; save(); render(); } });
+  document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const r = SIM.purchase(G, b.dataset.buy); if (r.error) alert(r.error); else { sfx('coin'); if (r.comboLit) lastCombo = { name: r.comboLit, line: r.comboLine, id: r.item ? r.item.id : null }; save(); render(); } });
   const bj = document.getElementById('btn-bankjump');
   if (bj) bj.onclick = () => { const t = document.getElementById('cat-bank'); if (t) t.scrollIntoView({ block: 'start' }); };
   const pm = document.getElementById('btn-prestige-more');
@@ -1428,15 +1424,35 @@ function renderArrivals(){
     const lit = Array.from(document.querySelectorAll('.unit.occ'));
     if (scene && lit.length){
       scene.classList.remove('sky-desk'); scene.classList.add('sky-night');
-      lit.forEach((u, i) => { u.style.animationDelay = (i * 150) + 'ms'; u.classList.add('lights-out'); });
+      lit.forEach((u, i) => { const w = u.querySelector('.u-window'); if (w) w.style.animationDelay = (i * 150) + 'ms'; u.classList.add('lights-out'); });
       setTimeout(finish, 480 + lit.length * 150);
     } else finish();
   };
 }
 
+let endRollKey = '';
+function rollEndingFigures(){
+  const els = [...document.querySelectorAll('.end-roll')];
+  if (!els.length) return;
+  const key = G.season + ':' + (G.stats ? G.stats.nights : 0) + ':' + els.map(el => el.dataset.v).join(',');
+  if (endRollKey === key){ els.forEach(el => el.textContent = money(+el.dataset.v)); return; }
+  endRollKey = key;
+  els.forEach(el => el.textContent = money(0)); // the roll starts from zero in the same frame — the final figure never flashes first
+  const t0 = performance.now(), dur = 900;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - k, 3);
+    els.forEach(el => el.textContent = money(Math.round(+el.dataset.v * e2)));
+    if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
 function renderOver(){
   if (G.over === 'season' && G.ending){
     const e = G.ending;
+    const wallsV = e.walls != null ? e.walls : SIM.buildValueOf(G);
+    const worthV = e.worth != null ? e.worth : SIM.worthOf(G);
+    const occPct = G.stats.possibleRoomNights ? Math.round((G.stats.roomNights || 0) / G.stats.possibleRoomNights * 100) : 0;
+    const ledRow = (label, v, cls) => `<div class="led ${cls || ''}"><span>${label}</span><b>${v}</b></div>`;
+    const rollFig = v => `<span class="end-roll" data-v="${v}">${money(v)}</span>`;
     const best = (G.reviewWall || []).filter(r => r.stars === 5).slice(-1)[0];
     const worst = (G.reviewWall || []).filter(r => r.stars === 1).slice(-1)[0];
     const fav = (G.guestBook || []).slice().sort((a, b) => b.visits - a.visits)[0];
@@ -1448,25 +1464,19 @@ function renderOver(){
     <div class="paper register">
       <div class="reg-tab">SEASON'S END</div>
       <div class="reg-title">The Register — Final Page</div>
-      <div class="postcard"><div class="pc-stripe"></div><div class="pc-body">
+      <div class="postcard endrise"><div class="pc-stripe"></div><div class="pc-body">
         <div class="pc-title">Greetings from<br>The Starlight</div>
         <div class="pc-figs">SUMMER ${G.season} · ${money(G.cash)} IN THE TILL · ${G.rating.toFixed(1)}★ ON THE BOARD</div>
         <div class="pc-line">${esc(e.title)} — ${G.stats.roomNights || 0} room-nights, ${G.stats.guests || 0} guests, one highway.</div>
       </div><div class="pc-mark">Starlight<br>Summer ${G.season}<br>Night 84</div></div>
-      <div class="reg-head">${esc(e.title)}</div>
       <p style="font-family:'Source Serif 4',serif;font-size:15.5px;line-height:1.55">${esc(e.text)}</p>
-      <div class="stats-mono">
-        Final cash&nbsp;&nbsp;${money(G.cash)}${G.credit > 0 ? ` · credit still out ${money(G.credit)}` : ''}<br>
-        Standing in the walls&nbsp;&nbsp;${money(e.walls != null ? e.walls : SIM.buildValueOf(G))}<br>
-        The place, all told&nbsp;&nbsp;${money(e.worth != null ? e.worth : SIM.worthOf(G))}${G.credit > 0 ? ` (after the ${money(G.credit)} owed on the line)` : ''}<br>
-        Final rating&nbsp;&nbsp;${G.rating.toFixed(1)}★<br>
-        Room-nights sold&nbsp;&nbsp;${G.stats.roomNights || 0} · full houses&nbsp;&nbsp;${G.stats.fullHouses || 0}<br>
-        Occupancy&nbsp;&nbsp;${G.stats.possibleRoomNights ? Math.round((G.stats.roomNights || 0) / G.stats.possibleRoomNights * 100) : 0}% of the season's doors<br>
-        Guests hosted&nbsp;&nbsp;${G.stats.guests} · reviews left&nbsp;&nbsp;${G.stats.reviews}<br>
-        Rooms by summer's end&nbsp;&nbsp;${G.rooms.length} · catalog bought&nbsp;&nbsp;${(G.upgrades || []).length} of ${SIM.UPGRADES.length}<br>
-        The wider house&nbsp;&nbsp;${G.forecourt ? Object.keys(G.forecourt).length : 0} standing on the forecourt · ${(G.town || []).length} kept in town · ${Object.keys(G.plant || {}).length} machines in the plant<br>
-        The roads, by standing&nbsp;&nbsp;${Object.keys(SIM.SEGMENTS).map(s => `${SIM.SEGMENTS[s].label} ${SIM.segLevel(G, s)}`).join(' · ')}
-      </div>
+      ${ledRow('Final cash', rollFig(G.cash))}
+      ${ledRow('Standing in the walls', rollFig(wallsV))}
+      ${ledRow('The place, all told', rollFig(worthV), 'total')}
+      ${ledRow('Final rating', G.rating.toFixed(1) + '★')}
+      ${G.credit > 0 ? `<div class="reg-sub" style="margin-top:8px">Credit still out: ${money(G.credit)} — the all-told is after it's owed.</div>` : ''}
+      <p class="end-prose">${G.stats.nights || 84} nights, ${G.stats.roomNights || 0} room-nights sold — ${occPct}% of the season's doors — and ${G.stats.fullHouses || 0} full houses. ${G.stats.guests || 0} guests hosted, ${G.stats.reviews || 0} reviews left.</p>
+      <p class="end-prose">By summer's end the house stood at ${G.rooms.length} rooms, with ${(G.upgrades || []).length} of ${SIM.UPGRADES.length} catalog pieces bought, ${G.forecourt ? Object.keys(G.forecourt).length : 0} standing on the forecourt, ${(G.town || []).length} kept in town and ${Object.keys(G.plant || {}).length} machines in the plant. The roads, by standing: ${Object.keys(SIM.SEGMENTS).map(s => `${SIM.SEGMENTS[s].label} ${SIM.segLevel(G, s)}`).join(' · ')}.</p>
       ${G.cashHistory && G.cashHistory.length > 1 ? `<div class="sparkrow"><span>The till, night by night</span>${sparkSVG(G.cashHistory, 260, 40)}</div>` : ''}
       ${trophies ? `<div class="reg-title" style="margin-top:14px">Trophies</div>${trophies}` : ''}
       ${G.placards && Object.keys(G.placards.won).length ? `<div class="reg-title" style="margin-top:14px">Placards won</div>${Object.entries(G.placards.won).map(([id, n]) => { const p = SIM.PLACARDS.find(x => x.id === id); return p ? `<div class="trophy"><span class="trophy-star">✓</span><span><b>${esc(p.name)}</b> — came down on night ${n}, $${p.bounty} in the envelope.</span></div>` : ''; }).join('')}` : ''}
@@ -1479,12 +1489,13 @@ function renderOver(){
     <button class="btn btn-walnut" id="btn-new2">Close the book — start fresh</button>`);
     document.getElementById('btn-next-season').onclick = () => { G = SIM.startNextSeason(G, typeof CONTENT !== 'undefined' ? CONTENT : null); draft = null; save(); render(); };
     document.getElementById('btn-new2').onclick = () => { localStorage.removeItem(SAVE_KEY); G = null; draft = null; render(); };
+    rollEndingFigures();
     return;
   }
   app.innerHTML = sceneHTML('sky-night', G.rooms, 'over') + deskOpen(`
     <div class="paper register">
       <div class="reg-title">The Register — Final Page</div>
-      <div class="postcard faded"><div class="pc-stripe"></div><div class="pc-body">
+      <div class="postcard faded endrise"><div class="pc-stripe"></div><div class="pc-body">
         <div class="pc-title">Greetings from<br>The Starlight</div>
         <div class="pc-figs">${G.stats.nights} NIGHTS · ${G.stats.guests} GUESTS · ${G.rating.toFixed(1)}★ ON THE BOARD</div>
         <div class="pc-line">The sign still buzzes for a night or two after.</div>
