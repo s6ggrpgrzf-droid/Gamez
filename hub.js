@@ -79,7 +79,10 @@ var GAMES = [
     blurb:'The royal game, drawn deep: a black lacquer board seamed with gold, an ivory and ebony Staunton set, and four strengths of opponent from Beginner to Master. One daily pairing for the whole world.' },
   { id:'starlight-motel', name:'THE STARLIGHT HOTEL', cls:'NEW · DAILY', ops:['daily','long'], href:'./starlight-motel/',
     glyph:'<path d="M12 2.6 L14.3 8.9 L21 9.3 L15.8 13.5 L17.4 20 L12 16.7 L6.6 20 L8.2 13.5 L3 9.3 L9.7 8.9 Z"/>',
-    blurb:'A roadside-hotel season on the old highway: set the rate, work the desk, mind the book — 84 nights, sixteen doors that become thirty-two, and a neon star that flickers when the rating falls. Tonight Only deals the whole world the same single night.' }
+    blurb:'A roadside-hotel season on the old highway: set the rate, work the desk, mind the book — 84 nights, sixteen doors that become thirty-two, and a neon star that flickers when the rating falls. Tonight Only deals the whole world the same single night.' },
+  { id:'night-market', name:'NIGHT MARKET', cls:'DAILY · SLICER', ops:['daily','arcade'], href:'./night-market/',
+    glyph:'<circle cx="12" cy="12" r="8.5"/><path d="M5.5 18.5 L18.5 5.5"/>',
+    blurb:'Fruit over a lantern-lit stall, and your finger is the blade. Three misses closes the stall, a sliced firecracker closes it faster — and Tonight’s Market deals the whole world the same volleys.' }
 ];
 function byId(id) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === id) return GAMES[i]; return null; }
 
@@ -108,7 +111,7 @@ var LINKS = [['dominoes', 'neon-void'], ['neon-void', 'tiny-fairway'],
 var LABOVE = { 'neon-void': 1 };
 var SHORT = {'candy-cascade':'CANDY','bubble-hex':'BUBBLE','bloom-defense':'BLOOM','neon-void':'VOID',
   'maze-trace':'ARROW','word-well':'WELL','pdawg':'PDAWG','life-story':'LIFE','reel-empire':'REEL',
-  'tiny-fairway':'FAIRWAY','skylark':'SKYLARK','dominoes':'DOMINOES','cathedral':'CATHEDRAL','starlight-drums':'DRUMS','night-shelf':'SHELF','tension':'TENSION','chess':'CHESS','starlight-motel':'STARLIGHT'};
+  'tiny-fairway':'FAIRWAY','skylark':'SKYLARK','dominoes':'DOMINOES','cathedral':'CATHEDRAL','starlight-drums':'DRUMS','night-shelf':'SHELF','tension':'TENSION','chess':'CHESS','starlight-motel':'STARLIGHT','night-market':'NIGHT'};
 function xy(p) { return (window.innerWidth > window.innerHeight) ? [p[2], p[3]] : [p[0], p[1]]; }
 function twkStyle(id, dim, lit) {
   var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
@@ -371,6 +374,16 @@ function progressFor(id) {
       var tb = readJSON('starlight_tonight_best_v1');
       if (tb && tb.profit != null) return { label: '🌟 Tonight best $' + Math.round(tb.profit), frac: .2 };
       return null;
+    }
+    if (id === 'night-market') {
+      var nb = +(read('nightmarket_best_v1') || 0);
+      var ndr = readJSON('nightmarket_daily_v1'), nsk = readJSON('nightmarket_streak_v1');
+      var nparts = [];
+      if (nb) nparts.push('best ' + nb);
+      if (ndr && ndr.best) nparts.push('tonight ' + ndr.best);
+      if (nsk && nsk.count >= 2) nparts.push('\uD83D\uDD25 ' + nsk.count + ' nights');
+      if (!nparts.length) return null;
+      return { label: '\uD83C\uDF49 ' + nparts.join(' \u00b7 '), frac: nb ? Math.min(1, nb / 200) : 0.15 };
     }
     if (id === 'starlight-drums') {
       var sd = readJSON('sd-records-v1');
@@ -703,7 +716,7 @@ function callUp(id, via) {
     '<dt>DATA</dt><dd class="dataVal"></dd>';
   var bar = pr ? '<div class="bar"><i style="width:' + Math.round(pr.frac * 100) + '%"></i></div>' : '';
   var verb = id === 'cathedral' ? 'LISTEN' : 'PLAY';
-  var cssArt = id === 'cathedral' || id === 'dominoes' || id === 'starlight-drums' || id === 'night-shelf' || id === 'tension' || id === 'chess' || id === 'starlight-motel';
+  var cssArt = id === 'cathedral' || id === 'dominoes' || id === 'starlight-drums' || id === 'night-shelf' || id === 'tension' || id === 'chess' || id === 'starlight-motel' || id === 'night-market';
   var artChild = id === 'cathedral' ? '<i class="cr2"></i>' : id === 'dominoes' ? '<i class="dm2"></i>' : '';
   var feed = '<div class="feed" aria-hidden="true"><div class="feedpar"><div class="artimg art-' + id + (cssArt ? ' cssart' : '') + '">' + artChild + '</div></div>' +
     '<div class="feedshade"></div><div class="feedhud"><span>EXT CAM · ' + SHORT[id] + '</span><span class="fl">FEED &#9679;</span></div><div class="feedband"></div></div>';

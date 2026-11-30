@@ -1,1 +1,24 @@
-/* Night Market hub key art, painted, embedded as data URI */
+/* Night Market hub key art — a CSS scene in the game's own palette:
+   stall boards, lantern glow, and one melon under the blade. */
+.art-night-market{
+  background:
+    radial-gradient(circle at 12% -4%, rgba(255,150,60,.55), rgba(255,150,60,0) 46%),
+    radial-gradient(circle at 88% -4%, rgba(255,150,60,.5), rgba(255,150,60,0) 46%),
+    radial-gradient(circle at 50% 118%, rgba(255,90,60,.22), rgba(255,90,60,0) 55%),
+    repeating-linear-gradient(90deg, #4a2c14 0 26px, #422810 26px 28px),
+    linear-gradient(#5a3a1c, #3a2312);
+}
+.art-night-market::before{
+  content:""; position:absolute; left:50%; top:57%; width:56%; aspect-ratio:1/1;
+  transform:translate(-50%,-50%) rotate(-18deg); border-radius:50%;
+  background:
+    repeating-linear-gradient(90deg, rgba(16,52,22,.5) 0 7px, rgba(16,52,22,0) 7px 15px),
+    radial-gradient(circle at 38% 32%, #7cc47f, #2e7d32 58%, #1b5e20);
+  box-shadow:0 10px 24px rgba(0,0,0,.45), inset 0 -10px 18px rgba(0,0,0,.35);
+}
+.art-night-market::after{
+  content:""; position:absolute; left:6%; top:63%; width:90%; height:5px;
+  transform:rotate(-24deg); border-radius:3px;
+  background:linear-gradient(90deg, rgba(255,255,255,0), #ffffff 30%, #ffe082 55%, rgba(255,255,255,0));
+  box-shadow:0 0 14px 3px rgba(255,240,200,.65);
+}

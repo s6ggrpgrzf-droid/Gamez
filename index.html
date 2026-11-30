@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="./art-tn.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="./art-ce.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="./art-sm.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./art-nm.css" media="print" onload="this.media='all'">
 <style>
   :root{
     --gold:#e3ac55; --gold-hi:#ffd98a; --gold-deep:#9a7434;
@@ -670,11 +671,12 @@ var G = [
   ['THE NIGHT SHELF','SHELF','DAILY · SOLITAIRE','The real Turtle — 144 tiles by neon light. Match the free pairs, mind the candle, and keep tonight’s deal: one shelf, the whole world, a new one at midnight.','<path d="M12 2.8 v2.4"/><path d="M12 5.2 c1.3 1.5 1.3 2.9 0 3.8 c-1.3-.9-1.3-2.3 0-3.8 Z"/><rect x="8.2" y="10.5" width="7.6" height="10" rx="1.4"/><path d="M5 21.5 H19"/>',[]],
   ['TENSION','TENSION','DAILY · BY EAR','A lock, opened by ear — five chapters up a locksmith’s ladder, and one new lock for the whole world each night. Feel for the pin that binds; beware the ones that lie.','<path d="M7 10.5 V7.5 a5 5 0 0 1 10 0 V10.5"/><rect x="5" y="10.5" width="14" height="9.5" rx="1.6"/><circle cx="12" cy="14.2" r="1.6"/><path d="M12 15.4 v2.2"/>',[]],
   ['CHESS','CHESS','DAILY · VS COMPUTER','The full game, drawn deep — a black lacquer board seamed with gold, an ivory and ebony Staunton set, and an opponent for every strength. One challenge pairing for the whole world each day.','<path d="M7 20.5v-3.6c0-2.7 1.4-4.4 4.3-5.5L8.7 8.6C7.4 6.6 7.9 4 10 2.3L11.5 1l2.5 2.7 2.8-1.7c1.2 2.6 1.9 5.1 1.9 7.9v5.1c2.3.9 3.6 2.6 3.6 5v3.5Z"/>',[]],
-  ['THE STARLIGHT HOTEL','STARLIGHT','NEW · DAILY','Sixteen rooms, one neon star, and a highway that decides whether tonight you eat. Run the whole summer — or take Tonight Only: one night at a standing hotel, the same house for the whole world, graded by morning.','<path d="M12 2.6 L14.3 8.9 L21 9.3 L15.8 13.5 L17.4 20 L12 16.7 L6.6 20 L8.2 13.5 L3 9.3 L9.7 8.9 Z"/>',[]]
+  ['THE STARLIGHT HOTEL','STARLIGHT','NEW · DAILY','Sixteen rooms, one neon star, and a highway that decides whether tonight you eat. Run the whole summer — or take Tonight Only: one night at a standing hotel, the same house for the whole world, graded by morning.','<path d="M12 2.6 L14.3 8.9 L21 9.3 L15.8 13.5 L17.4 20 L12 16.7 L6.6 20 L8.2 13.5 L3 9.3 L9.7 8.9 Z"/>',[]],
+  ['NIGHT MARKET','NIGHT','DAILY · SLICER','Fruit over a lantern-lit stall, and your finger is the blade. Three misses closes the stall, a sliced firecracker closes it faster — and Tonight’s Market deals the whole world the same volleys.','<circle cx="12" cy="12" r="8.5"/><path d="M5.5 18.5 L18.5 5.5"/>',[]]
 ];
-var U = ['./candy-cascade/','./bubble-hex/','./bloom-defense/','./neon-void/','./maze-trace/','./life-story/','./reel-empire/','./pdawg/','./word-well/','./tiny-fairway/','./skylark/','./dominoes/','https://s6ggrpgrzf-droid.github.io/Cathedral/','./starlight-drums/','./night-shelf/','./tension/','./chess/','./starlight-motel/'];
-var IDS = ['candy-cascade','bubble-hex','bloom-defense','neon-void','maze-trace','life-story','reel-empire','pdawg','word-well','tiny-fairway','skylark','dominoes','cathedral','starlight-drums','night-shelf','tension','chess','starlight-motel'];
-var ART = ['candy-cascade','bubble-hex','bloom-defense','neon-void','arrow-slide','life-story','reel-empire','pdawg','word-well','tiny-fairway','skylark','dominoes','cathedral','starlight-drums','night-shelf','tension','chess','starlight-motel'];
+var U = ['./candy-cascade/','./bubble-hex/','./bloom-defense/','./neon-void/','./maze-trace/','./life-story/','./reel-empire/','./pdawg/','./word-well/','./tiny-fairway/','./skylark/','./dominoes/','https://s6ggrpgrzf-droid.github.io/Cathedral/','./starlight-drums/','./night-shelf/','./tension/','./chess/','./starlight-motel/','./night-market/'];
+var IDS = ['candy-cascade','bubble-hex','bloom-defense','neon-void','maze-trace','life-story','reel-empire','pdawg','word-well','tiny-fairway','skylark','dominoes','cathedral','starlight-drums','night-shelf','tension','chess','starlight-motel','night-market'];
+var ART = ['candy-cascade','bubble-hex','bloom-defense','neon-void','arrow-slide','life-story','reel-empire','pdawg','word-well','tiny-fairway','skylark','dominoes','cathedral','starlight-drums','night-shelf','tension','chess','starlight-motel','night-market'];
 </script>
 <script>
 'use strict';
@@ -858,6 +860,16 @@ function progressFor(id) {
       var tb = readJSON('starlight_tonight_best_v1');
       if (tb && tb.profit != null) return { label: '🌟 Tonight best $' + Math.round(tb.profit), frac: .2 };
       return null;
+    }
+    if (id === 'night-market') {
+      var nb = +(read('nightmarket_best_v1') || 0);
+      var ndr = readJSON('nightmarket_daily_v1'), nsk = readJSON('nightmarket_streak_v1');
+      var nparts = [];
+      if (nb) nparts.push('best ' + nb);
+      if (ndr && ndr.best) nparts.push('tonight ' + ndr.best);
+      if (nsk && nsk.count >= 2) nparts.push('\uD83D\uDD25 ' + nsk.count + ' nights');
+      if (!nparts.length) return null;
+      return { label: '\uD83C\uDF49 ' + nparts.join(' \u00b7 '), frac: nb ? Math.min(1, nb / 200) : 0.15 };
     }
   } catch (e) { return null; }
   return null;
@@ -1169,8 +1181,8 @@ document.getElementById('port1').addEventListener('click',function(){
 (function(){
   var wrap=document.getElementById('desks');
   var LAND=window.innerWidth>window.innerHeight;
-  var rows=LAND?[{n:4,y:0.5,xs:[34.5,44.5,55.5,65.5]},{n:5,y:7,xs:[32.8,41.4,50,58.6,67.2]},{n:4,y:13.5,xs:[34.5,44.5,55.5,65.5]},{n:5,y:20,xs:[32.8,41.4,50,58.6,67.2]}]
-               :[{n:4,y:8,xs:[34.5,44.5,55.5,65.5]},{n:5,y:20,xs:[32.8,41.4,50,58.6,67.2]},{n:4,y:30.5,xs:[34.5,44.5,55.5,65.5]},{n:5,y:40.5,xs:[32.8,41.4,50,58.6,67.2]}];
+  var rows=LAND?[{n:4,y:0.5,xs:[34.5,44.5,55.5,65.5]},{n:5,y:7,xs:[32.8,41.4,50,58.6,67.2]},{n:4,y:13.5,xs:[34.5,44.5,55.5,65.5]},{n:5,y:20,xs:[32.8,41.4,50,58.6,67.2]},{n:1,y:27,xs:[50]}]
+               :[{n:4,y:8,xs:[34.5,44.5,55.5,65.5]},{n:5,y:16.1,xs:[32.8,41.4,50,58.6,67.2]},{n:4,y:24.3,xs:[34.5,44.5,55.5,65.5]},{n:5,y:32.4,xs:[32.8,41.4,50,58.6,67.2]},{n:1,y:40.5,xs:[50]}];
   var gi=0;
   rows.forEach(function(r,ti){
     r.xs.forEach(function(x){
