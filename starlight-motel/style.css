@@ -1306,3 +1306,89 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
    between the building's base and the court's top. In the non-desk
    chart the court now follows the building in flow. */
 #scene.chart:not(.desk-sticky) .court{ position:relative; height:46px; }
+
+/* ============ LANDSCAPE PASS 1: THE FRAME (2026-11-29) ============
+   Dual-orientation by necessity: iOS cannot lock a web app sideways
+   (the manifest orientation member is ignored on every iOS version),
+   so landscape is composed, never imposed — and portrait is not
+   touched by a single rule below. The frame only: in phone landscape
+   the app becomes a two-pane shell at the true visible height, the
+   house in a left pane, the desk a right pane that scrolls on its
+   own; the notch bands are padded on BOTH long sides (the notch
+   lands left or right with the turn). The desk's fine composition —
+   the researched 62/38, floors fitted to the pane — is Pass 2. */
+@media (orientation:landscape) and (max-height:500px){
+  html,body{ overscroll-behavior:none; }
+  body{ height:100dvh; overflow:hidden; }
+  #app{ max-width:none; margin:0; width:100%; height:100dvh; display:flex; flex-direction:row; align-items:stretch;
+    padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); box-sizing:border-box; }
+  #app #scene{ flex:0 0 60%; height:auto; min-height:0; position:relative; }
+  #app #scene.chart{ height:auto; overflow-y:auto; }
+  #app #desk{ flex:1 1 auto; min-width:0; height:auto; display:flex; flex-direction:column; }
+  #app #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; max-width:none; margin:0; width:100%; scroll-padding-bottom:88px; }
+  /* The arrivals frame's own column rule out-specifies the shell
+     above (an ID, a class and an element beat an ID alone) — meet it
+     at its own weight, later in the file, and turn it sideways. */
+  body.frame-arrivals #app{ flex-direction:row; }
+  body.frame-arrivals #scene{ flex:0 0 60%; height:auto; }
+}
+
+/* ============ LANDSCAPE PASS 2: THE DESK COMPOSED (2026-11-29) ====
+   The desk at the researched split (62/38 — the panel lands at the
+   280-320pt the guest cards want, the house keeps the rest), the
+   chart FITTED to its pane: the building flexes, every floor takes
+   an equal share of the pane's height, and all four floors stand on
+   one screen with no internal scroll at any house size. The fit
+   language is the game's own — a wanted door already wears the
+   amber wantmatch glow; this pass pins the placing strip to the
+   panel's head so the guest being placed never scrolls away. */
+@media (orientation:landscape) and (max-height:500px){
+  body.frame-arrivals #app #scene{ flex:0 0 62%; }
+  body.frame-arrivals #scene.chart{ overflow:hidden; display:flex; flex-direction:column; }
+  body.frame-arrivals #scene.chart .building{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  body.frame-arrivals #scene.chart .wall{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  body.frame-arrivals #scene.chart .units.wing{ flex:1 1 auto; min-height:0; }
+  body.frame-arrivals #scene.chart .u-door{ height:52px; }
+  body.frame-arrivals #scene.chart .u-window{ flex-basis:20%; }
+  body.frame-arrivals #scene.chart .units{ gap:4px; }
+  #panel .placing{ position:sticky; top:0; z-index:20; background:#2A2118; box-shadow:0 6px 14px rgba(0,0,0,.35); }
+}
+
+/* ============ LANDSCAPE PASS 3: THE TITLE POSTCARD (2026-11-29) ====
+   The morning needed no composing — measured at 32 rooms, its house
+   already fills the pane edge to edge with the roofline on screen.
+   The title did: the attract house stood 120px tall in a 390px pane,
+   over half of it sky. In landscape the postcard house scales up
+   from its bottom-right anchor — the neon sign keeps its ground at
+   the left and stands in front, the way the old postcards layered
+   it. Attract doors take no taps; nothing playable is covered. */
+@media (orientation:landscape) and (max-height:500px){
+  #scene.attract .building{ transform:scale(1.3); transform-origin:100% 100%; }
+}
+
+/* ============ LANDSCAPE PASS 4: THE PAPER SCREENS (2026-11-29) ====
+   Paper wants width, not the house. On the catalog the split flips:
+   the scene thins to a strip and the shop takes the rest, its rows
+   two-across at a readable measure — a row's blurb gets the 45-odd
+   characters a sidebar line wants instead of a 150px squeeze. The
+   register, the book and the ending stay in the ordinary pane,
+   where their measure already reads; the probe holds them to it. */
+@media (orientation:landscape) and (max-height:500px){
+  #app:has(.catbar) #scene{ flex:0 0 30%; }
+  #app:has(.catbar) .cat-sec{ display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; }
+  #app:has(.catbar) .cat-sec .sec-head, #app:has(.catbar) .cat-sec .combolit-note, #app:has(.catbar) .cat-sec .renov{ grid-column:1 / -1; }
+  /* The deskbar wraps to three rows in the narrow pane (139px of
+     the 390) — tightened here to two, so every paper screen gets
+     the height back. Nothing leaves the bar; it just dresses for
+     the width it has. */
+  .deskbar{ padding:8px 2px 6px; gap:5px 10px; }
+  .deskbar .db-sys{ font-size:12px; }
+  .deskbar .db-night{ font-size:12px; }
+  .deskbar .db-cash{ font-size:15px; }
+  .deskbar .sndbtn{ padding:3px 9px; font-size:11px; }
+  /* The keepsake postcard's title is padded to clear its stamp at
+     portrait width; in the narrower pane the word outgrows the
+     padding and slides under the stamp. A size smaller and less
+     padding, and it clears again. */
+  .postcard .pc-title{ font-size:17px; padding:0 38px; }
+}
