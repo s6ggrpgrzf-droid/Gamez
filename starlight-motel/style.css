@@ -1392,3 +1392,23 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
      padding, and it clears again. */
   .postcard .pc-title{ font-size:17px; padding:0 38px; }
 }
+
+/* ============ LANDSCAPE FIX: THE BAR SITS IN THE COLUMN (2026-11-29) ====
+   Jimmy, from the phone: in landscape the Open the Desk bar stays
+   on the screen and in the way. It is sticky inside the scrolling
+   panel, so in the short landscape pane it floats over the paper
+   permanently. Here the desk column reserves its height and the
+   bar anchors to the column's foot instead — the panel's box ends
+   above it, nothing scrolls beneath it, and the button keeps its
+   always-visible place. Screens without a bar reserve nothing. */
+@media (orientation:landscape) and (max-height:500px){
+  #desk{ position:relative; }
+  #desk:has(.actionbar){ padding-bottom:80px; }
+  #desk .actionbar{ position:absolute; left:0; right:0; bottom:0; margin:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:#070C16; }
+  /* The desk's bar repeats the night's figures over its Close
+     button — every one of them already stands in the deskbar
+     above, always in view. In landscape the bar cannot afford to
+     say everything twice, so it keeps only the button. Portrait
+     keeps its line; nothing is lost there either way. */
+  #desk .actionbar .desk-status{ display:none; }
+}
