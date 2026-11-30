@@ -267,24 +267,24 @@ function makeTexture(kind){
     c.strokeStyle = '#6D4C41'; c.lineWidth = 2.6 * u; c.lineCap = 'round';
     c.beginPath(); c.moveTo(R * 0.10, -R * 0.86); c.lineTo(R * 0.16, -R * 0.97); c.stroke();
   }
-  if (kind === 'dragon'){
-    c.fillStyle = art.rindDark;
-    c.beginPath(); c.ellipse(0, 0, R * 0.94, R * 0.94, 0, 0, Math.PI * 2); c.fill();
-    for (const [count, rad, len] of [[9, 0.72, 0.42], [7, 0.38, 0.34]]){
-      for (let i = 0; i < count; i++){
-        const a = (i / count) * Math.PI * 2 + rad;
-        c.save(); c.translate(Math.cos(a) * R * rad, Math.sin(a) * R * rad); c.rotate(a + Math.PI / 2);
-        c.fillStyle = art.rind;
-        c.beginPath(); c.moveTo(0, -R * len); c.quadraticCurveTo(R * 0.20, -R * len * 0.2, 0, R * len * 0.55); c.quadraticCurveTo(-R * 0.20, -R * len * 0.2, 0, -R * len); c.fill();
-        c.fillStyle = '#7CB342';
-        c.beginPath(); c.moveTo(0, -R * len); c.quadraticCurveTo(R * 0.09, -R * len * 0.55, 0, -R * len * 0.3); c.quadraticCurveTo(-R * 0.09, -R * len * 0.55, 0, -R * len); c.fill();
-        c.restore();
-      }
-    }
-  }
   const asp = kind === 'mango' || kind === 'lemon' ? 0.88 : kind === 'dragon' ? 0.94 : 0.96;
   c.fillStyle = art.rind;
   c.beginPath(); c.ellipse(0, 0, R, R * asp, 0, 0, Math.PI * 2); c.fill();
+  if (kind === 'dragon'){
+    // the scales sit ON the body, and the outer ring breaks the silhouette:
+    // a dragon fruit IS its scales — painted under the fill it read as a ball
+    const scale = (a, rad, len, wid) => {
+      c.save(); c.translate(Math.cos(a) * R * rad, Math.sin(a) * R * rad); c.rotate(a + Math.PI / 2);
+      c.fillStyle = art.rind;
+      c.beginPath(); c.moveTo(0, -R * len); c.quadraticCurveTo(R * wid, -R * len * 0.2, 0, R * len * 0.55); c.quadraticCurveTo(-R * wid, -R * len * 0.2, 0, -R * len); c.fill();
+      c.fillStyle = '#7CB342';
+      c.beginPath(); c.moveTo(0, -R * len); c.quadraticCurveTo(R * wid * 0.45, -R * len * 0.55, 0, -R * len * 0.3); c.quadraticCurveTo(-R * wid * 0.45, -R * len * 0.55, 0, -R * len); c.fill();
+      c.restore();
+    };
+    for (let i = 0; i < 7; i++) scale((i / 7) * Math.PI * 2 + 0.38, 0.36, 0.30, 0.17);
+    for (let i = 0; i < 9; i++) scale((i / 9) * Math.PI * 2 + 0.72, 0.68, 0.36, 0.19);
+    for (let i = 0; i < 11; i++) scale((i / 11) * Math.PI * 2 + 0.95, 0.93, 0.30, 0.16);
+  }
   if (kind === 'watermelon' || kind === 'pineapple'){
     c.save();
     c.beginPath(); c.ellipse(0, 0, R, R * 0.96, 0, 0, Math.PI * 2); c.clip();
@@ -299,19 +299,44 @@ function makeTexture(kind){
         c.beginPath(); c.moveTo((i + 0.5) * R * 0.38, -R * 0.9);
         c.bezierCurveTo((i + 0.62) * R * 0.38, -R * 0.3, (i + 0.38) * R * 0.38, R * 0.3, (i + 0.5) * R * 0.38, R * 0.9); c.stroke();
       }
+      // a waxy sheen band lying across the upper curve of the rind
+      const shg = c.createLinearGradient(-R * 0.7, -R, R * 0.2, R * 0.4);
+      shg.addColorStop(0, 'rgba(255,255,255,0)'); shg.addColorStop(0.45, 'rgba(232,255,232,.13)');
+      shg.addColorStop(0.62, 'rgba(232,255,232,.05)'); shg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = shg; c.fillRect(-R, -R, R * 2, R * 2);
     } else {
+      // diamond depth: soft light lying in alternate diagonal bands first
+      for (let i = -4; i <= 4; i += 2){
+        c.fillStyle = 'rgba(255,214,110,.10)';
+        c.beginPath();
+        c.moveTo(i * R * 0.3 - R * 0.55, -R); c.lineTo(i * R * 0.3 - R * 0.15, -R);
+        c.lineTo(i * R * 0.3 + R * 0.55, R); c.lineTo(i * R * 0.3 + R * 0.15, R);
+        c.closePath(); c.fill();
+      }
       c.strokeStyle = 'rgba(90,55,5,.34)'; c.lineWidth = 2.2 * u;
       for (let i = -3; i <= 3; i++){
         c.beginPath(); c.moveTo(i * R * 0.3 - R * 0.4, -R); c.lineTo(i * R * 0.3 + R * 0.4, R); c.stroke();
         c.beginPath(); c.moveTo(i * R * 0.3 + R * 0.4, -R); c.lineTo(i * R * 0.3 - R * 0.4, R); c.stroke();
       }
+      // a dark seed-dot sitting in the diamonds, so the skin has grain
+      c.fillStyle = 'rgba(70,40,4,.30)';
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++){
+        const dx = i * R * 0.212 + (j % 2 ? R * 0.106 : 0), dy = j * R * 0.30;
+        if (dx * dx + dy * dy > R * R * 0.86) continue;
+        c.beginPath(); c.arc(dx, dy, 1.5 * u, 0, 6.29); c.fill();
+      }
     }
     c.restore();
   }
   if (kind === 'orange' || kind === 'lemon' || kind === 'lime'){
-    c.fillStyle = 'rgba(0,0,0,.10)';
+    // real citrus pores: a field of tiny pits, dark and lit, not a speckle
     const rr = mulberry32(7);
-    for (let i = 0; i < 22; i++){ const a = rr() * 6.28, d = rr() * R * 0.8; c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, 1.6 * u, 0, 6.29); c.fill(); }
+    for (let i = 0; i < 110; i++){
+      const a = rr() * 6.28, d = Math.sqrt(rr()) * R * 0.92;
+      const px = Math.cos(a) * d, py = Math.sin(a) * d * 0.96;
+      if (rr() < 0.6){ c.fillStyle = 'rgba(0,0,0,.13)'; c.beginPath(); c.arc(px, py, 1.1 * u, 0, 6.29); c.fill(); }
+      else { c.fillStyle = 'rgba(255,255,255,.10)'; c.beginPath(); c.arc(px + 0.7 * u, py - 0.7 * u, 0.9 * u, 0, 6.29); c.fill(); }
+    }
   }
   if (kind === 'mango'){
     const blush = c.createRadialGradient(R * 0.4, -R * 0.3, 2, R * 0.4, -R * 0.3, R * 0.9);
@@ -344,6 +369,16 @@ function drawWholeFruit(c, f){
   c.globalAlpha = 0.55;
   c.drawImage(SPEC, -0.91 * r, -0.84 * r, 1.1 * r, 0.8 * r);
   c.globalAlpha = 1;
+  // the lantern band: a fruit crossing the string lights warms as it passes
+  const band = Math.exp(-Math.pow((f.y - H * 0.17) / (H * 0.16), 2));
+  if (band > 0.03){
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = 0.20 * band;
+    const wg = r * 3.2;
+    c.drawImage(WARM, -wg / 2, -wg * asp / 2, wg, wg * asp);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+  }
   c.restore();
   if (fSt > 0) c.restore();
 }
@@ -681,6 +716,10 @@ function paintStain(s){
     const a = rr() * 6.28, d = s.r * (1 + rr() * 1.3);
     c.beginPath(); c.arc(Math.cos(a) * d, Math.sin(a) * d, (1 + rr() * 3) * S, 0, 6.29); c.fill();
   }
+  // the wet look: a lantern glint lying across the pool's upper edge
+  c.globalAlpha = 0.20; c.fillStyle = '#FFE9B8';
+  c.beginPath(); c.ellipse(-s.r * 0.28, -s.r * 0.30, s.r * 0.42, s.r * 0.13, -0.5, 0, 6.29); c.fill();
+  c.globalAlpha = 1;
   c.restore();
 }
 function redrawStains(){ splatCtx.clearRect(0, 0, splatCvs.width, splatCvs.height); for (const s of stains) paintStain(s); }
@@ -783,6 +822,22 @@ function sliceFruit(f, ang, tSec, speed){
   for (let i = 0; i < 4; i++){
     const off = (Math.random() - 0.5) * f.r * 1.3, sgn = i % 2 ? 1 : -1;
     parts.push({ x: f.x + cax * off, y: f.y + cay * off, vx: px * sgn * (60 + Math.random() * 130) * S, vy: py * sgn * (60 + Math.random() * 130) * S - 50 * S, r: (3.2 + Math.random() * 1.8) * S, color: art.juice, t: 0, life: 0.55 + Math.random() * 0.3, flat: false });
+  }
+  // what the fruit was carrying: melon seeds, citrus pulp, a torn crown leaf
+  if (f.kind === 'watermelon'){
+    for (let i = 0; i < 5; i++){
+      const off = (Math.random() - 0.5) * f.r * 1.2, sgn = i % 2 ? 1 : -1;
+      parts.push({ x: f.x + cax * off, y: f.y + cay * off, vx: px * sgn * (80 + Math.random() * 160) * S, vy: py * sgn * (80 + Math.random() * 160) * S - 60 * S, r: 2.1 * S, color: art.seed, t: 0, life: 0.8 + Math.random() * 0.3, flat: false, seed: true });
+    }
+  }
+  if (f.kind === 'orange' || f.kind === 'lemon' || f.kind === 'lime'){
+    for (let i = 0; i < 6; i++){
+      const off = (Math.random() - 0.5) * f.r * 1.1;
+      parts.push({ x: f.x + cax * off, y: f.y + cay * off, vx: px * (Math.random() - 0.5) * 200 * S, vy: py * (Math.random() - 0.5) * 200 * S - 40 * S, r: (2.2 + Math.random() * 1.6) * S, color: art.fleshHi, t: 0, life: 0.6 + Math.random() * 0.3, flat: false });
+    }
+  }
+  if (f.kind === 'pineapple' && Math.random() < 0.55){
+    parts.push({ x: f.x, y: f.y - f.r * 0.8, vx: (Math.random() - 0.5) * 160 * S, vy: -120 * S, r: 5 * S, color: '#558B2F', t: 0, life: 0.9, flat: false, leaf: true });
   }
   if (parts.length > 420) parts.splice(0, parts.length - 420);
   if (ev.crit) hitStop = Math.max(hitStop, 0.045);   // the world holds its breath
@@ -920,7 +975,7 @@ function updateCutFx(dt){
 }
 function updateFx(dt){
   for (let i = parts.length - 1; i >= 0; i--){
-    const p = parts[i]; p.t += dt * (p.flat ? 1.7 : 1);
+    const p = parts[i]; p.t += dt * (p.flat ? 1.25 : 1);
     if (p.flat){
       // landed on the counter: friction takes the slide out of it
       p.vx *= Math.max(0, 1 - 7 * dt); p.x += p.vx * dt;
@@ -928,6 +983,7 @@ function updateFx(dt){
       p.vy += 1900 * S * dt;
       p.vx *= Math.max(0, 1 - 1.1 * dt);   // air drag: the arc tops out and settles
       p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.leaf){ p.vy *= Math.max(0, 1 - 2.2 * dt); p.x += Math.sin(p.t * 10) * 22 * S * dt; }   // a torn leaf flutters, it doesn't drop
       if (p.vy > 0 && p.y >= H * 0.945 - p.r * 0.5){ p.flat = true; p.y = H * 0.945 - p.r * 0.35; }
     }
     if (p.t > p.life) parts.splice(i, 1);
@@ -961,8 +1017,8 @@ function updateFx(dt){
 const sceneCvs = document.createElement('canvas');
 const counterCvs = document.createElement('canvas');
 const gradeCvs = document.createElement('canvas');
-let glowSprite = null, shadowSprite = null, lanternCvs = null;
-let bulbPts = [], motePts = [], lanternPts = [];
+let glowSprite = null, shadowSprite = null, lanternCvs = null, steamSprite = null;
+let bulbPts = [], motePts = [], lanternPts = [], fgLanternPts = [], steamPts = [];
 
 function rng32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -1018,6 +1074,7 @@ function renderScene(){
   if (!W || !H) return;
   glowSprite = radialSprite(128, [[0, 'rgba(255,196,105,0.9)'], [0.35, 'rgba(255,152,60,0.38)'], [1, 'rgba(255,120,40,0)']]);
   shadowSprite = radialSprite(128, [[0, 'rgba(0,0,0,0.55)'], [0.6, 'rgba(0,0,0,0.28)'], [1, 'rgba(0,0,0,0)']]);
+  steamSprite = radialSprite(128, [[0, 'rgba(235,230,225,0.55)'], [0.55, 'rgba(235,230,225,0.18)'], [1, 'rgba(235,230,225,0)']]);
   lanternCvs = buildLanternSprite();
   for (const cv of [sceneCvs, counterCvs, gradeCvs]){ cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
 
@@ -1045,6 +1102,35 @@ function renderScene(){
   let grad = g.createLinearGradient(0, H * 0.55, 0, H);
   grad.addColorStop(0, 'rgba(8,3,1,0)'); grad.addColorStop(1, 'rgba(8,3,1,.42)');
   g.fillStyle = grad; g.fillRect(0, H * 0.55, W, H * 0.45);
+  // across the street, the far row of the market: stall silhouettes under
+  // their own string lights — smaller, dimmer, a whole street behind ours
+  const farY = H * 0.335;
+  g.fillStyle = 'rgba(16,8,3,.42)';
+  for (const [fx, fw] of [[0.02, 0.20], [0.30, 0.24], [0.62, 0.22], [0.90, 0.18]]){
+    const x0 = W * fx, w0 = W * fw;
+    g.beginPath();
+    g.moveTo(x0, farY); g.lineTo(x0 + w0 * 0.08, farY - H * 0.028); g.lineTo(x0 + w0 * 0.92, farY - H * 0.028); g.lineTo(x0 + w0, farY);
+    g.closePath(); g.fill();
+    g.fillRect(x0 + w0 * 0.06, farY, w0 * 0.88, H * 0.05);
+    // a lit doorway in each: occupied stalls across the street, not houses
+    g.fillStyle = 'rgba(255,170,80,.30)';
+    g.fillRect(x0 + w0 * 0.42, farY + H * 0.016, w0 * 0.16, H * 0.034);
+    g.fillStyle = 'rgba(16,8,3,.42)';
+  }
+  // the street they stand on: one soft shadow line under the far row
+  g.fillStyle = 'rgba(0,0,0,.18)';
+  g.fillRect(0, farY + H * 0.05, W, H * 0.012);
+  for (const rowY of [H * 0.262, H * 0.292]){
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.1 * S;
+    g.beginPath(); g.moveTo(-4, rowY); g.quadraticCurveTo(W / 2, rowY + 12 * S, W + 4, rowY - 3 * S); g.stroke();
+    for (let i = 0; i < 14; i++){
+      const t = (i + 0.5) / 14;
+      const bx = (1 - t) * (1 - t) * -4 + 2 * (1 - t) * t * (W / 2) + t * t * (W + 4);
+      const by = (1 - t) * (1 - t) * rowY + 2 * (1 - t) * t * (rowY + 12 * S) + t * t * (rowY - 3 * S);
+      g.fillStyle = 'rgba(255,190,100,.5)';
+      g.beginPath(); g.arc(bx, by + 3.5 * S, 1.3 * S, 0, 6.29); g.fill();
+    }
+  }
   // baked glow pools: the two lantern corners, a broad wash mid-wall, warmth at the counter
   for (const [px, py, pr, pa] of [[W * 0.10, H * 0.05, W * 0.52, 0.17], [W * 0.90, H * 0.05, W * 0.46, 0.16], [W * 0.5, H * 0.42, W * 0.78, 0.10], [W * 0.5, H * 0.95, W * 0.55, 0.12]]){
     const rg = g.createRadialGradient(px, py, 4, px, py, pr);
@@ -1110,6 +1196,9 @@ function renderScene(){
     motePts.push({ fx, fy, r: (1 + (i % 3) * 0.45) * S, a: 0.04 + 0.15 * lf, ph: i * 2.3 });
   }
   lanternPts = [{ x: W * 0.10, ph: 0.6 }, { x: W * 0.90, ph: 2.4 }];
+  fgLanternPts = [{ x: W * 0.5, ph: 1.1 }];   // one, centred: the score and the miss marks keep their corners
+  steamPts = [];
+  for (let i = 0; i < 7; i++) steamPts.push({ ph: i * 0.37, sp: 0.75 + (i % 3) * 0.22 });
 
   /* ----- the counter: a top you could set a bowl on ----- */
   const c2 = counterCvs.getContext('2d');
@@ -1151,6 +1240,13 @@ function renderScene(){
   c2.fillStyle = 'rgba(255,150,50,.28)';
   c2.beginPath(); c2.ellipse(lx, y0 - 24 * S, 2.2 * S, 3.4 * S, 0, 0, 6.29); c2.fill();
   c2.fillStyle = '#160B02'; c2.fillRect(lx - 4 * S, y0 - 32.4 * S, 8 * S, 1.8 * S);
+  // a covered pot at the left end of the counter — the steam's source
+  c2.fillStyle = '#140A03';
+  c2.beginPath(); c2.ellipse(30 * S, y0 - 9 * S, 13 * S, 3 * S, 0, 0, 6.29); c2.fill();
+  c2.fillRect(18 * S, y0 - 20 * S, 24 * S, 11 * S);
+  c2.fillStyle = 'rgba(255,190,90,.14)'; c2.fillRect(18 * S, y0 - 20 * S, 24 * S, 1.6 * S);
+  c2.fillStyle = '#0E0601';
+  c2.beginPath(); c2.ellipse(30 * S, y0 - 20.5 * S, 10 * S, 2.6 * S, 0, 0, 6.29); c2.fill();
 
   /* ----- the grade: a warm vignette, baked ----- */
   const c3 = gradeCvs.getContext('2d');
@@ -1200,6 +1296,21 @@ function drawBackground(now){
     }
   }
 }
+function drawForeground(now){
+  // one lantern hangs between the player and the stall, top centre where the
+  // HUD leaves room: a fruit arcs behind it for a blink, and the flat scene
+  // gains a front plane
+  for (const L of fgLanternPts){
+    ctx.save(); ctx.translate(L.x, 0); ctx.rotate(Math.sin(now / 1900 + L.ph) * 0.02);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.5;
+    const gs = 140 * S;
+    ctx.drawImage(glowSprite, -gs / 2, 46 * S - gs / 2, gs, gs);
+    ctx.restore();
+    ctx.drawImage(lanternCvs, -46 * S, -8 * S, 92 * S, 112 * S);
+    ctx.restore();
+  }
+}
 function drawCounter(now){
   ctx.drawImage(counterCvs, 0, 0, W, H);
   const y0 = H * 0.945;
@@ -1213,6 +1324,16 @@ function drawCounter(now){
   ctx.restore();
   ctx.fillStyle = 'rgba(255,224,150,' + (0.75 + 0.25 * fl).toFixed(3) + ')';
   ctx.beginPath(); ctx.ellipse(lx, fy, 2.4 * S, 3.6 * S * (0.9 + 0.2 * fl), 0, 0, 6.29); ctx.fill();
+  // steam off the pot at the left end: slow curls, always rising, never hurrying
+  for (const st of steamPts){
+    const life = ((now / 5200) * st.sp + st.ph) % 1;
+    const sx = 30 * S + Math.sin(now / 1500 + st.ph * 8.4 + life * 4.2) * (5 + life * 13) * S;
+    const sy = y0 - 14 * S - life * H * 0.15;
+    const sr = (7 + life * 21) * S;
+    ctx.save(); ctx.globalAlpha = 0.16 * Math.sin(life * Math.PI);
+    ctx.drawImage(steamSprite, sx - sr, sy - sr, sr * 2, sr * 2);
+    ctx.restore();
+  }
   // the cloth sign, swaying from the lip; its soft shadow sways a half-beat behind
   const sway = Math.sin(now / 1400) * 0.022 + Math.sin(now / 613) * 0.006 + shake * 0.045 * Math.sin(now / 57);
   ctx.save();
@@ -1409,6 +1530,14 @@ function drawBlade(){
     ctx.save(); ctx.globalAlpha = 0.75;
     ctx.drawImage(SPEC, head.x - hs / 2, head.y - hs / 2, hs, hs);
     ctx.restore();
+    // crossing the string lights, the blade's head picks up their warmth
+    const headBand = Math.exp(-Math.pow((head.y - H * 0.17) / (H * 0.16), 2));
+    if (headBand > 0.05){
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * headBand;
+      const ws = 64 * S;
+      ctx.drawImage(WARM, head.x - ws / 2, head.y - ws / 2, ws, ws);
+      ctx.restore();
+    }
   }
   function ribbon(pts, hw, nx, ny, k, style){
     const n = pts.length;
@@ -1648,6 +1777,12 @@ function frame(ts){
       ctx.fillStyle = p.color;
       ctx.beginPath();
       if (p.flat) ctx.ellipse(p.x, p.y, p.r * 1.8, p.r * 0.5, 0, 0, 6.29);   // settled on the counter
+      else if (p.leaf){
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.t * 9);
+        ctx.ellipse(0, 0, p.r * 1.7, p.r * 0.55, 0, 0, 6.29);
+        ctx.restore();
+      }
+      else if (p.seed) ctx.ellipse(p.x, p.y, p.r * 0.75, p.r * 1.15, 0.6, 0, 6.29);
       else ctx.arc(p.x, p.y, p.r * (1 - 0.3 * pk), 0, 6.29);
       ctx.fill();
     }
@@ -1690,6 +1825,7 @@ function frame(ts){
       }
     } else drawOver(ts);
   }
+  if (screen === 'play' || screen === 'over') drawForeground(ts);
   drawBlade();
   drawGrade();
   if (flash > 0){
