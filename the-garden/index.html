@@ -461,6 +461,17 @@
   #house[data-weather="grey"] #fx {
     background:linear-gradient(180deg, rgba(215,215,205,.14), rgba(215,215,205,0) 42%);
   }
+  /* the longest night (Improvement 4): on the solstice the panes wear
+     the frost dressing at full strength whatever the sky is doing —
+     dressing only; the weather itself is never faked */
+  #house.solstice #fx {
+    background:
+      radial-gradient(ellipse 42% 30% at 0% 0%, rgba(255,255,255,.68), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 42% 30% at 100% 0%, rgba(255,255,255,.62), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 46% 26% at 0% 100%, rgba(255,255,255,.52), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 46% 26% at 100% 100%, rgba(255,255,255,.52), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 62% 24% at 50% 0%, rgba(235,244,255,.38), rgba(235,244,255,0) 70%);
+  }
   /* --- the bench as an object --- */
   #benchTop, .benchTop2 {
     background:
@@ -944,6 +955,99 @@
     #view { bottom:150px; }
     .sheetCard { max-width:600px; }
   }
+
+  /* ================= IMPROVEMENT 1 — THE ORDER RAIL =================
+     Waiting orders get a home of their own: a rail between the sub-bar
+     and the glass, holding compact cards — face, name, a one-line want,
+     Fill / Not today. A card's full words (the story beat, the ask,
+     what's been learned) open on a sheet when the words are tapped —
+     the game's own grammar for anything that needs room to read.
+     The bench is fitted under the rail by fitBench() after every
+     render, so no card can ever reach a pot again, in any state.
+     Same card language as Slice 2; no new colours. */
+  #orders:has(.orderCard) { padding-top:6px; }
+  #orders:has(.orderCard)::before {
+    content:"Orders waiting"; display:block; text-align:center; margin-bottom:5px;
+    font-family:var(--sans); font-size:9px; font-weight:600;
+    letter-spacing:.3em; text-indent:.3em; text-transform:uppercase; color:#7a5a30;
+    text-shadow:0 1px 0 rgba(255,248,220,.6);
+  }
+  .orderCard { align-items:center; padding:7px 10px; gap:10px; flex-wrap:wrap; row-gap:4px; }
+  .orderCard .face { width:38px; height:38px; cursor:pointer; }
+  .orderCard .obody { position:relative; padding-right:15px; cursor:pointer; }
+  .orderCard .oname { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .orderCard .oname span { font-size:10.5px; }
+  .orderCard .owant {
+    font-size:12px; font-style:italic; color:#8a6420; line-height:1.3;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .orderCard .chev {
+    position:absolute; right:0; top:50%; margin-top:-8px;
+    font-size:13px; line-height:1; color:#8a6420;
+  }
+  /* a set-piece order (Improvement 4): the same card, carrying a
+     small brass mark of its occasion */
+  .orderCard.piece { border-color:#b98a3e; }
+  .orderCard .opiece { /* its own full-width row under the card, so the occasion is never clipped */
+    flex:0 0 100%; margin-top:1px;
+    font-family:var(--sans); font-size:9.5px; font-weight:600;
+    letter-spacing:.18em; text-transform:uppercase; color:#8a6420;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  /* the order sheet: a rail card's full words, in the sheet language —
+     the beat, the ask, and what's been learned, with the order's own
+     Fill / Not today carried along */
+  #orderSheet .ohead {
+    display:flex; align-items:center; gap:12px;
+    border-bottom:1px solid var(--hair); padding-bottom:11px; margin-bottom:12px;
+  }
+  #orderSheet .ohead .face { width:46px; height:46px; }
+  #orderSheet h2 { margin:0; padding-bottom:0; background:none; flex:1; }
+  #orderSheet .obeat { font-size:14.5px; font-style:italic; color:#5a4020; line-height:1.45; margin:0 0 8px; }
+  #orderSheet .ohint { font-size:13px; color:#8a6420; margin:0 0 6px; }
+  #orderSheet .olearn { font-size:12.5px; color:#55803f; margin:0 0 4px; font-variant-numeric:tabular-nums lining-nums; }
+  #orderSheet .osheetBtns { display:flex; gap:8px; margin-top:14px; }
+  #orderSheet .osheetBtns button {
+    flex:1; border:1px solid var(--brass-hair); border-radius:999px; padding:9px 10px; min-height:34px;
+    font-family:var(--sans); font-size:10px; font-weight:600;
+    letter-spacing:.08em; text-transform:uppercase; cursor:pointer; color:#7a5a30; background:transparent;
+  }
+  #orderSheet .osheetBtns .fillBtn {
+    background:linear-gradient(180deg,#eed088,#d9ab5e 55%,#b98a3e); color:#3d2a10;
+    box-shadow:0 2px 5px rgba(46,32,16,.3), inset 0 1px 0 rgba(255,248,220,.8);
+  }
+  #orderSheet .osheetBtns button:active { transform:translateY(1px); }
+  /* ---------- variety detail (Improvement 3: the journal's memory) ----------
+     A discovered flower's own page: the bloom at a good size, when it
+     first bloomed, and its family line walked back to the shop starters.
+     Tappable journal entries wear a pointer and a soft press. */
+  .jcell.found, .jrow.link { cursor:pointer; }
+  .jcell.found:active { transform:translateY(1px); }
+  .jrow.link:active { background:rgba(185,138,62,.08); }
+  #varietySheet .vhead {
+    display:flex; align-items:center; gap:14px;
+    border-bottom:1px solid var(--hair); padding-bottom:11px; margin-bottom:10px;
+  }
+  #varietySheet .vbloom { flex:none; width:76px; height:76px; display:flex; align-items:center; justify-content:center; }
+  #varietySheet h2 { margin:0; padding-bottom:0; background:none; flex:1; }
+  #varietySheet .vmeta { font-size:12px; color:#8a6420; margin:3px 0 0; font-variant:small-caps; letter-spacing:.4px; }
+  #varietySheet .vline { font-size:14.5px; font-style:italic; color:#5a4020; line-height:1.45; margin:0 0 6px; }
+  #varietySheet .vgen { font-size:13.5px; color:#5a4020; margin:0 0 8px; }
+  #varietySheet .linStep { font-size:13.5px; color:#5a4020; padding:5px 0 5px 10px; border-left:2px solid #d9c491; margin-left:2px; }
+  #varietySheet .linStep b { color:#3d2a10; }
+  #varietySheet .linDeep { font-size:12.5px; font-style:italic; color:#a08c5a; margin:2px 0 6px; }
+  #varietySheet .vorders { font-size:13.5px; font-style:italic; color:#55803f; line-height:1.45; margin:10px 0 0; }
+  #journal .jMemoryNote { font-size:12px; font-style:italic; color:#a08c5a; margin:10px 0 0; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    /* the rail's cards ride in the right-hand column, same language;
+       the count span yields so the name itself never truncates —
+       the sheet and the want line carry the count there */
+    #orders:has(.orderCard)::before { text-align:left; padding-left:4px; }
+    .orderCard .oname span { display:none; }
+    .orderCard .oname { font-size:12px; }
+    .orderCard .obody { padding-right:2px; }
+    .orderCard .chev { display:none; }
+  }
 </style>
 </head>
 <body>
@@ -1106,13 +1210,14 @@
   <h3 id="jRareHead">Patterned &amp; rare</h3>
   <div id="jRare"></div>
   <p id="jEcho" style="display:none"></p>
+  <p class="jMemoryNote" id="jMemoryNote" style="display:none">A note in the margin: the journal has only just begun remembering bouquets — orders filled before now weren't written down, but every one from here on will be.</p>
   <button class="sheetCancel" id="journalCancel">Back to the bench</button>
 </div></div>
 
 <div class="sheet" id="village"><div class="sheetCard">
   <button class="sheetX" type="button" aria-label="Close">✕</button>
   <h2>The Village</h2>
-  <p>Five neighbours, five slow stories. Fill their orders and you'll learn what they love — they'll never be cross, and their orders never run out of time.</p>
+  <p>Eight neighbours, eight slow stories. Fill their orders and you'll learn what they love — they'll never be cross, and their orders never run out of time.</p>
   <div id="vList"></div>
   <button class="sheetCancel" id="villageCancel">Back to the bench</button>
 </div></div>
@@ -1123,6 +1228,27 @@
   <p>Things for the glasshouse, bought once and kept forever. The best of them buy back your mornings.</p>
   <div id="shopList"></div>
   <button class="sheetCancel" id="shopCancel">Back to the bench</button>
+</div></div>
+
+<div class="sheet" id="orderSheet"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <div class="ohead"><div class="face" id="orderFace"></div><h2 id="orderName">Order</h2></div>
+  <p class="obeat" id="orderBeat"></p>
+  <p class="ohint" id="orderAsk"></p>
+  <p class="olearn" id="orderLearn" style="display:none"></p>
+  <div class="osheetBtns"><button class="fillBtn" id="orderFill">Fill bouquet 💐</button><button class="declineBtn" id="orderDecline">Not today</button></div>
+  <button class="sheetCancel" id="orderCancel">Back to the bench</button>
+</div></div>
+
+<div class="sheet" id="varietySheet"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <div class="vhead"><div class="vbloom" id="varietyBloom"></div><div><h2 id="varietyName">Variety</h2><p class="vmeta" id="varietyMeta"></p></div></div>
+  <p class="vline" id="varietyBloomed"></p>
+  <p class="vgen" id="varietyGen"></p>
+  <h3 id="varietyLineHead">The family line</h3>
+  <div id="varietyLineage"></div>
+  <p class="vorders" id="varietyOrders"></p>
+  <button class="sheetCancel" id="varietyCancel">Back to the journal</button>
 </div></div>
 
 <div class="sheet" id="reactionSheet"><div class="sheetCard">
@@ -1411,10 +1537,13 @@ const TGCore = (() => {
   const COLOUR_NAME = { red:'red', yellow:'yellow', white:'white', orange:'orange', pink:'pink',
     cream:'cream', purple:'purple', green:'green', deep:'deep shade', gilded:'gilded gold', moonglow:'moonglow' };
   function colourName(id) { return COLOUR_NAME[id] || id; }
-  // Five persistent villagers. Each: loved colour + loved shape + one
+  // Eight persistent villagers. Each: loved colour + loved shape + one
   // dislike, a hint that gestures at the taste without naming it, four
   // story beats cycled in order (advancing only on fulfilled orders),
   // and a delight / forgiving reaction pair. All ours, invented here.
+  // Most ask for ORDER_COUNT blooms; a villager whose def carries its
+  // own count always asks for that many (Improvement 5: Marguerite's
+  // shop orders run to four stems, Theo's pocket money to two).
   const VILLAGERS = {
     abernathy: { id:'abernathy', name:'Mrs. Abernathy', role:'brings flowers to her sister',
       colour:'yellow', shape:'cup', dislike:'deep',
@@ -1466,8 +1595,39 @@ const TGCore = (() => {
         'A patient went home today, smiling. These are for the ones still waiting.'],
       delight:'Purple and round — little evening moons for the ward.',
       forgiving:'Not the ward’s colour, but kindness reads in any colour.' },
+    marguerite: { id:'marguerite', name:'Marguerite', role:'keeps the flower shop',
+      colour:'cream', shape:'frill', dislike:'red', count:4,
+      hint:'cream, with frills if they grow for you — four stems for the shop',
+      beats:[
+        'Four for the shop window, please. A window with flowers outsells a window with paint — thirty years has taught me that.',
+        'My grandmother opened this shop with one bucket and a handcart. I still use her scissors.',
+        'A wedding on Saturday. The bride wants cream, all cream — she has my whole heart for it.',
+        'A regular of mine brings her granddaughter now. Three generations at my counter. The shop will outlive us all, I think.'],
+      delight:'Cream, and frilled. My grandmother would have put these in the window herself.',
+      forgiving:'Not my window colours — but the back room will find them a home.' },
+    theo: { id:'theo', name:'Theo', role:'two doors down, saving up',
+      colour:'green', shape:'round', dislike:'purple', count:2,
+      hint:'anything at all, really — whatever is blooming',
+      beats:[
+        'Um. Flowers. Any flowers. I have — I saved up. Two, please.',
+        "They're for my mum. She says the kitchen table looks empty. I didn't say they were from me.",
+        "The green ones are my favourite. I didn't know flowers came in green till yours.",
+        "I told Mum they're from me. She put them in the good jug. The GOOD jug."],
+      delight:'Green! And round ones. These are — these are exactly the best ones.',
+      forgiving:'Thank you. These are good ones. Mum will like them.' },
+    vera: { id:'vera', name:'Vera', role:'gardens across the lane',
+      colour:'deep', shape:'star', dislike:'cream', count:3,
+      hint:'something deep, with stars — the rarer the better, if your garden runs to it',
+      beats:[
+        "Three stems, if the lane's other garden can spare them. I hear you grow interesting things.",
+        'My deep stars came up early this year. Yours? …No reason. Just asking.',
+        "A patterned one, if such a thing ever happens over there. It hasn't, here. Yet.",
+        "The lane talks about your greenhouse now. I find I don't mind. Much."],
+      delight:'Deep, and starred. Hm. The lane has two gardens worth the name, then.',
+      patternDelight:'Patterned. You grew a patterned one. …Well. I shall have to raise my game.',
+      forgiving:'Perfectly nice flowers. The lane will say so. I say so.' },
   };
-  const VILLAGER_IDS = ['abernathy', 'tomas', 'june', 'holt', 'priya'];
+  const VILLAGER_IDS = ['abernathy', 'tomas', 'june', 'holt', 'priya', 'marguerite', 'theo', 'vera'];
   const ORDER_COUNT = 3;      // blooms per bouquet
   const MAX_WAITING = 2;      // orders waiting at once
 
@@ -1493,7 +1653,7 @@ const TGCore = (() => {
       id = cands[Math.floor(rng() * cands.length)];
     }
     const v = state.villagers[id];
-    const order = { villager: id, beat: v.beat, count: ORDER_COUNT, arrived: state.morning };
+    const order = { villager: id, beat: v.beat, count: VILLAGERS[id].count || ORDER_COUNT, arrived: state.morning };
     state.orders.push(order);
     if (!v.heard.includes(v.beat)) v.heard.push(v.beat); // the beat is heard when the order is read
     state.orderSeq = (state.orderSeq | 0) + 1;
@@ -1529,11 +1689,12 @@ const TGCore = (() => {
     if (!order || !Array.isArray(potIdxs) || potIdxs.length !== order.count) return null;
     if (new Set(potIdxs).size !== potIdxs.length) return null;
     const def = VILLAGERS[order.villager];
-    let sum = 0, hasColour = false, hasShape = false, disliked = false;
+    let sum = 0, hasColour = false, hasShape = false, disliked = false, hasPattern = false;
     for (const i of potIdxs) {
       const p = state.pots[i];
       if (!p || p.stage !== BLOOM) return null;
       sum += potValue(p);
+      if (p.pattern) hasPattern = true;
       if (p.colour === def.dislike) { disliked = true; continue; } // counts, but no credit
       if (p.colour === def.colour) hasColour = true;
       if (p.shape === def.shape) hasShape = true;
@@ -1541,7 +1702,10 @@ const TGCore = (() => {
     const base = 2 * sum;
     const bonusHit = hasColour && hasShape;
     const bonus = bonusHit ? Math.round(base * 0.5) : 0;
-    return { base, bonus, total: base + bonus, bonusHit, disliked, sum };
+    // a set-piece order carries a flat thank-you (order.bonus) that
+    // rides THIS path — the helper stays the single source of truth
+    const pieceBonus = order.bonus | 0;
+    return { base, bonus, pieceBonus, total: base + bonus + pieceBonus, bonusHit, disliked, hasPattern, sum };
   }
   function fulfilOrder(state, orderIdx, potIdxs) {
     const pay = orderPayout(state, orderIdx, potIdxs);
@@ -1552,18 +1716,106 @@ const TGCore = (() => {
     for (const i of potIdxs) state.pots[i] = null; // the blooms are given away
     state.coins += pay.total;
     state.orders.splice(orderIdx, 1);
+    if (order.piece) markPieceDone(state, order.piece, order.pieceYear || yearOf(state.date)); // this year's piece is spent
     rec.filled++;
     rec.beat = (rec.beat + 1) % def.beats.length; // the story moves only when an order is filled
     state.lifetimeOrders = (state.lifetimeOrders | 0) + 1;
     let reaction = pay.bonusHit ? def.delight : def.forgiving;
+    // a villager with a patternDelight (Vera, the rival) has one
+    // special thing to say when a bouquet carries a patterned bloom —
+    // it outranks the ordinary delight, because it is the whole point
+    if (def.patternDelight && pay.hasPattern) reaction = def.patternDelight;
     if (pay.disliked) reaction += ' The ' + colourName(def.dislike) + ' one isn’t a favourite — but it’s thanked for, warmly, all the same.';
-    return { payout: pay.total, base: pay.base, bonus: pay.bonus, bonusHit: pay.bonusHit,
+    return { payout: pay.total, base: pay.base, bonus: pay.bonus, pieceBonus: pay.pieceBonus,
+             piece: order.piece || null, bonusHit: pay.bonusHit, patternHit: pay.hasPattern,
              disliked: pay.disliked, reaction, villager: order.villager };
   }
   function declineOrder(state, orderIdx) {
     if (!state.orders || !state.orders[orderIdx]) return false;
+    const order = state.orders[orderIdx];
     state.orders.splice(orderIdx, 1); // free: no beat advance, no penalty, they return another morning
+    if (order.piece) markPieceDone(state, order.piece, order.pieceYear || yearOf(state.date)); // a declined set-piece is final for its year — it never nags
     return true;
+  }
+
+  /* ---------- seasonal set-pieces (Improvement 4) ---------- */
+  // Four anchor moments in the year, riding the systems above. Each
+  // fires once per year per garden; the record lives in
+  // state.setPieces = { spring: {2027: true}, ... } and is written
+  // when a piece is fulfilled, declined, announced or gifted — so
+  // nothing ever fires twice in its year, and everything re-arms
+  // when the year turns. Nothing here has a deadline: a set-piece
+  // order waits like any other, and declining one is free and final.
+  const SPRING_BONUS = 15;    // the first-bouquet thank-you, flat
+  const HARVEST_COUNT = 5;    // blooms in Tomás's harvest bouquet
+  const HARVEST_BONUS = 20;   // the harvest thank-you, flat
+  const SOLSTICE_COINS = 25;  // Priya's gift in a year with no discovery yet
+  const SET_PIECE_ORDERS = {
+    spring: { villager: 'abernathy', count: ORDER_COUNT, bonus: SPRING_BONUS },
+    autumn: { villager: 'tomas', count: HARVEST_COUNT, bonus: HARVEST_BONUS },
+  };
+  function yearOf(iso) { const p = parseISO(iso); return p ? p.y : 0; }
+  function pieceDone(state, piece, year) {
+    return !!(state.setPieces && state.setPieces[piece] && state.setPieces[piece][year]);
+  }
+  function markPieceDone(state, piece, year) {
+    if (!state.setPieces || typeof state.setPieces !== 'object') state.setPieces = {};
+    if (!state.setPieces[piece]) state.setPieces[piece] = {};
+    state.setPieces[piece][year] = true;
+  }
+  // The heatwave: the first seven days of August, the glasshouse runs
+  // hot whatever the sky is doing. A pure function of the DATE alone —
+  // weatherForDate is untouched, so forecast ≡ arrival stands exactly
+  // as before; only the cross reads the extra heat.
+  function heatwaveOn(iso) { const p = parseISO(iso); return !!p && p.mo === 8 && p.d <= 7; }
+  function isSolstice(iso) { const p = parseISO(iso); return !!p && p.mo === 12 && p.d === 21; }
+  // The colour-shift base a cross reads: a Heat morning, or any
+  // heatwave day, lifts it to HEAT_SHIFT_MUTATION.
+  function crossShiftBase(state) {
+    if (weatherToday(state) === 'heat' || heatwaveOn(state.date)) return HEAT_SHIFT_MUTATION;
+    return SHIFT_MUTATION;
+  }
+  // A set-piece order takes an ordinary waiting slot and never evicts
+  // anyone: with both slots full it simply does not arrive yet, and
+  // the trigger is still standing the next morning.
+  function arriveSetPiece(state, piece) {
+    const def = SET_PIECE_ORDERS[piece];
+    if (!def) return null;
+    if (!Array.isArray(state.orders)) state.orders = [];
+    if (state.orders.length >= MAX_WAITING) return null;
+    if (state.orders.some(o => o.piece === piece)) return null; // one of its kind waiting is enough
+    const v = state.villagers[def.villager];
+    const order = { villager: def.villager, beat: v.beat, count: def.count, arrived: state.morning,
+                    piece, pieceYear: yearOf(state.date), bonus: def.bonus };
+    state.orders.push(order);
+    if (!v.heard.includes(v.beat)) v.heard.push(v.beat);
+    state.orderSeq = (state.orderSeq | 0) + 1;
+    state.lastVillager = def.villager;
+    return order;
+  }
+  // Which order set-piece, if any, is standing this morning: the
+  // first spring morning a garden meets brings the First-Bloom Order;
+  // the first autumn morning brings the Harvest Bouquet.
+  function setPieceOrderFor(state) {
+    const season = seasonForDate(state.date), year = yearOf(state.date);
+    if (season === 'Spring' && !pieceDone(state, 'spring', year)) return 'spring';
+    if (season === 'Autumn' && !pieceDone(state, 'autumn', year)) return 'autumn';
+    return null;
+  }
+  // Priya's longest-night gift: a satchel seed of a variety the
+  // gardener has actually discovered — a crossed flower, not one of
+  // the shop starters — or coins, in a garden with no discovery yet.
+  // The pick is deterministic in the date, like everything here.
+  function solsticeGift(state) {
+    const found = Object.values(state.journal || {}).filter(e => e && !e.starter);
+    if (!found.length) { state.coins += SOLSTICE_COINS; return { kind: 'coins', amount: SOLSTICE_COINS }; }
+    found.sort((a, b) => (a.key < b.key ? -1 : 1)); // a stable list, so the date's roll picks fairly
+    const rng = mulberry32(hashStr('tg-solstice-' + state.date));
+    const e = found[Math.floor(rng() * found.length)];
+    state.satchel.push({ colour: e.colour, shape: e.shape, pattern: e.pattern || null,
+                         parents: ['Priya', 'the longest night'],
+                         ancestryPattern: e.pattern || null, ancestryAge: 0 });
+    return { kind: 'seed', name: e.name };
   }
 
   function starterJournal() {
@@ -1602,6 +1854,7 @@ const TGCore = (() => {
       lifetimeOrders: 0,
       orderSeq: 0,
       lastVillager: null,
+      setPieces: {},          // Improvement 4: piece -> {year: true} for the pieces already spent
     };
     arriveOrder(g); // a new game opens with one order already waiting
     return g;
@@ -1686,12 +1939,13 @@ const TGCore = (() => {
         mutated = true;
       }
       // colour-shift mutation: 8% base, lifted by this family's pity
-      // stacks — and by heat: on a Heat morning the base is
-      // HEAT_SHIFT_MUTATION (24%) instead. The pattern roll above is
-      // NOT raised; heat touches the colour-shift component only.
+      // stacks — and by heat: on a Heat morning (or any day of the
+      // August heatwave) the base is HEAT_SHIFT_MUTATION (24%)
+      // instead. The pattern roll above is NOT raised; heat touches
+      // the colour-shift component only.
       const family = colour;
       const pityStacks = state.pity[family] || 0;
-      const shiftBase = weatherToday(state) === 'heat' ? HEAT_SHIFT_MUTATION : SHIFT_MUTATION;
+      const shiftBase = crossShiftBase(state);
       const shiftChance = Math.min(0.9, shiftBase + pityStacks * 0.10);
       if (rng() < shiftChance) {
         mutated = true;
@@ -1790,10 +2044,27 @@ const TGCore = (() => {
     }
     state.lastMorning = { weather, nipped, date: state.date };
     state.morning++;
-    // One new order arrives with the morning — unless two are already
-    // waiting, in which case none arrives and nothing is lost. Orders
-    // never expire.
-    if (Array.isArray(state.orders) && state.orders.length < MAX_WAITING) arriveOrder(state);
+    // Seasonal set-pieces ride this same morning (Improvement 4).
+    // The heatwave needs no arrival — its effect is a pure function
+    // of the date — but its first morning of the year is announced.
+    // The longest night brings Priya's gift. Each fires once a year.
+    const yr = yearOf(state.date);
+    if (heatwaveOn(state.date) && !pieceDone(state, 'heatwave', yr)) {
+      markPieceDone(state, 'heatwave', yr);
+      state.lastMorning.heatwave = true;
+    }
+    if (isSolstice(state.date) && !pieceDone(state, 'winter', yr)) {
+      markPieceDone(state, 'winter', yr);
+      state.lastMorning.solsticeGift = solsticeGift(state);
+    }
+    // One new order arrives with the morning — on a set-piece
+    // morning, the set-piece order IS that arrival. Unless two are
+    // already waiting, in which case none arrives and nothing is
+    // lost: a set-piece whose morning finds both slots full simply
+    // stands over to the next morning with room. Orders never expire.
+    const piece = setPieceOrderFor(state);
+    if (piece && arriveSetPiece(state, piece)) state.lastMorning.pieceOrder = piece;
+    else if (Array.isArray(state.orders) && state.orders.length < MAX_WAITING) arriveOrder(state);
     return changed;
   }
 
@@ -1849,6 +2120,7 @@ const TGCore = (() => {
     s.upgrades = {};
     s.glazeOn = false;
     s.lastMorning = null;
+    if (!s.setPieces || typeof s.setPieces !== 'object') s.setPieces = {}; // Improvement 4 rides along, no version bump
     s.v = 4;
     return s;
   }
@@ -1894,10 +2166,24 @@ const TGCore = (() => {
         rec.heard = rec.heard.filter(b => Number.isInteger(b) && b >= 0 && b < VILLAGERS[id].beats.length);
       }
       if (!Array.isArray(s.orders)) s.orders = [];
-      s.orders = s.orders.filter(o => o && VILLAGERS[o.villager] && o.count === ORDER_COUNT)
+      // a waiting order survives the reload if its count is honest:
+      // the villager's own standing count, or a set-piece count for
+      // its villager (the Harvest Bouquet's five, on Tomás)
+      s.orders = s.orders.filter(o => o && VILLAGERS[o.villager] &&
+        (o.count === (VILLAGERS[o.villager].count || ORDER_COUNT) ||
+         (o.piece && SET_PIECE_ORDERS[o.piece] && o.villager === SET_PIECE_ORDERS[o.piece].villager && o.count === SET_PIECE_ORDERS[o.piece].count)))
                            .slice(0, MAX_WAITING)
-                           .map(o => ({ villager: o.villager, beat: Math.min(Math.max(o.beat | 0, 0), VILLAGERS[o.villager].beats.length - 1),
-                                        count: ORDER_COUNT, arrived: o.arrived | 0 }));
+                           .map(o => {
+                             const m = { villager: o.villager, beat: Math.min(Math.max(o.beat | 0, 0), VILLAGERS[o.villager].beats.length - 1),
+                                         count: o.count, arrived: o.arrived | 0 };
+                             // a set-piece order keeps its marking, its year and its thank-you
+                             if (o.piece && SET_PIECE_ORDERS[o.piece]) {
+                               m.piece = o.piece;
+                               m.pieceYear = (o.pieceYear | 0) || yearOf(s.date) || yearOf(todayISO());
+                               m.bonus = SET_PIECE_ORDERS[o.piece].bonus;
+                             }
+                             return m;
+                           });
       s.lifetimeOrders = s.lifetimeOrders | 0;
       s.orderSeq = s.orderSeq | 0;
       if (!VILLAGERS[s.lastVillager]) s.lastVillager = s.orders.length ? s.orders[s.orders.length - 1].villager : null;
@@ -1910,6 +2196,7 @@ const TGCore = (() => {
       if (s.upgrades.bench2 && s.pots.length === POT_COUNT) while (s.pots.length < POT_COUNT * 2) s.pots.push(null);
       if (s.pots.length === POT_COUNT * 2) s.upgrades.bench2 = true; // a 12-pot garden owns the bench by fact
       s.glazeOn = !!s.glazeOn && !!s.upgrades.glaze;
+      if (!s.setPieces || typeof s.setPieces !== 'object') s.setPieces = {}; // Improvement 4: spent pieces, by year
       s.lastMorning = null;
       s.v = 4;
       return s;
@@ -1927,6 +2214,8 @@ const TGCore = (() => {
            DEFAULT_START_DATE, FROST_GRACE_DAYS, HEAT_SHIFT_MUTATION, WEATHERS, WEATHER_WEIGHTS,
            isValidISO, todayISO, addDaysISO, seasonForDate, formatDate,
            weatherForDate, weatherToday, forecastFor,
+           heatwaveOn, isSolstice, crossShiftBase, pieceDone, arriveSetPiece,
+           SET_PIECE_ORDERS, SPRING_BONUS, HARVEST_BONUS, HARVEST_COUNT, SOLSTICE_COINS,
            UPGRADES, UPGRADE_IDS, ownsUpgrade, potCount, buyUpgrade, toggleGlaze, autoWatered,
            serialize, deserialize };
 })();
@@ -1969,6 +2258,144 @@ function sfxPop() { tone(520, 0, 0.1, 'triangle', 0.09); tone(1040, 0.05, 0.16, 
 function sfxCross() { tone(783.99, 0, 0.3, 'sine', 0.06); tone(1046.5, 0.08, 0.35, 'sine', 0.06); tone(1318.5, 0.16, 0.45, 'sine', 0.05); }
 function sfxNew() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.09, 0.5, 'sine', 0.07)); }
 function sfxBell() { tone(1567.98, 0, 0.4, 'sine', 0.05); tone(2093, 0.02, 0.3, 'sine', 0.03); }
+
+/* ---- the greenhouse music (Improvement 2): a slow, sparse generative
+   loop — soft music-box plucks over a chord that drifts every four
+   phrases, coloured by the season the core already knows. Synthesized
+   only, UI/audio layer only; the sim core is untouched. It starts only
+   after a real user gesture, follows the ♪ toggle, sleeps while the
+   page is hidden, and sits well under the SFX (master gain 0.09). ---- */
+const MUSIC_SEASONS = {
+  Spring: { roots: [60, 57, 53, 55], scale: [0, 2, 4, 7, 9],   cutoff: 3400, gapMin: 6,  gapMax: 11, notesMin: 2, notesMax: 3, skip: 0 },
+  Summer: { roots: [53, 57, 48, 55], scale: [0, 2, 4, 7, 9],   cutoff: 2400, gapMin: 8,  gapMax: 14, notesMin: 2, notesMax: 3, skip: 0.08 },
+  Autumn: { roots: [45, 41, 48, 43], scale: [0, 3, 5, 7, 10],  cutoff: 1700, gapMin: 10, gapMax: 17, notesMin: 1, notesMax: 2, skip: 0.15 },
+  Winter: { roots: [45, 41, 43, 40], scale: [0, 3, 5, 7, 10],  cutoff: 1200, gapMin: 14, gapMax: 24, notesMin: 1, notesMax: 2, skip: 0.30 }
+};
+const MusicBox = {
+  unlocked: false, running: false, timer: null,
+  gainNode: null, filterNode: null,
+  nextPhraseAt: 0, phraseCount: 0, chordIdx: 0,
+  notesScheduled: 0, phrasesScheduled: 0, chordsPlayed: 0,
+  season: null,
+  seasonNow() { try { return TGCore.seasonForDate(state.date); } catch (e) { return 'Spring'; } },
+  params() { return MUSIC_SEASONS[this.seasonNow()] || MUSIC_SEASONS.Spring; },
+  densityPerMinute() { // expected notes/min (melody + chord roots) for the current season
+    const p = this.params(), gap = (p.gapMin + p.gapMax) / 2, notes = (p.notesMin + p.notesMax) / 2;
+    return Math.round(((notes * (1 - p.skip)) / gap + 1 / (gap * 4)) * 600) / 10;
+  }
+};
+window.__TGMusic = MusicBox;
+function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function musicPluck(midi, t, peak, decay) {
+  const c = AC; if (!c || !MusicBox.filterNode) return;
+  try {
+    const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
+    o.type = 'sine'; o.frequency.value = midiHz(midi);
+    o2.type = 'sine'; o2.frequency.value = midiHz(midi) * 3; // the faint music-box partial
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.exponentialRampToValueAtTime(peak * 0.22, t + 0.005);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + decay * 0.3);
+    o.connect(g); g.connect(MusicBox.filterNode);
+    o2.connect(g2); g2.connect(MusicBox.filterNode);
+    o.start(t); o.stop(t + decay + 0.05); o2.start(t); o2.stop(t + decay + 0.05);
+    MusicBox.notesScheduled++;
+  } catch (e) {}
+}
+function musicRoot(midi, t) { // the chord's soft floor note, once per chord change
+  const c = AC; if (!c || !MusicBox.filterNode) return;
+  try {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle'; o.frequency.value = midiHz(midi);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.30, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+    o.connect(g); g.connect(MusicBox.filterNode);
+    o.start(t); o.stop(t + 3.3);
+    MusicBox.notesScheduled++;
+  } catch (e) {}
+}
+function musicPhrase() {
+  const c = AC; if (!c) return;
+  const p = MusicBox.params();
+  MusicBox.season = MusicBox.seasonNow();
+  const t = c.currentTime + 0.06;
+  if (MusicBox.phraseCount % 4 === 0) {
+    MusicBox.chordIdx = (MusicBox.phraseCount / 4) % p.roots.length;
+    musicRoot(p.roots[MusicBox.chordIdx], t);
+    MusicBox.chordsPlayed++;
+  }
+  MusicBox.phraseCount++;
+  if (Math.random() < p.skip) return; // a breath of pure silence instead of a phrase
+  const root = p.roots[MusicBox.chordIdx];
+  const n = p.notesMin + Math.floor(Math.random() * (p.notesMax - p.notesMin + 1));
+  let lastDeg = -1;
+  for (let i = 0; i < n; i++) {
+    let deg = Math.floor(Math.random() * p.scale.length);
+    if (deg === lastDeg) deg = (deg + 1) % p.scale.length;
+    lastDeg = deg;
+    const up = Math.random() < 0.18 ? 12 : 0;
+    musicPluck(root + 12 + p.scale[deg] + up, t + i * (0.38 + Math.random() * 0.5), 0.5, 1.9);
+  }
+  MusicBox.phrasesScheduled++;
+}
+function musicTick() {
+  const c = AC; if (!c || !MusicBox.running) return;
+  if (c.state === 'suspended') { try { const pr = c.resume(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} return; }
+  if (c.state !== 'running') return;
+  MusicBox.season = MusicBox.seasonNow();
+  if (MusicBox.filterNode) { try { MusicBox.filterNode.frequency.value = MusicBox.params().cutoff; } catch (e) {} }
+  if (c.currentTime >= MusicBox.nextPhraseAt) {
+    musicPhrase();
+    const p = MusicBox.params();
+    MusicBox.nextPhraseAt = c.currentTime + p.gapMin + Math.random() * (p.gapMax - p.gapMin);
+  }
+}
+function musicStart() {
+  if (MusicBox.running) return;
+  const c = ac(); if (!c) return;
+  try {
+    if (!MusicBox.gainNode) {
+      MusicBox.filterNode = c.createBiquadFilter();
+      MusicBox.filterNode.type = 'lowpass'; MusicBox.filterNode.Q.value = 0.4;
+      MusicBox.gainNode = c.createGain(); MusicBox.gainNode.gain.value = 0;
+      MusicBox.filterNode.connect(MusicBox.gainNode); MusicBox.gainNode.connect(c.destination);
+    }
+    MusicBox.filterNode.frequency.value = MusicBox.params().cutoff;
+    const t = c.currentTime;
+    MusicBox.gainNode.gain.cancelScheduledValues(t);
+    MusicBox.gainNode.gain.setValueAtTime(MusicBox.gainNode.gain.value, t);
+    MusicBox.gainNode.gain.linearRampToValueAtTime(0.09, t + 1.2); // fade in, never a jolt
+    MusicBox.nextPhraseAt = Math.max(MusicBox.nextPhraseAt, c.currentTime + 0.4);
+    MusicBox.running = true;
+    MusicBox.timer = setInterval(musicTick, 500);
+  } catch (e) {}
+}
+function musicStop() {
+  if (MusicBox.timer) { clearInterval(MusicBox.timer); MusicBox.timer = null; }
+  MusicBox.running = false;
+  if (AC && MusicBox.gainNode) {
+    try {
+      const t = AC.currentTime;
+      MusicBox.gainNode.gain.cancelScheduledValues(t);
+      MusicBox.gainNode.gain.setValueAtTime(MusicBox.gainNode.gain.value, t);
+      MusicBox.gainNode.gain.linearRampToValueAtTime(0, t + 0.25);
+    } catch (e) {}
+  }
+}
+function musicSync() {
+  if (soundOn && MusicBox.unlocked && !document.hidden) musicStart(); else musicStop();
+}
+function musicUnlock() { // first real gesture anywhere — entering through the cover counts
+  if (MusicBox.unlocked) return;
+  MusicBox.unlocked = true;
+  musicSync();
+}
+document.addEventListener('pointerdown', musicUnlock);
+document.addEventListener('keydown', musicUnlock);
+document.addEventListener('visibilitychange', () => { if (document.hidden) musicStop(); else musicSync(); });
 
 /* ---- plant drawing (inline SVG per stage x colour/shape/pattern) ---- */
 function petalPath(shape, r) {
@@ -2090,14 +2517,25 @@ function render() {
   const house = document.getElementById('house');
   house.dataset.weather = weather;
   house.dataset.season = season;
+  house.classList.toggle('solstice', TGCore.isSolstice(state.date)); // the longest night wears the frost dressing at full strength
   document.getElementById('morningChip').textContent = 'Morning ' + state.morning;
   document.getElementById('dateChip').textContent =
     TGCore.formatDate(state.date) + ' · ' + season + ' · ' + WEATHER_ICON[weather] + ' ' + WEATHER_WORD[weather];
   const fc = TGCore.forecastFor(state);
-  document.getElementById('forecastLine').innerHTML = '<b>' +
-    (fc === 'frost' && TGCore.ownsUpgrade(state, 'cloche')
-      ? 'Frost tomorrow — but the brass cloche will keep every pot safe.'
-      : FORECAST_LINE[fc]) + '</b>';
+  // Two eves a year, the forecast names the set-piece instead (the
+  // weather itself is unchanged — the date chip and the morning will
+  // still tell it true): the night before the longest night, and the
+  // night before the heatwave settles.
+  const tomorrow = TGCore.addDaysISO(state.date, 1);
+  let line;
+  if (TGCore.isSolstice(tomorrow) && !TGCore.pieceDone(state, 'winter', +tomorrow.slice(0, 4)))
+    line = 'Tomorrow is the longest night — the dark comes early, and the glasshouse keeps its own small light.';
+  else if (tomorrow.slice(5) === '08-01' && !TGCore.pieceDone(state, 'heatwave', +tomorrow.slice(0, 4)))
+    line = 'Tomorrow the summer heat settles over the glasshouse for a week — crosses will run hot in the warm glass.';
+  else if (fc === 'frost' && TGCore.ownsUpgrade(state, 'cloche'))
+    line = 'Frost tomorrow — but the brass cloche will keep every pot safe.';
+  else line = FORECAST_LINE[fc];
+  document.getElementById('forecastLine').innerHTML = '<b>' + line + '</b>';
   document.getElementById('coinChip').textContent = '🪙 ' + state.coins;
   document.getElementById('soundBtn').textContent = soundOn ? '♪' : '✕';
   document.getElementById('soundBtn').style.opacity = soundOn ? '1' : '.55';
@@ -2160,7 +2598,25 @@ function render() {
     b.addEventListener('click', () => onPot(i));
     (i < TGCore.POT_COUNT ? potsEl : pots2El).appendChild(b);
   });
+  fitBench();
 }
+
+/* The bench is fitted under whatever stands above it — the order rail
+   included — after every render: measure where the orders end and cap
+   the bench there, so a card can never reach a pot in any state (two
+   cards, a learned-tastes line, a card's words open, the bees busy).
+   In landscape the orders live in their own column and the stylesheet
+   owns the bench, so the inline cap is cleared instead. */
+function fitBench() {
+  const bw = document.getElementById('benchWrap');
+  const ord = document.getElementById('orders');
+  if (!bw || !ord) return;
+  if (getComputedStyle(ord).position === 'absolute') { bw.style.maxHeight = ''; return; }
+  const house = document.getElementById('house');
+  const used = Math.ceil(ord.getBoundingClientRect().bottom - house.getBoundingClientRect().top) + 6;
+  bw.style.maxHeight = 'calc(100% - ' + used + 'px)';
+}
+window.addEventListener('resize', fitBench);
 
 /* ---- drawn villager faces (Visual Pass) ----
    Simple warm portraits in the game's flat drawn style. Each villager
@@ -2189,7 +2645,9 @@ function villagerFace(id) {
       '<rect x="21" y="30" width="6" height="6" fill="#9c6536"/>' +
       '<circle cx="13" cy="24" r="2.6" fill="#b57a48"/><circle cx="35" cy="24" r="2.6" fill="#b57a48"/>' +
       '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#b57a48"/>' +
-      '<path d="M12.8 20.5 C12.5 8.5,35.5 8.5,35.2 20.5 C33.5 12.8,14.5 12.8,12.8 20.5 Z" fill="#2e1f16"/>' +
+      '<path d="M12.3 24.5 C11.8 16,16.5 9.6,24 9.6 C31.5 9.6,36.2 16,35.7 24.5 C35.3 22.3,35.0 20.3,34.8 18.5 C33.2 17.8,32.4 16.2,31.2 15.2 C29.9 14.2,29.2 15.9,28.4 17.6 C27.8 18.7,26.8 16.4,26.0 15.0 C25.3 14.1,24.7 15.1,23.9 16.6 C23.2 17.7,22.5 16.9,21.7 15.6 C21.0 14.7,20.3 15.9,19.5 17.4 C18.9 18.5,18.1 16.3,17.4 14.9 C16.5 13.8,15.2 14.8,14.2 16.1 C13.6 17.6,13.3 18.0,13.2 18.5 C13.0 20.5,12.7 22.5,12.3 24.5 Z" fill="#2e1f16"/>' +
+      '<path d="M16.5 12.9 C19.5 10.7,24 10.3,28 11.7" stroke="#4a3423" stroke-width="1.05" fill="none" stroke-linecap="round" opacity=".55"/>' +
+      '<path d="M14.9 16.6 C16.2 14.0,18.6 12.3,21 11.6" stroke="#4a3423" stroke-width="1.05" fill="none" stroke-linecap="round" opacity=".5"/>' +
       '<path d="M15.8 19.6 Q19.3 18.2 22.8 19.6" stroke="#2e1f16" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
       '<path d="M25.2 19.6 Q28.7 18.2 32.2 19.6" stroke="#2e1f16" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
       eyes +
@@ -2227,9 +2685,60 @@ function villagerFace(id) {
       '<path d="M21.5 33.6 Q24 34.8 26.5 33.6" stroke="#9a6a3c" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
       '<path d="M10.5 13.5 L37.5 13.5 L34 5.5 L14 5.5 Z" fill="#6e5136"/>' +
       '<ellipse cx="24" cy="14" rx="14.5" ry="2.3" fill="#543d24"/>';
+  } else if (id === 'marguerite') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#5d7a4a"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#b57a48"/>' +
+      '<circle cx="36.8" cy="26" r="3.8" fill="#4a2c17"/>' +
+      '<circle cx="13" cy="24" r="2.6" fill="#c98a54"/><circle cx="35" cy="24" r="2.6" fill="#c98a54"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#c98a54"/>' +
+      '<path d="M12.8 20.5 C12.4 8,35.6 8,35.2 20.5 C33.2 12.6,14.8 12.6,12.8 20.5 Z" fill="#4a2c17"/>' +
+      '<path d="M17 11.8 C21 9.8,27 9.8,31 11.8" stroke="#cfc8bd" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>' +
+      '<path d="M15.8 19.8 Q19.3 18.4 22.8 19.8" stroke="#4a2c17" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25.2 19.8 Q28.7 18.4 32.2 19.8" stroke="#4a2c17" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      eyes +
+      '<path d="M24 25.5 Q25.2 27.5 24 28.6" stroke="#9c6536" fill="none" stroke-width="1.1"/>' +
+      '<path d="M20.5 31 Q24 33.4 27.5 31" stroke="#6e3a1e" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+      '<g transform="translate(11.8 19.5)"><circle cx="0" cy="-2.2" r="1.5" fill="#f5eeda"/><circle cx="2.1" cy="-.7" r="1.5" fill="#f5eeda"/><circle cx="1.3" cy="1.9" r="1.5" fill="#f5eeda"/><circle cx="-1.3" cy="1.9" r="1.5" fill="#f5eeda"/><circle cx="-2.1" cy="-.7" r="1.5" fill="#f5eeda"/><circle cx="0" cy="0" r="1" fill="#eec44f"/></g>';
+  } else if (id === 'theo') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#d9a441"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#eab17e"/>' +
+      '<circle cx="13" cy="24" r="2.6" fill="#eab17e"/><circle cx="35" cy="24" r="2.6" fill="#eab17e"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#eab17e"/>' +
+      '<circle cx="15" cy="11" r="3.6" fill="#7a4a22"/><circle cx="20" cy="8.2" r="3.8" fill="#7a4a22"/>' +
+      '<circle cx="25.5" cy="7.6" r="3.8" fill="#7a4a22"/><circle cx="30.5" cy="9.6" r="3.6" fill="#7a4a22"/>' +
+      '<path d="M24 1.5 L26.5 7 L21.8 7 Z" fill="#7a4a22"/>' +
+      '<path d="M13 19 C13.5 11,34.5 11,35 19 C32 13.5,16 13.5,13 19 Z" fill="#7a4a22"/>' +
+      '<path d="M15.8 19.6 Q19.3 18.2 22.8 19.6" stroke="#7a4a22" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25.2 19.6 Q28.7 18.2 32.2 19.6" stroke="#7a4a22" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="19.5" cy="23" rx="1.5" ry="2.05" fill="#3a2a18"/><ellipse cx="28.5" cy="23" rx="1.5" ry="2.05" fill="#3a2a18"/>' +
+      '<circle cx="16.6" cy="27.2" r=".65" fill="#b57a48" opacity=".6"/><circle cx="18.6" cy="28.4" r=".65" fill="#b57a48" opacity=".6"/>' +
+      '<circle cx="31.4" cy="27.2" r=".65" fill="#b57a48" opacity=".6"/><circle cx="29.4" cy="28.4" r=".65" fill="#b57a48" opacity=".6"/>' +
+      '<circle cx="24" cy="27.6" r=".65" fill="#b57a48" opacity=".6"/>' +
+      '<path d="M24 25.8 Q25.2 27.6 24 28.6" stroke="#c08d54" fill="none" stroke-width="1.1"/>' +
+      '<path d="M19.8 30.6 Q24 34.4 28.2 30.6" stroke="#6e3a1e" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<rect x="22.9" y="32.2" width="2.2" height="1.7" fill="#fdf6e3"/>';
+  } else if (id === 'vera') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#4a2f42"/>' +
+      '<path d="M19 35 L24 41 L29 35 L29 48 L19 48 Z" fill="#3c2536"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#e0aa7e"/>' +
+      '<circle cx="13" cy="24" r="2.6" fill="#eec39b"/><circle cx="35" cy="24" r="2.6" fill="#eec39b"/>' +
+      '<circle cx="13.1" cy="27" r="1.1" fill="#f2ede2"/><circle cx="34.9" cy="27" r="1.1" fill="#f2ede2"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#eec39b"/>' +
+      '<path d="M12.8 21 C12.2 7.5,35.8 7.5,35.2 21 C34 15,32.5 12.5,24 12 C15.5 12.5,14 15,12.8 21 Z" fill="#b9bec4"/>' +
+      '<path d="M16 10.6 C20 8.6,28 8.6,32 10.6" stroke="#eef0f2" stroke-width="1.7" fill="none" stroke-linecap="round" opacity=".85"/>' +
+      '<path d="M15.6 19.2 Q19.3 17.2 22.9 19" stroke="#5a5148" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25.1 19 Q28.7 17.2 32.4 19.2" stroke="#5a5148" stroke-width="1.7" fill="none" stroke-linecap="round"/>' +
+      eyes +
+      '<circle cx="31.6" cy="28.6" r=".75" fill="#3a2a18"/>' +
+      '<path d="M24 25.5 Q25.2 27.5 24 28.6" stroke="#d69a68" fill="none" stroke-width="1.1"/>' +
+      '<path d="M20.8 31.4 Q24.5 33 27.8 30.8" stroke="#8a3b46" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
   } else { // priya
     s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#3f7a72"/>' +
-      '<rect x="10" y="5" width="28" height="43" rx="13" fill="#17110d"/>' +
+      '<path d="M24 4.2 C17.2 4.2,11.6 8.2,10.8 14.8 C10.3 18.8,11.2 22.8,10.9 27.2 C10.7 31.8,10.2 35.8,10.8 39.8 C11.1 42.2,11.4 44.6,11.9 46.9 C12.9 44.9,13.6 43.4,14.1 43.1 C14.9 45.0,15.5 46.6,15.9 47.5 C16.8 45.3,17.6 44.0,18.3 43.7 C19.6 42.2,21.4 41.2,24 41.0 C26.6 41.2,28.4 42.2,29.7 43.7 C30.4 44.0,31.2 45.3,32.1 46.7 C32.5 45.8,33.1 44.4,33.9 42.6 C34.4 42.9,35.1 44.6,36.1 46.9 C36.6 44.6,36.9 42.2,37.2 39.8 C37.8 35.8,37.3 31.8,37.1 27.2 C36.8 22.8,37.7 18.8,37.2 14.8 C36.4 8.2,30.8 4.2,24 4.2 Z" fill="#17110d"/>' +
+      '<path d="M14.8 13.0 C13.9 21.0,14.1 30.5,15.2 40.0" stroke="#2c2117" stroke-width="1.15" fill="none" stroke-linecap="round" opacity=".85"/>' +
+      '<path d="M18.1 11.5 C17.5 18.0,17.8 24.5,18.6 30.5" stroke="#2c2117" stroke-width="1" fill="none" stroke-linecap="round" opacity=".5"/>' +
+      '<path d="M33.2 13.0 C34.1 21.0,33.9 30.5,32.8 39.2" stroke="#2c2117" stroke-width="1.15" fill="none" stroke-linecap="round" opacity=".85"/>' +
+      '<path d="M29.9 11.5 C30.5 18.0,30.2 24.0,29.5 29.5" stroke="#2c2117" stroke-width="1" fill="none" stroke-linecap="round" opacity=".5"/>' +
       '<rect x="21" y="30" width="6" height="6" fill="#653d20"/>' +
       '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#7c4c2a"/>' +
       '<path d="M13 20.5 C12.8 9,35.2 9,35 20.5 C32.5 12.5,15.5 12.5,13 20.5 Z" fill="#17110d"/>' +
@@ -2246,29 +2755,25 @@ function villagerFace(id) {
   return s + '</svg>';
 }
 
-/* ---- orders on the bench ---- */
+/* ---- orders, waiting in their rail ---- */
 function renderOrders() {
   const wrap = document.getElementById('orders');
   wrap.innerHTML = '';
   state.orders.forEach((ord, oi) => {
     const def = TGCore.VILLAGERS[ord.villager];
-    const rev = TGCore.revealedTastes(state, ord.villager);
-    const learned = [];
-    if (rev.colour) learned.push('loves ' + TGCore.colourName(rev.colour));
-    if (rev.shape) learned.push('loves ' + rev.shape + ' shapes');
-    if (rev.dislike) learned.push('not fond of ' + TGCore.colourName(rev.dislike));
     const card = document.createElement('div');
-    card.className = 'orderCard';
+    card.className = 'orderCard' + (ord.piece ? ' piece' : '');
     card.dataset.order = oi;
     card.innerHTML =
       '<div class="face">' + villagerFace(def.id) + '</div>' +
-      '<div class="obody"><div class="oname">' + def.name + ' <span>· wants ' + ord.count + ' blooms · no hurry, ever</span></div>' +
-      '<div class="obeat">“' + def.beats[ord.beat] + '”</div>' +
-      '<div class="ohint">The ask — ' + def.hint + '.</div>' +
-      (learned.length ? '<div class="olearn">You’ve learned: ' + learned.join(' · ') + '</div>' : '') +
-      '</div>' +
+      '<div class="obody"><div class="oname">' + def.name + ' <span>· ' + ord.count + ' blooms</span></div>' +
+      '<div class="owant">' + def.hint + '</div>' +
+      '<span class="chev">›</span></div>' +
       '<div class="obtns"><button class="fillBtn">Fill bouquet 💐</button>' +
-      '<button class="declineBtn">Not today</button></div>';
+      '<button class="declineBtn">Not today</button></div>' +
+      (ord.piece ? '<div class="opiece">' + (ord.piece === 'spring' ? '✿ the year’s first bouquet' : '🍂 for the harvest table') + '</div>' : '');
+    card.querySelector('.obody').addEventListener('click', () => openOrderSheet(oi));
+    card.querySelector('.face').addEventListener('click', () => openOrderSheet(oi));
     card.querySelector('.fillBtn').addEventListener('click', () => startFulfil(oi));
     card.querySelector('.declineBtn').addEventListener('click', () => {
       if (fulfilMode) endFulfil();
@@ -2279,6 +2784,48 @@ function renderOrders() {
     wrap.appendChild(card);
   });
 }
+
+/* ---- one order's full words, on a sheet ---- */
+let sheetOrderIdx = -1;
+function openOrderSheet(oi) {
+  const ord = state.orders[oi];
+  if (!ord) return;
+  sheetOrderIdx = oi;
+  const def = TGCore.VILLAGERS[ord.villager];
+  const rev = TGCore.revealedTastes(state, ord.villager);
+  const learned = [];
+  if (rev.colour) learned.push('loves ' + TGCore.colourName(rev.colour));
+  if (rev.shape) learned.push('loves ' + rev.shape + ' shapes');
+  if (rev.dislike) learned.push('not fond of ' + TGCore.colourName(rev.dislike));
+  document.getElementById('orderFace').innerHTML = villagerFace(def.id);
+  document.getElementById('orderName').textContent = def.name;
+  document.getElementById('orderBeat').textContent = '“' + def.beats[ord.beat] + '”';
+  document.getElementById('orderAsk').textContent =
+    'The ask — ' + def.hint + '. Wants ' + ord.count + ' blooms — no hurry, ever.' +
+    (ord.piece === 'spring' ? ' This one is the year’s first bouquet, and a ' + (ord.bonus | 0) + ' 🪙 first-bouquet thank-you rides on it.' : '') +
+    (ord.piece === 'autumn' ? ' This one is for the café’s harvest table, and a ' + (ord.bonus | 0) + ' 🪙 harvest thank-you rides on it.' : '');
+  const learn = document.getElementById('orderLearn');
+  if (learned.length) { learn.style.display = ''; learn.textContent = 'You’ve learned: ' + learned.join(' · ') + '.'; }
+  else learn.style.display = 'none';
+  document.getElementById('orderSheet').classList.add('open');
+}
+function closeOrderSheet() { document.getElementById('orderSheet').classList.remove('open'); }
+document.getElementById('orderCancel').addEventListener('click', closeOrderSheet);
+document.getElementById('orderFill').addEventListener('click', () => {
+  const oi = sheetOrderIdx;
+  closeOrderSheet();
+  if (oi >= 0) startFulfil(oi);
+});
+document.getElementById('orderDecline').addEventListener('click', () => {
+  const oi = sheetOrderIdx;
+  closeOrderSheet();
+  const ord = state.orders[oi];
+  if (!ord) return;
+  if (fulfilMode) endFulfil();
+  const name = TGCore.VILLAGERS[ord.villager].name;
+  if (TGCore.declineOrder(state, oi)) { toast(name + ' nods, unhurried — another morning, then.'); }
+  save(); render();
+});
 
 function startFulfil(oi) {
   if (!state.orders[oi]) return;
@@ -2297,6 +2844,7 @@ function showReaction(res) {
   document.getElementById('reactionCoins').textContent =
     '+' + res.payout + ' 🪙 for the bouquet' +
     (res.bonus ? ' — including a ' + res.bonus + ' 🪙 thank-you for their favourites (the loved colour and shape)' : '') +
+    (res.pieceBonus ? ' — including a ' + res.pieceBonus + ' 🪙 ' + (res.piece === 'autumn' ? 'harvest thank-you' : 'first-bouquet thank-you') : '') +
     '. Orders filled for ' + def.name + ' so far: ' + state.villagers[res.villager].filled + '.';
   document.getElementById('reactionSheet').classList.add('open');
 }
@@ -2305,9 +2853,25 @@ document.getElementById('reactionCancel').addEventListener('click', () => {
 });
 document.getElementById('fulfilGo').addEventListener('click', () => {
   if (!fulfilMode || fulfilOrderIdx < 0) return;
+  // Bouquet memory (Improvement 3): snapshot which varieties are being
+  // given BEFORE the core takes the blooms away. The core records
+  // nothing about an order's flowers, so the journal's memory of them
+  // is kept here, in the UI layer — forward-only: orders filled before
+  // this existed were never written down, and the journal says so.
+  const pickedKeys = fulfilPicks.map(i => {
+    const p = state.pots[i];
+    return p ? TGCore.varietyKey(p.colour, p.shape, p.pattern) : null;
+  }).filter(Boolean);
   const res = TGCore.fulfilOrder(state, fulfilOrderIdx, fulfilPicks.slice());
   endFulfil();
-  if (res) { sfxPop(); save(); render(); showReaction(res); }
+  if (res) {
+    if (!state.orderMemory || typeof state.orderMemory !== 'object') state.orderMemory = {};
+    for (const k of new Set(pickedKeys)) { // a variety counts once per bouquet, however many stems
+      const rec = state.orderMemory[k] || (state.orderMemory[k] = { count: 0, firstVillager: res.villager });
+      rec.count++;
+    }
+    sfxPop(); save(); render(); showReaction(res);
+  }
   else { render(); }
 });
 
@@ -2491,9 +3055,10 @@ function openJournal() {
       const e = state.journal[key];
       const cell = document.createElement('div');
       if (e) {
-        cell.className = 'jcell';
+        cell.className = 'jcell found';
         cell.innerHTML = '<svg width="34" height="34" viewBox="-20 -20 40 40">' + bloomHead(colourId, shape, null, 14, 'j' + colourId + shape) + '</svg>' +
           '<div class="jn">' + e.name + '</div>';
+        cell.addEventListener('click', () => openVariety(key));
       } else {
         cell.className = 'jcell unknown';
         cell.innerHTML = '<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="' + petalPath(shape, 14) + '" fill="#c9b98a" stroke="#a08c5a"/></svg>' +
@@ -2506,14 +3071,18 @@ function openJournal() {
   const jr = document.getElementById('jRare');
   document.getElementById('jRareHead').style.display = '';
   jr.innerHTML = rare.map(e =>
-    '<div class="jrow"><span><svg width="34" height="34" viewBox="-20 -20 40 40">' + bloomHead(e.colour, e.shape, e.pattern, 14, 'r' + e.key.replace(/\|/g, '')) + '</svg></span>' +
+    '<div class="jrow link" data-key="' + e.key + '"><span><svg width="34" height="34" viewBox="-20 -20 40 40">' + bloomHead(e.colour, e.shape, e.pattern, 14, 'r' + e.key.replace(/\|/g, '')) + '</svg></span>' +
     '<span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape + (e.pattern ? ' · ' + e.pattern : '') +
     (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
   const all = Object.values(state.journal).filter(e => !e.pattern && !TGCore.COLOURS[e.colour].wonder && !e.starter);
   jr.innerHTML += all.map(e =>
-    '<div class="jrow"><span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape +
+    '<div class="jrow link" data-key="' + e.key + '"><span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape +
     (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
   if (!rare.length && !all.length) jr.innerHTML = '<p class="emptyNote">Nothing patterned yet — cross two blooms, and now and then a seed surprises you.</p>';
+  jr.querySelectorAll('.jrow.link').forEach(r => r.addEventListener('click', () => openVariety(r.dataset.key)));
+  const memNote = document.getElementById('jMemoryNote');
+  const hasMemory = state.orderMemory && typeof state.orderMemory === 'object' && Object.keys(state.orderMemory).length > 0;
+  memNote.style.display = (!hasMemory && (state.lifetimeOrders | 0) > 0) ? '' : 'none';
   const echo = document.getElementById('jEcho');
   if (state.echoNoted) {
     echo.style.display = '';
@@ -2525,6 +3094,107 @@ function closeJournal() { document.getElementById('journal').classList.remove('o
 document.getElementById('journalBtn').addEventListener('click', openJournal);
 document.getElementById('journalCancel').addEventListener('click', closeJournal);
 document.getElementById('journal').addEventListener('click', e => { if (e.target.id === 'journal') closeJournal(); });
+
+/* ---- variety detail: the journal's memory (Improvement 3) ----
+   A discovery entry already records its parents' NAMES and the
+   morning it first bloomed. The family line is walked over those
+   names, entry to entry, until the line ends at a flower with no
+   crossed parents — a shop starter. Everything below is read-only:
+   nothing here writes to the journal or the save. */
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+function ordinal(n) { return n >= 1 && n <= ORDINALS.length ? ORDINALS[n - 1] : n + 'th'; }
+
+function lineageOf(entry) {
+  const byName = {};
+  for (const e of Object.values(state.journal)) if (e && e.name && !byName[e.name]) byName[e.name] = e;
+  const depthMemo = {};
+  function depth(e, guard) {
+    if (!e || !e.parents || !e.parents.length) return 0;
+    if (depthMemo[e.key] != null) return depthMemo[e.key];
+    if (guard.has(e.key)) return 0; // a tangled line stops, never loops
+    guard.add(e.key);
+    const d = 1 + Math.max(depth(byName[e.parents[0]], guard), depth(byName[e.parents[1]], guard));
+    guard.delete(e.key);
+    depthMemo[e.key] = d;
+    return d;
+  }
+  const steps = []; const expanded = new Set(); const roots = []; const rootSeen = new Set();
+  (function walk(e) {
+    if (!e) return;
+    if (!e.parents || !e.parents.length) {
+      if (!rootSeen.has(e.name)) { rootSeen.add(e.name); roots.push(e.name); }
+      return;
+    }
+    if (expanded.has(e.key)) return;
+    expanded.add(e.key);
+    walk(byName[e.parents[0]]);
+    walk(byName[e.parents[1]]);
+    steps.push({ child: e.name, a: e.parents[0], b: e.parents[1] });
+  })(entry);
+  // a recorded parent whose own entry is missing still ends a line
+  for (const s of steps) for (const n of [s.a, s.b]) {
+    if (!byName[n] && !rootSeen.has(n)) { rootSeen.add(n); roots.push(n); }
+  }
+  return { steps, roots, generation: depth(entry, new Set()) };
+}
+
+function openVariety(key) {
+  const e = state.journal[key];
+  if (!e) return;
+  document.getElementById('varietyBloom').innerHTML =
+    '<svg width="76" height="76" viewBox="-46 -46 92 92">' + bloomHead(e.colour, e.shape, e.pattern, 30, 'v' + key.replace(/\|/g, '')) + '</svg>';
+  document.getElementById('varietyName').textContent = e.name;
+  document.getElementById('varietyMeta').textContent =
+    e.colour + ' · ' + e.shape + (e.pattern ? ' · ' + e.pattern : '') + (TGCore.COLOURS[e.colour].wonder ? ' · a wonder' : '');
+  const bloomed = document.getElementById('varietyBloomed');
+  const gen = document.getElementById('varietyGen');
+  const head = document.getElementById('varietyLineHead');
+  const lin = document.getElementById('varietyLineage');
+  if (e.starter || !e.parents) {
+    bloomed.textContent = 'From the shop — one of the three starters every garden begins with.';
+    gen.textContent = '';
+    head.style.display = 'none';
+    lin.innerHTML = '<p class="vline">Every family line in this journal ends at a flower like this one. Whatever is crossed from it, its story starts here.</p>';
+  } else {
+    // The calendar began on morning (state.morning - state.dayIndex);
+    // a discovery from that morning onward can be dated exactly —
+    // one from before the calendar existed keeps its morning only.
+    const calStart = state.morning - (state.dayIndex | 0);
+    if (e.morning >= 1 && e.morning >= calStart) {
+      const iso = TGCore.addDaysISO(state.date, -(state.morning - e.morning));
+      bloomed.textContent = 'First bloomed on ' + TGCore.formatDate(iso) + ' — morning ' + e.morning + ' in this garden.';
+    } else {
+      bloomed.textContent = 'First bloomed on morning ' + e.morning + ' in this garden.';
+    }
+    const L = lineageOf(e);
+    const rootsText = L.roots.length > 2
+      ? L.roots.slice(0, -1).join(', ') + ' and ' + L.roots[L.roots.length - 1]
+      : L.roots.join(' and ');
+    gen.textContent = 'Its parents: ' + e.parents[0] + ' × ' + e.parents[1] + '. A ' + ordinal(L.generation) +
+      '-generation flower — its line runs back to ' + rootsText + '.';
+    head.style.display = '';
+    const MAX_STEPS = 10;
+    let html = '';
+    if (L.steps.length > MAX_STEPS) html += '<p class="linDeep">…and ' + (L.steps.length - MAX_STEPS) + ' more crosses deeper back, before these.</p>';
+    html += L.steps.slice(-MAX_STEPS).map((s, i, arr) =>
+      '<div class="linStep">' + s.a + ' × ' + s.b + ' → ' + (i === arr.length - 1 ? '<b>' + s.child + '</b>' : s.child) + '</div>').join('');
+    lin.innerHTML = html;
+  }
+  const orders = document.getElementById('varietyOrders');
+  const mem = state.orderMemory && typeof state.orderMemory === 'object' ? state.orderMemory[key] : null;
+  if (mem && mem.count > 0) {
+    const firstDef = TGCore.VILLAGERS[mem.firstVillager];
+    const firstName = firstDef ? firstDef.name : 'A villager';
+    orders.textContent = firstName + ' was the first to order it. It has been given in ' +
+      (mem.count === 1 ? 'one bouquet' : mem.count + ' bouquets') + ' so far.';
+  } else {
+    orders.textContent = 'Not yet given in a bouquet.';
+  }
+  document.getElementById('varietySheet').classList.add('open');
+}
+function closeVariety() { document.getElementById('varietySheet').classList.remove('open'); }
+document.getElementById('varietyCancel').addEventListener('click', closeVariety);
+document.getElementById('varietySheet').addEventListener('click', e => { if (e.target.id === 'varietySheet') closeVariety(); });
 
 document.getElementById('waterAllBtn').addEventListener('click', () => {
   const n = TGCore.waterAll(state);
@@ -2552,6 +3222,18 @@ document.getElementById('nextBtn').addEventListener('click', () => {
   if (state.lastDiscoveries && state.lastDiscoveries.length) {
     setTimeout(() => celebrate(state.lastDiscoveries[0]), 350);
   }
+  // A set-piece morning gets its own word, once the morning's toast
+  // has had its moment (Improvement 4). The plaque holds one line —
+  // these are written to be read whole, not appended and clipped.
+  const pieceToast =
+    lm.solsticeGift ? (lm.solsticeGift.kind === 'seed'
+      ? 'The longest night’s gift: ' + lm.solsticeGift.name + ' seed.'
+      : 'The longest night’s gift: ' + lm.solsticeGift.amount + ' 🪙.')
+    : lm.pieceOrder === 'spring' ? 'Mrs. Abernathy asks for the year’s first bouquet.'
+    : lm.pieceOrder === 'autumn' ? 'Tomás is setting the café’s harvest table.'
+    : lm.heatwave ? 'The heatwave is here — crosses run hot all week.'
+    : null;
+  if (pieceToast) setTimeout(() => toast(pieceToast), 2400);
 });
 /* ---- shop ---- */
 function openShop() {
@@ -2598,6 +3280,7 @@ document.getElementById('soundBtn').addEventListener('click', () => {
   soundOn = !soundOn;
   localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off');
   if (soundOn) sfxChime();
+  musicSync();
   render();
 });
 
