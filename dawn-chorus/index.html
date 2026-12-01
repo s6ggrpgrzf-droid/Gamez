@@ -675,6 +675,9 @@ function drawBill(hx, hy, headR, L, sh, d, a, id){
   ctx.moveTo(bx-1*S, by+bh*0.52); ctx.quadraticCurveTo(bx+bl*0.5, by+bh*0.58, bx+bl*0.97, by+bh*0.55); ctx.stroke();
 }
 /* pose comes from the bird object: peck (head-dip), flap (wing), hop (lift) */
+// feather-edging strength per species (Bird-look 2): how strongly the pale
+// feather tips read — heavy on the wren, a whisper on the cardinal
+const EDGE={ wren:0.85, whitethroated:0.6, dove:0.55, junco:0.5, harris:0.5, robin:0.3, grackle:0.25, cardinal:0.2 };
 function drawBird(b, t){
   const sp=b.sp, a=b.art||sp.art, d=DETAIL[sp.id]||{}, L=46*S*sp.size, dir=b.dir;
   const x=b.x, y=b.y - (b.hop||0);
@@ -714,13 +717,31 @@ function drawBird(b, t){
   if(sh.legL>0 && (b.phase==='idle' || (b.legReach||0)>0.05)){
     const ly=L*0.30, lx0=L*sh.legX;
     const lr = b.phase==='idle' ? 0 : (b.legReach||0), fxr=L*0.10*lr, fyr=L*0.05*lr;
-    const leg=(ox,alpha)=>{ ctx.globalAlpha=alpha; ctx.strokeStyle=d.leg||'#4A3B2E';
+    const leg=(ox,alpha)=>{ ctx.globalAlpha=alpha;
+      // thigh feathering — the little pantaloons the leg grows out of
+      ctx.fillStyle=pal.bLo; ctx.beginPath();
+      ctx.ellipse(lx0+ox, ly-L*sh.legL+L*0.012, L*0.048, L*0.030, 0.2, 0, 7); ctx.fill();
+      ctx.strokeStyle=d.leg||'#4A3B2E';
       ctx.lineWidth=(sp.id==='dove'?1.8:1.3)*S; ctx.lineCap='round';
       ctx.beginPath(); ctx.moveTo(lx0+ox, ly-L*sh.legL); ctx.lineTo(lx0+ox+fxr, ly+fyr); ctx.stroke();
-      ctx.lineWidth=1.1*S; ctx.beginPath();
-      if(lr>0){ ctx.moveTo(lx0+ox+fxr, ly+fyr); ctx.lineTo(lx0+ox+fxr+3.4*S, ly+fyr+1.2*S); }
-      else for(const ta of [-0.5,0,0.5]){ ctx.moveTo(lx0+ox, ly); ctx.lineTo(lx0+ox+Math.sin(ta)*4.2*S, ly+1.6*S); }
-      ctx.stroke(); ctx.globalAlpha=1; };
+      ctx.lineWidth=1.1*S;
+      const fx2=lx0+ox+fxr, fy2=ly+fyr;
+      if(lr>0){ ctx.beginPath(); ctx.moveTo(fx2, fy2); ctx.lineTo(fx2+3.4*S, fy2+1.2*S); ctx.stroke(); }
+      else if(b.cling){ // zygodactyl: two toes up the bark, two down — an X grip
+        for(const [dx,dy] of [[0.75,0.55],[0.3,0.9],[-0.3,0.9],[-0.75,0.55]]){
+          ctx.beginPath(); ctx.moveTo(fx2, fy2);
+          ctx.quadraticCurveTo(fx2+dx*2.6*S, fy2+dy*2.6*S, fx2+dx*3.6*S, fy2+dy*3.6*S-0.7*S); ctx.stroke(); } }
+      else if(b.zone==='ground'){ // flat walking toes, hallux behind
+        for(const ta of [-0.55,0,0.55]){ ctx.beginPath(); ctx.moveTo(fx2, fy2);
+          ctx.quadraticCurveTo(fx2+Math.sin(ta)*3.4*S, fy2+0.7*S, fx2+Math.sin(ta)*4.6*S, fy2+1.5*S); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(fx2, fy2); ctx.quadraticCurveTo(fx2-2.6*S, fy2+0.6*S, fx2-3.8*S, fy2+1.4*S); ctx.stroke(); }
+      else { // THE GRIP: three toes curl over the perch, the hallux closes behind it
+        for(const [fwd,curl] of [[4.9,2.9],[4.2,2.6],[3.2,2.2]]){
+          ctx.beginPath(); ctx.moveTo(fx2, fy2);
+          ctx.quadraticCurveTo(fx2+fwd*0.75*S, fy2+0.5*S, fx2+fwd*0.52*S, fy2+curl*S); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(fx2, fy2);
+        ctx.quadraticCurveTo(fx2-2.4*S, fy2+0.5*S, fx2-2.1*S, fy2+2.5*S); ctx.stroke(); }
+      ctx.globalAlpha=1; };
     if(b.cling){ leg(-L*0.03, 0.9); } else { leg(-L*0.055, 0.55); leg(L*0.045, 1); } }
   // tail — shape-keyed, root and pitch from SHAPE; fans wide on the flare
   drawTail(L, sh, a, d, tailPitchEff, Math.sin(t*2.1+b.seed)*(sp.id==='waxwing'?0.005:0.02) + (b.tailPump||0) - (b.tailFlick||0)*(b.tailFlickDir||-1)*(b.tailFlickAmp||0.28), b.tailFan||0);
@@ -776,6 +797,11 @@ function drawBird(b, t){
     const brG=ctx.createRadialGradient(L*sh.headX*0.75, L*0.0, 2, L*sh.headX*0.75, L*0.0, L*0.52); // dawn light pooled on the breast
     brG.addColorStop(0,'rgba(255,238,205,'+sunM+')'); brG.addColorStop(1,'rgba(255,238,205,0)');
     ctx.fillStyle=brG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2); }
+  { const eK=(EDGE[sp.id]!=null?EDGE[sp.id]:0.35); // feather edging on the mantle:
+    ctx.strokeStyle='rgba(255,246,225,'+(0.11*eK)+')'; ctx.lineWidth=1*S; // pale tips in brick rows
+    for(let r=0;r<3;r++){ const ey=-bRy*0.62+r*bRy*0.34;
+      for(let i=-2;i<3;i++){ ctx.beginPath();
+        ctx.arc(i*L*0.16+(r%2)*L*0.08, ey, L*0.085, Math.PI*0.15, Math.PI*0.85); ctx.stroke(); } } }
   ctx.restore();
   // the folded wing lies ON the body: a soft contact shadow beneath it,
   // fading as the wing lifts into a flap
@@ -808,6 +834,10 @@ function drawBird(b, t){
   ctx.fillStyle=a.wing; ctx.beginPath();
   ctx.ellipse(wl*0.10, -wh*0.28, wl*0.52, wh*0.62, 0.18, 0, 7); ctx.fill();
   ctx.save(); ctx.beginPath(); ctx.ellipse(wl*0.10, -wh*0.28, wl*0.52, wh*0.62, 0.18, 0, 7); ctx.clip();
+  { const eK=(EDGE[sp.id]!=null?EDGE[sp.id]:0.35); // covert edging: every covert tips pale
+    ctx.strokeStyle='rgba(255,246,225,'+(0.05+0.13*eK)+')'; ctx.lineWidth=1*S;
+    for(let r=0;r<3;r++) for(let i=-1;i<4;i++){
+      ctx.beginPath(); ctx.arc(-wl*0.30+i*wl*0.27+(r%2)*wl*0.135, -wh*0.62+r*wh*0.30, wl*0.13, Math.PI*0.12, Math.PI*0.88); ctx.stroke(); } }
   if(d.barring){ ctx.fillStyle='rgba(20,18,16,0.45)';
     for(let i=0;i<6;i++) ctx.fillRect(-wl*0.45, -wh*0.95+i*wh*0.34, wl*1.05, wh*0.15); }
   if(d.wingSpots){ ctx.fillStyle='rgba(250,250,250,0.85)';
@@ -844,8 +874,14 @@ function drawBird(b, t){
     const ch=headR*(0.55+0.30*(a.crest||1))*(1+0.45*(b.crestRaise||0)); ctx.beginPath();
     ctx.moveTo(0,0); ctx.quadraticCurveTo(-ch*0.85,-ch*0.52, -ch*1.25, ch*0.30);
     ctx.quadraticCurveTo(-ch*0.45,ch*0.28, 0, headR*0.28); ctx.closePath(); ctx.fill(); ctx.restore(); }
-  if(d.sheen){ const hg=ctx.createLinearGradient(hx,hy-headR,hx,hy+headR);
-    hg.addColorStop(0,d.sheen); hg.addColorStop(1,a.body); ctx.fillStyle=hg; }
+  if(d.sheen){ // IRIDESCENCE (Bird-look 4): structural colour answers the angle
+    // between head, sun and eye — the grackle's sheen slides blue-violet to
+    // green as the head yaws and dips, the way the real bird flashes
+    const ik=Math.max(0, Math.min(1, 0.5 + (b.headYaw||0)*0.5 + peckEff*0.4));
+    const c1=[0x46,0x53,0x8C], c2=[0x2F,0x8C,0x6E];
+    const sheenNow='rgb('+c1.map((v,i)=>Math.round(v+(c2[i]-v)*ik)).join(',')+')';
+    const hg=ctx.createLinearGradient(hx,hy-headR,hx,hy+headR);
+    hg.addColorStop(0,sheenNow); hg.addColorStop(0.5+0.25*ik, sheenNow); hg.addColorStop(1,a.body); ctx.fillStyle=hg; }
   else { const hg2=ctx.createLinearGradient(hx,hy-headR,hx,hy+headR*1.1);
     hg2.addColorStop(0, shade(a.body,1.15)); hg2.addColorStop(1, shade(a.body,0.93)); ctx.fillStyle=hg2; }
   ctx.beginPath(); ctx.arc(hx,hy,headR,0,7); ctx.fill();
@@ -884,8 +920,16 @@ function drawBird(b, t){
     ctx.beginPath(); ctx.arc(eyeX,eyeY,headR*0.29,Math.PI*1.18,Math.PI*1.82); ctx.stroke();
     ctx.beginPath(); ctx.arc(eyeX,eyeY,headR*0.29,Math.PI*0.18,Math.PI*0.82); ctx.stroke(); }
   const blink = b.peckPh===2 ? 1 : (((t*0.31 + b.seed*1.7) % 3.7) > 3.60 ? 0.15 : 1); // eyes stay open on the strike (contract rule 3)
-  ctx.fillStyle=d.eye||'#1D1712'; ctx.beginPath(); ctx.ellipse(eyeX,eyeY,Math.max(1.2, L*sh.eyeR),Math.max(1.2, L*sh.eyeR)*blink,0,0,7); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(eyeX-L*sh.eyeR*0.35, eyeY-L*sh.eyeR*0.45, Math.max(0.7, L*sh.eyeR*0.36), 0, 7); ctx.fill();
+  const eR=Math.max(1.2, L*sh.eyeR);
+  { // the socket: a soft shadow hollow the eye sits IN, not on (Bird-look 3)
+    ctx.fillStyle='rgba(30,20,14,0.20)'; ctx.beginPath();
+    ctx.ellipse(eyeX-eR*0.12, eyeY+eR*0.20, eR*1.28, eR*1.14, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle=d.eye||'#241610'; ctx.beginPath(); ctx.ellipse(eyeX,eyeY,eR,eR*blink,0,0,7); ctx.fill(); // the iris — warm brown, not black
+  if(blink>0.5){ ctx.fillStyle='#0B0806'; ctx.beginPath(); // the pupil, set in the iris
+    ctx.ellipse(eyeX,eyeY,eR*0.58,eR*0.58*blink,0,0,7); ctx.fill(); }
+  if(blink>0.5){ ctx.strokeStyle='rgba(255,255,255,0.38)'; ctx.lineWidth=Math.max(0.6, eR*0.16); // the corneal arc
+    ctx.beginPath(); ctx.arc(eyeX, eyeY, eR*0.80, Math.PI*1.08, Math.PI*1.52); ctx.stroke(); }
+  ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(eyeX-eR*0.35, eyeY-eR*0.45, Math.max(0.7, eR*0.36), 0, 7); ctx.fill();
   ctx.restore(); // end of the head-life transform
   // dawn rim light on the body — clipped to the silhouette so the arc can
   // never float off the teardrop's edge and cross the neck
