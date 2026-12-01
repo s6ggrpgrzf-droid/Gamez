@@ -1412,3 +1412,31 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
      keeps its line; nothing is lost there either way. */
   #desk .actionbar .desk-status{ display:none; }
 }
+
+/* ============ LANDSCAPE FIX 2: ONE LINE, AND THE FURNITURE
+   SCROLLS AWAY (2026-11-29, Jimmy's picks 1 and 3) ================
+   The scrolling side was starved: the deskbar wrapped to two rows
+   and the tabs pinned themselves over the paper. Now the bar is a
+   single line — the house's name yields to the sign on the roof
+   beside it, and the in-house count yields to the doors themselves;
+   the night, the stars, the till and the sound stay. And while the
+   paper scrolls, the tabs ride away with it and the bar thins to
+   just the night and the till, returning in full at the top. */
+@media (orientation:landscape) and (max-height:500px){
+  .deskbar{ flex-wrap:nowrap; align-items:center; padding:7px 2px; gap:5px; width:100%; box-sizing:border-box; }
+  .deskbar .db-sys, .deskbar .db-house{ display:none; }
+  .deskbar .db-night{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1 1 auto; font-size:11.5px; }
+  .deskbar .db-stars{ letter-spacing:1px; font-size:12px; }
+  .deskbar > span{ white-space:nowrap; flex:none; }
+  .deskbar .db-cash{ font-size:14px; }
+  .deskbar .sndbtn{ padding:4px 7px; min-height:0; height:auto; font-size:10.5px; white-space:nowrap; flex:none; }
+  #desk.chrome-shrunk .deskbar{ padding:3px 2px; }
+  #desk.chrome-shrunk .deskbar .db-night{ font-size:11px; }
+  #desk.chrome-shrunk .deskbar .db-cash{ font-size:12.5px; }
+  #desk.chrome-shrunk .deskbar .db-stars,
+  #desk.chrome-shrunk .deskbar .db-rating,
+  #desk.chrome-shrunk .deskbar .sndbtn{ display:none; }
+  .mtabs{ position:static; }
+  .catbar{ position:static; }
+  .cat-sec{ scroll-margin-top:12px; }
+}

@@ -172,6 +172,18 @@ function toggleSound(){
   render();
 }
 document.addEventListener('pointerdown', () => { if (audio.on && !audio.music){ ensureAudio(); startMusic(); } });
+/* Landscape chrome (Landfix 2): while the paper scrolls, the desk
+   column's furniture gives its height back — the bar thins to the
+   night and the till. Delegated on capture because scroll does not
+   bubble and #panel is rebuilt every render. The class only has
+   styles inside the landscape query; portrait never feels it. */
+document.addEventListener('scroll', e => {
+  if (!e.target || e.target.id !== 'panel') return;
+  const desk = document.getElementById('desk');
+  if (!desk) return;
+  if (e.target.scrollTop > 48) desk.classList.add('chrome-shrunk');
+  else if (e.target.scrollTop < 12) desk.classList.remove('chrome-shrunk');
+}, true);
 
 /* ---------- the coach: four cards across nights 1–2, then never again ---------- */
 const COACH_KEY = 'starlight_coach_v1';
