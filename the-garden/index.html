@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>The Garden</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background:#2e2118; color:#fdf6e3; overflow:hidden;
+    display:flex; flex-direction:column; height:100dvh;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  /* ---------- glasshouse backdrop ---------- */
+  #house {
+    position:relative; flex:1; overflow:hidden;
+    background:
+      linear-gradient(115deg, rgba(255,236,170,.34) 0%, rgba(255,236,170,0) 42%),
+      linear-gradient(180deg, #ffe9b0 0%, #f7cf8b 26%, #cfe3ae 62%, #9dbb7d 100%);
+  }
+  #house::before {
+    content:""; position:absolute; inset:0;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 62px, rgba(94,64,32,.35) 62px 66px),
+      repeating-linear-gradient(0deg, transparent 0 118px, rgba(94,64,32,.28) 118px 122px),
+      radial-gradient(ellipse 70% 34% at 50% -6%, rgba(255,255,240,.75), rgba(255,255,240,0) 70%);
+  }
+  #view {
+    position:absolute; left:0; right:0; bottom:238px; height:210px; z-index:1; pointer-events:none;
+    background:
+      radial-gradient(ellipse 46% 62% at 16% 88%, rgba(84,128,58,.85), rgba(84,128,58,0) 70%),
+      radial-gradient(ellipse 52% 70% at 52% 96%, rgba(101,148,66,.9), rgba(101,148,66,0) 72%),
+      radial-gradient(ellipse 44% 60% at 86% 88%, rgba(84,128,58,.85), rgba(84,128,58,0) 70%),
+      radial-gradient(circle 7px at 22% 82%, #d84b35 98%, transparent),
+      radial-gradient(circle 6px at 31% 88%, #f2b21b 98%, transparent),
+      radial-gradient(circle 7px at 63% 84%, #fdf6e3 98%, transparent),
+      radial-gradient(circle 6px at 74% 90%, #d84b35 98%, transparent),
+      radial-gradient(circle 5px at 44% 90%, #e88bb0 98%, transparent),
+      linear-gradient(180deg, transparent 30%, rgba(110,155,75,.55) 78%, rgba(110,155,75,.8));
+  }
+  #sun {
+    position:absolute; top:64px; right:52px; width:64px; height:64px; border-radius:50%; z-index:1;
+    background:radial-gradient(circle, rgba(255,252,220,.95) 0 40%, rgba(255,244,180,.45) 62%, rgba(255,244,180,0) 72%);
+    pointer-events:none;
+  }
+  .ray {
+    position:absolute; top:-10%; width:70px; height:130%;
+    background:linear-gradient(180deg, rgba(255,250,210,.5), rgba(255,250,210,0));
+    transform:rotate(16deg); filter:blur(6px); pointer-events:none;
+  }
+  .fern { position:absolute; top:0; font-size:0; pointer-events:none; opacity:.5; }
+  /* ---------- greenhouse dressing (Visual Pass) ---------- */
+  #decor { position:relative; z-index:3; height:118px; margin:2px 6px 0; pointer-events:none; }
+  #decor .rail {
+    position:absolute; top:0; left:2px; right:2px; height:7px; border-radius:4px;
+    background:linear-gradient(180deg,#8a5a33,#5f3b1f);
+    box-shadow:0 2px 3px rgba(46,32,16,.4), inset 0 1px 0 rgba(255,226,170,.5);
+  }
+  .hanger { position:absolute; top:5px; }
+  .hanger svg { display:block; overflow:visible; }
+  #decor .shelf { position:absolute; right:0; top:1px; }
+  #decor .shelf svg { display:block; overflow:visible; }
+  /* ---------- weather & season dressing (Pass 4) ---------- */
+  #fx { position:absolute; inset:0; z-index:2; pointer-events:none; }
+  #house[data-weather="grey"] {
+    background:
+      linear-gradient(115deg, rgba(230,230,220,.25) 0%, rgba(230,230,220,0) 42%),
+      linear-gradient(180deg, #d8d5c4 0%, #c9c2a8 26%, #b3bf9d 62%, #8ba374 100%);
+  }
+  #house[data-weather="rain"] {
+    background:
+      linear-gradient(115deg, rgba(200,215,235,.3) 0%, rgba(200,215,235,0) 42%),
+      linear-gradient(180deg, #aebdc9 0%, #93a7b5 26%, #8ba184 62%, #6f8a64 100%);
+  }
+  #house[data-weather="rain"] #fx {
+    background:repeating-linear-gradient(100deg, transparent 0 15px, rgba(228,242,255,.30) 15px 16.5px, transparent 16.5px 33px);
+  }
+  #house[data-weather="heat"] {
+    background:
+      linear-gradient(115deg, rgba(255,240,180,.5) 0%, rgba(255,240,180,0) 46%),
+      linear-gradient(180deg, #ffedb5 0%, #f9d67c 26%, #d3e2a4 62%, #a3c178 100%);
+  }
+  #house[data-weather="heat"] #sun {
+    width:88px; height:88px; top:52px; right:40px;
+    background:radial-gradient(circle, rgba(255,254,230,.98) 0 42%, rgba(255,246,180,.6) 64%, rgba(255,246,180,0) 74%);
+  }
+  #house[data-weather="frost"] {
+    background:
+      linear-gradient(115deg, rgba(240,248,255,.4) 0%, rgba(240,248,255,0) 42%),
+      linear-gradient(180deg, #eef3f6 0%, #dfe7ea 26%, #c3d2c6 62%, #96ad8a 100%);
+  }
+  #house[data-weather="frost"] #fx {
+    background:
+      radial-gradient(ellipse 42% 30% at 0% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 42% 30% at 100% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 46% 26% at 0% 100%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 46% 26% at 100% 100%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%);
+  }
+  #house[data-season="Winter"] #view { filter:saturate(.72) brightness(1.04); }
+  #house[data-season="Autumn"] #view { filter:saturate(1.12) hue-rotate(-9deg); }
+  #house[data-season="Spring"] #view { filter:saturate(1.08) brightness(1.03); }
+  #house[data-season="Summer"] #view { filter:saturate(1.15); }
+  #forecastLine {
+    position:relative; z-index:5; margin:0; padding:0 14px 4px;
+    color:#5a4020; font-size:13px;
+  }
+  #forecastLine b { color:#43301c; }
+  /* ---------- header ---------- */
+  header {
+    position:relative; z-index:5; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    padding:10px 12px 6px;
+  }
+  h1 {
+    margin:0; font-size:26px; letter-spacing:.5px; color:#43301c;
+    text-shadow:0 1px 0 rgba(255,248,220,.7); font-variant:small-caps;
+  }
+  .chip {
+    margin-left:auto; background:rgba(67,48,28,.85); color:#f3d98b;
+    border:1px solid #b98a3e; border-radius:999px; padding:4px 11px;
+    font-size:14px; white-space:nowrap;
+  }
+  #morningChip { margin-left:0; }
+  #soundBtn {
+    background:rgba(67,48,28,.85); color:#f3d98b; border:1px solid #b98a3e;
+    border-radius:999px; width:34px; height:30px; font-size:15px; cursor:pointer;
+  }
+  #tagline {
+    position:relative; z-index:5; margin:0; padding:0 14px 4px;
+    color:#5a4020; font-style:italic; font-size:13.5px;
+  }
+  #subbar {
+    position:relative; z-index:5; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:0 12px 4px;
+  }
+  .subchip {
+    background:rgba(253,246,227,.82); color:#5a4020; border:1px solid #b98a3e;
+    border-radius:999px; padding:4px 11px; font-size:13px; cursor:pointer; font-family:inherit;
+  }
+  #beeLine { font-size:12.5px; color:#7a5a30; font-style:italic; }
+  /* ---------- bench ---------- */
+  #benchWrap {
+    position:absolute; left:0; right:0; bottom:0; z-index:4; padding:0 10px 8px;
+    max-height:calc(100% - 168px); overflow-y:auto; /* a second bench scrolls inside its own space, never over the orders */
+  }
+  #benchTop, .benchTop2 {
+    height:14px; border-radius:4px; position:relative;
+    background:
+      repeating-linear-gradient(93deg, rgba(60,36,16,.16) 0 2px, transparent 2px 26px),
+      repeating-linear-gradient(88deg, transparent 0 34px, rgba(255,220,160,.07) 34px 36px, transparent 36px 70px),
+      linear-gradient(180deg,#96683c 0%,#7c4f2b 55%,#5f3b1f 100%);
+    box-shadow:inset 0 2px 0 rgba(255,226,170,.45), inset 0 -3px 0 rgba(40,24,10,.55),
+      0 3px 0 #4a2c14, 0 12px 18px rgba(46,32,16,.4);
+  }
+  /* seed packets resting on the bench edge (Visual Pass) */
+  .packet { position:absolute; bottom:2px; z-index:2; filter:drop-shadow(0 1px 1px rgba(30,17,6,.4)); }
+  .benchTop2 { margin-top:8px; display:flex; align-items:center; justify-content:center; height:18px; }
+  .benchTop2 span { font-size:10px; letter-spacing:2px; color:#f3d98b; font-variant:small-caps; }
+  #pots, #pots2 {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:10px 8px;
+    padding:10px 4px 4px;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 122px, rgba(38,22,9,.55) 122px 125px, rgba(255,220,160,.10) 125px 126px),
+      repeating-linear-gradient(91deg, rgba(52,31,13,.14) 0 2px, transparent 2px 30px),
+      repeating-linear-gradient(87deg, transparent 0 46px, rgba(255,220,160,.05) 46px 48px, transparent 48px 92px),
+      linear-gradient(180deg,#7c4f2b 0%,#6b4223 60%,#54331a 100%);
+    box-shadow:inset 0 10px 14px rgba(30,17,6,.45), inset 0 -16px 22px rgba(30,17,6,.35);
+    border-radius:0 0 10px 10px;
+  }
+  #bench2 { display:none; }
+  #bench2.owned { display:block; }
+  .pot.glazed .clay { background:linear-gradient(180deg,#39466a 0%,#27324e 55%,#171f33 100%); }
+  .pot.glazed .clay::before { background:linear-gradient(180deg,#5f77a3,#46587f); }
+  .pot {
+    position:relative; border:none; background:transparent; cursor:pointer;
+    padding:0; min-height:118px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    font-family:inherit; border-radius:10px;
+  }
+  .pot .plant { height:60px; display:flex; align-items:flex-end; justify-content:center; }
+  /* the bloom svg is taller than its box and overflows upward into
+     the grid gap — blooms read bigger without moving a single pot */
+  .pot .plant svg { display:block; overflow:visible; }
+  .pot .clay {
+    width:62px; height:34px; margin-top:-4px;
+    background:linear-gradient(180deg,#c96f3f 0%,#b85a30 55%,#9c4a26 100%);
+    clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);
+    border-radius:0 0 6px 6px; position:relative;
+    filter:drop-shadow(0 5px 4px rgba(25,14,5,.45));
+  }
+  .pot .clay::before {
+    content:""; position:absolute; top:-6px; left:-4px; right:-4px; height:10px;
+    background:linear-gradient(180deg,#e89a63,#cf7440); border-radius:4px;
+    box-shadow:inset 0 2px 1px rgba(255,235,200,.7), 0 1px 2px rgba(0,0,0,.25);
+  }
+  .pot .soil {
+    width:56px; height:8px; margin:0 auto; border-radius:50%;
+    background:#4a2f1c;
+  }
+  .pot.watered .soil { background:#2e1c10; box-shadow:inset 0 0 6px #120a05; }
+  .pot .label {
+    margin-top:5px; background:linear-gradient(180deg,#d9ab5e,#b98a3e); color:#3d2a10;
+    font-size:10.5px; padding:2px 7px; border-radius:3px; letter-spacing:.3px;
+    box-shadow:0 1px 2px rgba(0,0,0,.35); min-height:16px; white-space:nowrap;
+  }
+  .pot .hint { font-size:11px; color:#ffe9b0; margin-top:3px; text-shadow:0 1px 2px rgba(0,0,0,.6); min-height:14px; }
+  .pot.droop .plant { transform:rotate(-7deg) translateY(3px); transform-origin:bottom center; opacity:.85; }
+  .pot.bloom .label { background:linear-gradient(180deg,#f3d98b,#d9ab5e); font-weight:bold; }
+  .pot.pickable { box-shadow:0 0 0 2px rgba(243,217,139,.85), 0 0 18px rgba(243,217,139,.5); }
+  .pot.picked { box-shadow:0 0 0 3px #f3d98b, 0 0 22px rgba(243,217,139,.95); background:rgba(255,236,170,.18); }
+  .pot .pickn {
+    position:absolute; top:2px; left:8px; width:20px; height:20px; border-radius:50%;
+    background:#b98a3e; color:#fff8e0; font-size:13px; line-height:20px; text-align:center; font-weight:bold;
+    box-shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  .drop { position:absolute; top:6px; right:12px; font-size:13px; }
+  /* ---------- controls ---------- */
+  #controls {
+    position:relative; z-index:6; background:#2e2118; padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;
+  }
+  .bigbtn {
+    flex:1 1 30%; border:1px solid #b98a3e; border-radius:12px; padding:12px 6px;
+    font-family:inherit; font-size:16px; cursor:pointer;
+    background:linear-gradient(180deg,#5a4020,#43301c); color:#f3d98b;
+  }
+  #nextBtn { background:linear-gradient(180deg,#d9ab5e,#b98a3e); color:#3d2a10; font-weight:bold; }
+  #crossBtn.on { background:linear-gradient(180deg,#f3d98b,#d9ab5e); color:#3d2a10; font-weight:bold; }
+  #crossBar {
+    display:none; flex:1 1 100%; align-items:center; gap:10px;
+    background:#43301c; border:1px solid #b98a3e; border-radius:12px; padding:8px 12px;
+  }
+  #crossBar.open { display:flex; }
+  #crossBar span { font-size:14px; color:#f3d98b; flex:1; }
+  #crossGo {
+    border:none; border-radius:9px; padding:9px 16px; font-family:inherit; font-size:15px; font-weight:bold;
+    background:linear-gradient(180deg,#f3d98b,#d9ab5e); color:#3d2a10; cursor:pointer;
+  }
+  #crossGo:disabled { opacity:.4; }
+  #fulfilBar {
+    display:none; flex:1 1 100%; align-items:center; gap:10px;
+    background:#43301c; border:1px solid #b98a3e; border-radius:12px; padding:8px 12px;
+  }
+  #fulfilBar.open { display:flex; }
+  #fulfilBar span { font-size:14px; color:#f3d98b; flex:1; }
+  #fulfilGo {
+    border:none; border-radius:9px; padding:9px 16px; font-family:inherit; font-size:15px; font-weight:bold;
+    background:linear-gradient(180deg,#f3d98b,#d9ab5e); color:#3d2a10; cursor:pointer;
+  }
+  #fulfilGo:disabled { opacity:.4; }
+  .bigbtn:active { transform:translateY(1px); }
+  /* ---------- orders ---------- */
+  #orders { position:relative; z-index:5; padding:2px 12px 0; display:flex; flex-direction:column; gap:6px; }
+  .orderCard {
+    display:flex; gap:9px; align-items:flex-start;
+    background:rgba(253,246,227,.93); color:#43301c; border:1px solid #b98a3e; border-radius:12px;
+    padding:7px 10px; box-shadow:0 2px 8px rgba(46,32,16,.25);
+  }
+  .medal {
+    flex:none; width:34px; height:34px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f3d98b, #b98a3e 75%); color:#3d2a10;
+    display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px;
+    border:1px solid #8a6420; box-shadow:inset 0 0 0 2px rgba(253,246,227,.5);
+  }
+  .orderCard .obody { flex:1; min-width:0; }
+  .orderCard .oname { font-size:14px; font-weight:bold; font-variant:small-caps; }
+  .orderCard .oname span { font-weight:normal; font-variant:normal; font-size:11.5px; color:#7a5a30; }
+  .orderCard .obeat { font-size:12.5px; font-style:italic; color:#5a4020; line-height:1.25; }
+  .orderCard .ohint { font-size:12px; color:#8a6420; }
+  .orderCard .olearn { font-size:11.5px; color:#55803f; }
+  .orderCard .obtns { display:flex; flex-direction:column; gap:5px; flex:none; }
+  .orderCard button {
+    border:1px solid #b98a3e; border-radius:8px; padding:6px 9px; font-family:inherit; font-size:12.5px; cursor:pointer;
+    background:linear-gradient(180deg,#d9ab5e,#b98a3e); color:#3d2a10; font-weight:bold; white-space:nowrap;
+  }
+  .orderCard button.declineBtn { background:transparent; color:#7a5a30; font-weight:normal; border-color:#d9c491; }
+  /* ---------- drawn villager faces (Visual Pass) ---------- */
+  .face {
+    flex:none; border-radius:50%; overflow:hidden; border:2px solid #b98a3e;
+    background:radial-gradient(circle at 50% 30%, #fdf3d8, #eedcae);
+    box-shadow:0 1px 4px rgba(46,32,16,.35), inset 0 0 0 2px rgba(253,246,227,.55);
+  }
+  .face svg { display:block; width:100%; height:100%; }
+  .orderCard .face { width:42px; height:42px; }
+  .vrow .face { width:54px; height:54px; }
+  /* ---------- village panel ---------- */
+  .vrow { display:flex; gap:11px; align-items:flex-start; border-top:1px solid #e5d5a5; padding:10px 0; }
+  .vrow .medal { width:40px; height:40px; font-size:19px; }
+  .vrow .vbody { flex:1; font-size:13px; }
+  .vrow .vbody b { font-size:15px; font-variant:small-caps; }
+  .vrow .vrole { color:#7a5a30; font-size:12px; font-style:italic; }
+  .vrow .vtaste { margin-top:3px; font-size:12.5px; color:#5a4020; }
+  .vrow .vtaste i { color:#a08c5a; }
+  .vrow .vbeat { margin-top:3px; font-size:12px; color:#7a5a30; font-style:italic; line-height:1.3; }
+  /* ---------- sheets (picker / journal) ---------- */
+  .sheet {
+    position:fixed; inset:0; z-index:20; display:none; align-items:flex-end; justify-content:center;
+    background:rgba(30,20,10,.45);
+  }
+  .sheet.open { display:flex; }
+  .sheetCard {
+    background:#fdf3d8; color:#43301c; width:100%; max-width:430px; max-height:86dvh; overflow-y:auto;
+    border-radius:18px 18px 0 0; padding:16px 16px calc(18px + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 30px rgba(0,0,0,.4);
+  }
+  .sheetCard h2 { margin:0 0 4px; font-size:19px; font-variant:small-caps; }
+  .sheetCard p { margin:0 0 12px; font-size:13.5px; font-style:italic; color:#7a5a30; }
+  .sheetCard h3 { margin:14px 0 6px; font-size:15px; font-variant:small-caps; color:#5a4020; }
+  .seedrow {
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    background:#fffaf0; border:1px solid #d9c491; border-radius:12px;
+    padding:10px 12px; margin-bottom:9px; cursor:pointer; font-family:inherit; color:#43301c;
+  }
+  .seedrow .sw { width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; }
+  .seedrow b { font-size:16px; display:block; }
+  .seedrow span { font-size:12.5px; color:#7a5a30; }
+  .seedrow .cost { margin-left:auto; font-size:14px; color:#8a6420; white-space:nowrap; }
+  .seedrow:disabled { opacity:.45; }
+  .satchelrow { border-color:#b98a3e; background:#fdf6e3; }
+  .sheetCancel { width:100%; padding:11px; border:none; background:transparent; font-family:inherit; font-size:15px; color:#7a5a30; cursor:pointer; }
+  /* ---------- journal ---------- */
+  #journal .sheetCard {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 27px, rgba(185,138,62,.13) 27px 28px),
+      linear-gradient(180deg,#fbf0d0,#f4e5bd);
+    border-top:6px solid #b98a3e;
+  }
+  #jGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+  .jrowhead { grid-column:1 / -1; display:flex; align-items:center; gap:8px; margin-top:9px; }
+  .jrowhead.first { margin-top:0; }
+  .jdot {
+    width:14px; height:14px; border-radius:50%; flex:none;
+    border:1.5px solid rgba(67,48,28,.55);
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.3);
+  }
+  .jrowhead .jlab { font-size:13.5px; font-variant:small-caps; color:#5a4020; letter-spacing:.4px; }
+  .jrowhead .jcnt { margin-left:auto; font-size:11.5px; color:#a08c5a; font-style:italic; }
+  .jcell {
+    border:1px solid #d9c491; border-radius:10px; background:#fffaf0; padding:6px 2px 5px;
+    text-align:center; min-height:74px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  }
+  .jcell .jn { font-size:9.5px; line-height:1.15; color:#5a4020; margin-top:2px; }
+  .jcell.unknown { background:#efe6cc; }
+  .jcell.unknown .jn { color:#a08c5a; font-style:italic; }
+  .jcell .jpat { font-size:9px; color:#8a6420; }
+  .jrow { display:flex; gap:10px; align-items:flex-start; border-top:1px solid #e5d5a5; padding:8px 0; font-size:13px; }
+  .jrow b { display:block; font-size:14px; }
+  .jrow span { color:#7a5a30; font-size:12.5px; }
+  #toast {
+    position:fixed; left:50%; bottom:150px; transform:translateX(-50%) translateY(20px);
+    background:rgba(46,33,24,.92); color:#f3d98b; border:1px solid #b98a3e;
+    padding:9px 16px; border-radius:999px; font-size:14.5px; z-index:30;
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; white-space:nowrap;
+    max-width:92vw; text-overflow:ellipsis; overflow:hidden;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  /* ---------- discovery celebration ---------- */
+  #celebrate {
+    position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+  #celebrate.show { display:flex; }
+  #stamp {
+    background:rgba(253,243,216,.96); color:#43301c; border:3px solid #b98a3e; border-radius:16px;
+    padding:18px 22px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.45);
+    transform:rotate(-3deg); max-width:82vw;
+  }
+  #stamp .new { font-size:12px; letter-spacing:3px; color:#b8860b; font-weight:bold; }
+  #stamp b { display:block; font-size:23px; margin:4px 0; font-variant:small-caps; }
+  #stamp span { font-size:13px; color:#7a5a30; font-style:italic; }
+
+  /* ================= 3D LOOK PASS — drawn depth =================
+     One sun, upper left, for the whole game: bevels light top-left
+     and shade bottom-right, shadows fall soft toward lower right.
+     Painted depth only — no engine, no transforms on controls. */
+  /* --- the room: far garden softest, glass sheen, ground plane --- */
+  #house {
+    background:
+      linear-gradient(100deg, rgba(70,45,20,.22) 0%, rgba(70,45,20,0) 13%, rgba(70,45,20,0) 87%, rgba(70,45,20,.22) 100%),
+      linear-gradient(115deg, rgba(255,236,170,.34) 0%, rgba(255,236,170,0) 42%),
+      linear-gradient(180deg, #ffe9b0 0%, #f7cf8b 26%, #cfe3ae 62%, #9dbb7d 100%);
+  }
+  #house[data-weather="grey"] {
+    background:
+      linear-gradient(100deg, rgba(50,45,35,.22) 0%, rgba(50,45,35,0) 13%, rgba(50,45,35,0) 87%, rgba(50,45,35,.22) 100%),
+      linear-gradient(115deg, rgba(230,230,220,.25) 0%, rgba(230,230,220,0) 42%),
+      linear-gradient(180deg, #d8d5c4 0%, #c9c2a8 26%, #b3bf9d 62%, #8ba374 100%);
+  }
+  #house[data-weather="rain"] {
+    background:
+      linear-gradient(100deg, rgba(30,40,55,.25) 0%, rgba(30,40,55,0) 13%, rgba(30,40,55,0) 87%, rgba(30,40,55,.25) 100%),
+      linear-gradient(115deg, rgba(200,215,235,.3) 0%, rgba(200,215,235,0) 42%),
+      linear-gradient(180deg, #aebdc9 0%, #93a7b5 26%, #8ba184 62%, #6f8a64 100%);
+  }
+  #house[data-weather="heat"] {
+    background:
+      linear-gradient(100deg, rgba(90,55,15,.20) 0%, rgba(90,55,15,0) 13%, rgba(90,55,15,0) 87%, rgba(90,55,15,.20) 100%),
+      linear-gradient(115deg, rgba(255,240,180,.5) 0%, rgba(255,240,180,0) 46%),
+      linear-gradient(180deg, #ffedb5 0%, #f9d67c 26%, #d3e2a4 62%, #a3c178 100%);
+  }
+  #house[data-weather="frost"] {
+    background:
+      linear-gradient(100deg, rgba(70,90,110,.20) 0%, rgba(70,90,110,0) 13%, rgba(70,90,110,0) 87%, rgba(70,90,110,.20) 100%),
+      linear-gradient(115deg, rgba(240,248,255,.4) 0%, rgba(240,248,255,0) 42%),
+      linear-gradient(180deg, #eef3f6 0%, #dfe7ea 26%, #c3d2c6 62%, #96ad8a 100%);
+  }
+  #house::before { /* mullions + a fall of light down the panes */
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.20), rgba(255,255,255,0) 30%),
+      repeating-linear-gradient(90deg, transparent 0 62px, rgba(94,64,32,.35) 62px 66px),
+      repeating-linear-gradient(0deg, transparent 0 118px, rgba(94,64,32,.28) 118px 122px),
+      radial-gradient(ellipse 70% 34% at 50% -6%, rgba(255,255,240,.75), rgba(255,255,240,0) 70%);
+  }
+  #view { filter:blur(.6px) brightness(1.05); } /* far plane: softest, lightest */
+  #house[data-season="Winter"] #view { filter:blur(.6px) saturate(.72) brightness(1.09); }
+  #house[data-season="Autumn"] #view { filter:blur(.6px) saturate(1.12) brightness(1.05) hue-rotate(-9deg); }
+  #house[data-season="Spring"] #view { filter:blur(.6px) saturate(1.08) brightness(1.08); }
+  #house[data-season="Summer"] #view { filter:blur(.6px) saturate(1.15) brightness(1.05); }
+  #sheen { /* reflections ON the glass — in front of the garden, behind the bench */
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:
+      linear-gradient(112deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 18%, rgba(255,255,255,0) 34%, rgba(255,255,255,.10) 62%, rgba(255,255,255,0) 78%),
+      linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 22%);
+  }
+  .ray { /* shafts lean from the upper panes and land lower-left */
+    background:linear-gradient(180deg, rgba(255,250,210,.55), rgba(255,250,210,0));
+    transform:rotate(19deg);
+  }
+  #lightland { /* where the shafts land: soft bright patches */
+    position:absolute; left:0; right:0; bottom:192px; height:120px; z-index:1; pointer-events:none; filter:blur(10px);
+    background:
+      radial-gradient(ellipse 34% 60% at 26% 60%, rgba(255,246,200,.50), rgba(255,246,200,0) 70%),
+      radial-gradient(ellipse 26% 50% at 68% 45%, rgba(255,246,200,.34), rgba(255,246,200,0) 70%);
+  }
+  #floor { /* the ground plane: glass meets earth at a lit horizon */
+    position:absolute; left:0; right:0; bottom:0; height:290px; z-index:3; pointer-events:none;
+    background:linear-gradient(180deg, rgba(214,178,110,0) 0%, rgba(214,178,110,.26) 34%, rgba(146,104,58,.48) 62%, rgba(84,54,28,.76) 100%);
+  }
+  #floor::before {
+    content:""; position:absolute; left:-4%; right:-4%; top:96px; height:2px;
+    background:linear-gradient(90deg, transparent, rgba(255,240,190,.5) 30%, rgba(255,240,190,.68) 50%, rgba(255,240,190,.5) 70%, transparent);
+    box-shadow:0 1px 0 rgba(60,38,16,.35);
+  }
+  #floor::after { /* the bench's cast shadow pools here */
+    content:""; position:absolute; left:2%; right:2%; bottom:4px; height:120px;
+    background:radial-gradient(ellipse 62% 100% at 50% 100%, rgba(20,10,4,.5), rgba(20,10,4,0) 70%);
+  }
+  /* --- weather sits on the glass plane, in depth order --- */
+  #house[data-weather="rain"] #fx {
+    background:
+      radial-gradient(circle 1.6px at 12% 22%, rgba(235,246,255,.55) 98%, transparent),
+      radial-gradient(circle 1.3px at 31% 12%, rgba(235,246,255,.45) 98%, transparent),
+      radial-gradient(circle 1.8px at 47% 30%, rgba(235,246,255,.5) 98%, transparent),
+      radial-gradient(circle 1.2px at 63% 16%, rgba(235,246,255,.45) 98%, transparent),
+      radial-gradient(circle 1.5px at 78% 26%, rgba(235,246,255,.5) 98%, transparent),
+      radial-gradient(circle 1.3px at 90% 10%, rgba(235,246,255,.45) 98%, transparent),
+      repeating-linear-gradient(100deg, transparent 0 15px, rgba(228,242,255,.30) 15px 16.5px, transparent 16.5px 33px);
+  }
+  #house[data-weather="heat"] #fx {
+    background:radial-gradient(ellipse 58% 36% at 82% 2%, rgba(255,252,225,.55), rgba(255,252,225,0) 70%);
+  }
+  #house[data-weather="grey"] #fx {
+    background:linear-gradient(180deg, rgba(215,215,205,.14), rgba(215,215,205,0) 42%);
+  }
+  /* --- the bench as an object --- */
+  #benchTop, .benchTop2 {
+    background:
+      radial-gradient(ellipse 55% 170% at 30% 0%, rgba(255,240,190,.45), rgba(255,240,190,0) 70%),
+      repeating-linear-gradient(93deg, rgba(60,36,16,.16) 0 2px, transparent 2px 26px),
+      repeating-linear-gradient(88deg, transparent 0 34px, rgba(255,220,160,.07) 34px 36px, transparent 36px 70px),
+      linear-gradient(180deg,#a8743f 0%,#8a5a30 34%,#6e4523 62%,#4a2c14 100%);
+    box-shadow:inset 0 2px 0 rgba(255,226,170,.5), inset 0 -4px 0 rgba(40,24,10,.6),
+      0 3px 0 #3c2210, 0 18px 24px rgba(30,17,6,.5);
+  }
+  #pots, #pots2 {
+    background:
+      radial-gradient(ellipse 60% 26% at 30% 0%, rgba(255,238,180,.18), rgba(255,238,180,0) 70%),
+      linear-gradient(90deg, rgba(30,17,6,.38), rgba(30,17,6,0) 6%, rgba(30,17,6,0) 94%, rgba(30,17,6,.38)),
+      repeating-linear-gradient(0deg, transparent 0 122px, rgba(38,22,9,.55) 122px 125px, rgba(255,220,160,.10) 125px 126px),
+      repeating-linear-gradient(91deg, rgba(52,31,13,.14) 0 2px, transparent 2px 30px),
+      repeating-linear-gradient(87deg, transparent 0 46px, rgba(255,220,160,.05) 46px 48px, transparent 48px 92px),
+      linear-gradient(180deg,#7c4f2b 0%,#6b4223 60%,#54331a 100%);
+    box-shadow:inset 0 12px 16px rgba(30,17,6,.5), inset 0 -20px 26px rgba(30,17,6,.45),
+      inset 10px 0 16px -10px rgba(30,17,6,.55), inset -10px 0 16px -10px rgba(30,17,6,.55);
+  }
+  /* --- pots with volume: cylindrical wrap, soil inside the rim, a saucer --- */
+  .pot .clay {
+    background:
+      linear-gradient(180deg, rgba(255,235,200,.28) 0%, rgba(255,235,200,0) 30%, rgba(60,25,8,.30) 100%),
+      linear-gradient(90deg,#7e3a1e 0%,#c05f31 22%,#e08a54 40%,#c96f3f 58%,#9c4a26 82%,#74351b 100%);
+    filter:drop-shadow(0 6px 5px rgba(25,14,5,.5));
+  }
+  .pot .clay::before {
+    background:linear-gradient(90deg,#b85a30 0%,#e89a63 30%,#f4b57e 45%,#cf7440 68%,#a34d24 100%);
+    box-shadow:inset 0 2px 1px rgba(255,235,200,.75), inset 0 -2px 2px rgba(90,40,15,.5), 0 1px 2px rgba(0,0,0,.25);
+  }
+  .pot.glazed .clay {
+    background:
+      linear-gradient(180deg, rgba(220,235,255,.25) 0%, rgba(220,235,255,0) 30%, rgba(0,0,10,.38) 100%),
+      linear-gradient(90deg,#141b2c 0%,#2c3a5c 22%,#46587f 40%,#33436a 58%,#202c49 82%,#10182a 100%);
+  }
+  .pot.glazed .clay::before {
+    background:linear-gradient(90deg,#33436a 0%,#6d86b5 32%,#8ba3cc 46%,#46587f 68%,#27324e 100%);
+    box-shadow:inset 0 2px 1px rgba(230,240,255,.7), inset 0 -2px 2px rgba(0,0,10,.55), 0 1px 2px rgba(0,0,0,.3);
+  }
+  .pot .soil {
+    background:
+      radial-gradient(circle 1.3px at 22% 40%, #6b4423 98%, transparent),
+      radial-gradient(circle 1.1px at 58% 62%, #7d5230 98%, transparent),
+      radial-gradient(circle 1.2px at 78% 34%, #5d3a20 98%, transparent),
+      radial-gradient(ellipse at 38% 32%, #5d3a20, #3c2312 75%);
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.65), inset 0 -1px 1px rgba(255,220,170,.18);
+  }
+  .pot .saucer {
+    width:70px; height:10px; margin-top:-8px; border-radius:50%; flex:none;
+    background:
+      linear-gradient(180deg, rgba(255,235,200,.22), rgba(60,25,8,.25)),
+      linear-gradient(90deg,#7e3a1e 0%,#c96f3f 35%,#e08a54 48%,#9c4a26 75%,#74351b 100%);
+    box-shadow:0 4px 6px rgba(25,14,5,.45), inset 0 -2px 3px rgba(60,25,8,.45), inset 0 1px 1px rgba(255,235,200,.4);
+  }
+  .pot.glazed .saucer {
+    background:
+      linear-gradient(180deg, rgba(220,235,255,.2), rgba(0,0,10,.3)),
+      linear-gradient(90deg,#10182a 0%,#33436a 35%,#5f77a3 48%,#27324e 75%,#0d1424 100%);
+    box-shadow:0 4px 6px rgba(10,8,20,.5), inset 0 -2px 3px rgba(0,0,10,.5), inset 0 1px 1px rgba(220,235,255,.35);
+  }
+  .pot:active { transform:translateY(1px); }
+  /* --- brass as metal: labels, chips, the morning button --- */
+  .pot .label {
+    background:linear-gradient(180deg,#eed088 0%,#d9ab5e 45%,#c79b48 55%,#a87c33 100%);
+    box-shadow:0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,248,220,.85), inset 0 -1px 0 rgba(90,60,15,.55);
+    text-shadow:0 1px 0 rgba(255,244,205,.55);
+  }
+  .chip {
+    background:linear-gradient(180deg,#5d4426,#43301c 55%,#332412 100%);
+    box-shadow:0 2px 5px rgba(30,17,6,.4), inset 0 1px 0 rgba(255,232,180,.35), inset 0 -1px 0 rgba(0,0,0,.5);
+    text-shadow:0 1px 1px rgba(0,0,0,.5);
+  }
+  #soundBtn {
+    box-shadow:0 2px 5px rgba(30,17,6,.4), inset 0 1px 0 rgba(255,232,180,.35), inset 0 -1px 0 rgba(0,0,0,.5);
+  }
+  #soundBtn:active { transform:translateY(1px); box-shadow:0 1px 2px rgba(30,17,6,.5), inset 0 2px 5px rgba(0,0,0,.45); }
+  .subchip {
+    background:linear-gradient(180deg,#fffaf0,rgba(247,234,208,.92));
+    box-shadow:0 2px 4px rgba(46,32,16,.3), inset 0 1px 0 #fffdf6, inset 0 -1px 0 rgba(150,110,50,.35);
+  }
+  .subchip:active { transform:translateY(1px); box-shadow:0 1px 1px rgba(46,32,16,.35), inset 0 2px 5px rgba(120,84,32,.3); }
+  .medal {
+    background:radial-gradient(circle at 35% 28%, #f7e3a1, #d9ab5e 55%, #a87c33 100%);
+    box-shadow:inset 0 0 0 2px rgba(253,246,227,.5), inset 0 -3px 5px rgba(90,60,15,.45), 0 2px 4px rgba(46,32,16,.35);
+    text-shadow:0 1px 0 rgba(255,244,205,.6);
+  }
+  /* --- cards & panels raised; pressed states depress --- */
+  .orderCard {
+    background:linear-gradient(165deg,#fffaf0 0%,rgba(253,246,227,.95) 55%,#f3e5c6 100%);
+    box-shadow:inset 0 1px 0 #fffdf6, inset 0 -2px 0 rgba(150,110,50,.28),
+      0 3px 6px rgba(46,32,16,.28), 0 12px 20px rgba(46,32,16,.20);
+  }
+  .orderCard button {
+    background:linear-gradient(180deg,#eed088 0%,#d9ab5e 45%,#c79b48 55%,#a87c33 100%);
+    box-shadow:0 2px 4px rgba(46,32,16,.35), inset 0 1px 0 rgba(255,248,220,.85), inset 0 -1px 0 rgba(90,60,15,.5);
+    text-shadow:0 1px 0 rgba(255,244,205,.5);
+  }
+  .orderCard button:active { transform:translateY(1px); box-shadow:0 1px 1px rgba(46,32,16,.4), inset 0 2px 5px rgba(90,60,15,.4); }
+  .orderCard button.declineBtn { background:linear-gradient(180deg,#fdf6e3,#f1e3c2); box-shadow:0 1px 3px rgba(46,32,16,.25), inset 0 1px 0 #fffdf6; text-shadow:none; }
+  .face {
+    box-shadow:0 2px 5px rgba(46,32,16,.4), inset -3px -4px 6px rgba(90,50,20,.22), inset 2px 3px 5px rgba(255,255,255,.5);
+  }
+  .sheetCard {
+    background:linear-gradient(180deg,#fff6de,#fdf3d8 30%,#f8ead0);
+    box-shadow:0 -8px 34px rgba(20,10,4,.5), inset 0 2px 0 #fffdf6, inset 0 -3px 0 rgba(150,110,50,.25);
+  }
+  #journal .sheetCard {
+    background:
+      repeating-linear-gradient(180deg, transparent 0 27px, rgba(185,138,62,.13) 27px 28px),
+      linear-gradient(180deg,#fdf3d3,#f4e5bd);
+    box-shadow:0 -8px 34px rgba(20,10,4,.5), inset 0 2px 0 #fffdf6;
+  }
+  .seedrow {
+    background:linear-gradient(180deg,#fffdf6,#fff6e2);
+    box-shadow:0 2px 5px rgba(90,60,20,.22), inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(150,110,50,.25);
+  }
+  .seedrow:active { transform:translateY(1px); box-shadow:0 1px 1px rgba(90,60,20,.3), inset 0 2px 6px rgba(120,84,32,.28); }
+  .satchelrow { background:linear-gradient(180deg,#fffaf0,#fdf0cd); }
+  .sheetCancel:active { color:#5a4020; text-shadow:0 0 1px rgba(90,60,15,.4); }
+  .jcell {
+    background:linear-gradient(180deg,#fffdf6,#fffaf0);
+    box-shadow:0 1px 3px rgba(90,60,20,.2), inset 0 1px 0 #ffffff;
+  }
+  .jcell.unknown { /* not yet grown: pressed into the page */
+    background:linear-gradient(180deg,#e9dfc2,#efe6cc);
+    box-shadow:inset 0 2px 5px rgba(90,60,20,.35), inset 0 -1px 0 rgba(255,252,240,.6);
+  }
+  .jdot { box-shadow:inset -2px -2px 3px rgba(0,0,0,.3), inset 1px 1px 2px rgba(255,255,255,.5), 0 1px 2px rgba(0,0,0,.3); }
+  .bigbtn {
+    box-shadow:0 3px 7px rgba(20,10,4,.45), inset 0 1px 0 rgba(255,232,180,.35), inset 0 -2px 0 rgba(0,0,0,.35);
+    text-shadow:0 1px 1px rgba(0,0,0,.4);
+  }
+  .bigbtn:active {
+    transform:translateY(2px);
+    box-shadow:0 1px 2px rgba(20,10,4,.5), inset 0 2px 6px rgba(0,0,0,.45);
+  }
+  #nextBtn {
+    background:linear-gradient(180deg,#f0d48a 0%,#d9ab5e 42%,#c79b48 58%,#a87c33 100%);
+    box-shadow:0 3px 7px rgba(20,10,4,.45), inset 0 1px 0 rgba(255,250,225,.9), inset 0 -2px 0 rgba(90,60,15,.5);
+    text-shadow:0 1px 0 rgba(255,244,205,.6);
+  }
+  #nextBtn:active { box-shadow:0 1px 2px rgba(20,10,4,.5), inset 0 2px 6px rgba(90,60,15,.45); }
+  #crossBtn.on {
+    background:linear-gradient(180deg,#f7e3a1 0%,#eecf7d 45%,#d9ab5e 60%,#b98a3e 100%);
+    box-shadow:0 3px 7px rgba(20,10,4,.45), inset 0 1px 0 rgba(255,250,225,.9), inset 0 -2px 0 rgba(90,60,15,.5);
+    text-shadow:0 1px 0 rgba(255,244,205,.6);
+  }
+  #crossBar, #fulfilBar {
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,232,180,.25), 0 2px 6px rgba(20,10,4,.35);
+  }
+  #crossGo, #fulfilGo {
+    background:linear-gradient(180deg,#f0d48a 0%,#d9ab5e 45%,#c79b48 58%,#a87c33 100%);
+    box-shadow:0 2px 5px rgba(20,10,4,.4), inset 0 1px 0 rgba(255,250,225,.9), inset 0 -1px 0 rgba(90,60,15,.5);
+    text-shadow:0 1px 0 rgba(255,244,205,.55);
+  }
+  #crossGo:active, #fulfilGo:active { transform:translateY(1px); box-shadow:0 1px 1px rgba(20,10,4,.45), inset 0 2px 5px rgba(90,60,15,.4); }
+  #crossGo:disabled, #fulfilGo:disabled { box-shadow:none; }
+  #stamp {
+    box-shadow:0 14px 44px rgba(0,0,0,.5), inset 0 2px 0 #fffdf6, inset 0 -3px 0 rgba(150,110,50,.3);
+  }
+  #toast {
+    box-shadow:0 6px 18px rgba(20,10,4,.45), inset 0 1px 0 rgba(255,232,180,.3);
+  }
+  .pot .pickn {
+    background:radial-gradient(circle at 35% 28%, #eecf7d, #b98a3e 70%, #8a6420);
+    box-shadow:0 2px 4px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,248,220,.7), inset 0 -2px 3px rgba(90,60,15,.5);
+    text-shadow:0 1px 1px rgba(60,38,8,.6);
+  }
+
+  /* ================= FINISHED LOOK PASS — SLICE 1 =================
+     Title presentation, the typography system, and the masthead.
+     Quiet luxury within the set palette (deep leaf-green, warm cream,
+     terracotta, brass): restraint, hairlines, letterspaced micro-labels.
+     Presentation only — no layout geometry of pots or controls moves. */
+  :root {
+    --serif: Georgia, 'Times New Roman', Times, serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --ink-green: #2e4429;
+    --brass: #b98a3e;
+    --brass-hair: rgba(150,110,50,.55);
+  }
+  /* --- typography system: serif for display, sans for micro-labels --- */
+  h1, .sheetCard h2, #stamp b { font-family:var(--serif); }
+  .sheetCard h2 {
+    font-variant:normal; letter-spacing:.14em; text-transform:uppercase;
+    font-size:18px; font-weight:normal; color:var(--ink-green);
+  }
+  .sheetCard h3, .benchTop2 span {
+    font-family:var(--sans); font-variant:normal; text-transform:uppercase;
+    letter-spacing:.18em; font-size:11px; font-weight:600; color:#8a6420;
+  }
+  .chip, .subchip, .seedrow .cost, .jrowhead .jcnt, #reactionCoins, .orderCard .olearn {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .subchip {
+    font-family:var(--sans); font-size:10.5px; letter-spacing:.11em; text-transform:uppercase;
+    padding:4px 11px; color:#6b4e2a;
+  }
+  #beeLine { font-family:var(--serif); }
+  .bigbtn { letter-spacing:.03em; }
+  .orderCard .oname, .vrow .vbody b, #reactionName {
+    font-variant:normal; letter-spacing:.02em; font-weight:bold;
+  }
+  .seedrow b { letter-spacing:.01em; }
+  .jrowhead .jlab { font-variant:normal; text-transform:uppercase; letter-spacing:.16em; font-size:11.5px; font-family:var(--sans); font-weight:600; }
+  /* --- masthead: composed header, hairline brass dividers --- */
+  header {
+    justify-content:center; gap:6px; padding:10px 10px 6px; text-align:center;
+  }
+  header::after {
+    content:""; flex:1 1 100%; order:5; height:1px; margin-top:2px;
+    background:linear-gradient(90deg, transparent, var(--brass-hair) 22%, var(--brass-hair) 78%, transparent);
+  }
+  h1 {
+    flex:1 1 100%; order:-1; text-align:center;
+    font-size:20px; font-weight:normal; font-variant:normal; text-transform:uppercase;
+    letter-spacing:.24em; text-indent:.24em; color:var(--ink-green);
+    text-shadow:0 1px 0 rgba(255,248,220,.75);
+  }
+  header .chip {
+    margin-left:0; background:rgba(253,246,227,.80); color:#5a4020;
+    border:1px solid var(--brass-hair); border-radius:999px;
+    font-family:var(--sans); font-size:9.5px; letter-spacing:.07em; text-transform:uppercase;
+    padding:4px 8px; box-shadow:0 1px 3px rgba(46,32,16,.18), inset 0 1px 0 rgba(255,253,246,.9);
+    text-shadow:none; white-space:nowrap;
+  }
+  #coinChip {
+    background:linear-gradient(180deg,#eed088 0%,#d9ab5e 48%,#c79b48 58%,#a87c33 100%);
+    color:#3d2a10; border-color:#8a6420; font-weight:700;
+    box-shadow:0 2px 5px rgba(46,32,16,.35), inset 0 1px 0 rgba(255,248,220,.9), inset 0 -1px 0 rgba(90,60,15,.5);
+  }
+  #soundBtn {
+    background:rgba(253,246,227,.80); color:#8a6420; border:1px solid var(--brass-hair);
+    box-shadow:0 1px 3px rgba(46,32,16,.18), inset 0 1px 0 rgba(255,253,246,.9);
+    font-family:var(--serif); width:30px; height:26px; font-size:13px;
+  }
+  #tagline {
+    text-align:center; font-size:13px; line-height:1.35; color:#63482a; padding:0 22px 2px;
+  }
+  #forecastLine {
+    text-align:center; font-style:italic; font-size:12.5px; line-height:1.35; color:#63482a; padding:0 22px 4px;
+  }
+  #forecastLine b { color:var(--ink-green); font-weight:bold; }
+  /* --- title cover: the front door, once per session --- */
+  #cover {
+    position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(ellipse 90% 46% at 50% -8%, rgba(255,236,170,.30), rgba(255,236,170,0) 70%),
+      linear-gradient(168deg, #31482b 0%, #22371f 46%, #16220f 100%);
+    color:#f7ecd2; cursor:pointer; opacity:1; transition:opacity .45s ease;
+    padding:26px;
+  }
+  #cover::after {
+    content:""; position:absolute; inset:14px; border:1px solid rgba(217,171,94,.45);
+    pointer-events:none;
+  }
+  #cover.gone { opacity:0; pointer-events:none; }
+  .coverInner { text-align:center; max-width:320px; position:relative; z-index:1; }
+  .coverMark { font-size:19px; color:#d9ab5e; letter-spacing:.6em; text-indent:.6em; margin-bottom:16px; }
+  .coverTitle {
+    font-family:var(--serif); font-size:35px; font-weight:normal; text-transform:uppercase;
+    letter-spacing:.30em; text-indent:.30em; line-height:1.15; color:#f7ecd2;
+    text-shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+  .coverRule {
+    width:74px; height:1px; margin:18px auto 14px;
+    background:linear-gradient(90deg, transparent, #d9ab5e, transparent);
+  }
+  .coverSub { font-family:var(--serif); font-style:italic; font-size:16px; color:#dcc794; margin:0 0 30px; }
+  #coverBtn {
+    font-family:var(--sans); font-size:11.5px; letter-spacing:.26em; text-indent:.26em; text-transform:uppercase;
+    color:#f7ecd2; background:transparent; border:1px solid rgba(217,171,94,.85); border-radius:999px;
+    padding:13px 34px; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,248,220,.25), 0 4px 14px rgba(0,0,0,.3);
+  }
+  #coverBtn:active { background:rgba(217,171,94,.22); transform:translateY(1px); }
+  .coverHint {
+    margin:16px 0 0; font-family:var(--sans); font-size:9px; letter-spacing:.3em; text-indent:.3em;
+    text-transform:uppercase; color:rgba(220,199,148,.55);
+  }
+
+  /* ================= FINISHED LOOK PASS — SLICE 2 =================
+     The controls deck, and one card language for every card & sheet.
+     Same palette, same type variables, same single bevel as Slice 1
+     and the 3D Look Pass. Cream paper, hairline brass, one radius,
+     prices right-aligned in tabular figures, hairline dividers
+     between list rows instead of boxes inside boxes. Nothing about
+     the bench, the pots or the masthead moves. */
+  :root { --rad: 14px; --hair: rgba(150,110,50,.38); }
+  /* --- the controls deck --- */
+  #controls {
+    background:linear-gradient(180deg,#392a1c,#2e2118 34%,#251910);
+    border-top:1px solid rgba(217,171,94,.42);
+    box-shadow:inset 0 1px 0 rgba(255,232,180,.13), 0 -8px 20px rgba(30,17,6,.35);
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    gap:10px;
+  }
+  .bigbtn {
+    flex:1 1 0; min-height:50px; padding:10px 4px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--sans); font-size:10.5px; font-weight:600;
+    letter-spacing:.11em; text-transform:uppercase; white-space:nowrap;
+    border:1px solid rgba(217,171,94,.55); border-radius:var(--rad);
+    background:linear-gradient(180deg,#5d4426,#43301c 55%,#37281a);
+    color:#f3d98b;
+  }
+  #nextBtn { /* the one primary action: deep leaf-green, cream on it */
+    background:linear-gradient(180deg,#3c5a36 0%,var(--ink-green) 52%,#21351c 100%);
+    color:#f7ecd2; border-color:rgba(217,171,94,.7);
+    box-shadow:0 3px 8px rgba(12,18,6,.5), inset 0 1px 0 rgba(240,255,225,.30), inset 0 -2px 0 rgba(0,0,0,.38);
+    text-shadow:0 1px 1px rgba(0,0,0,.45);
+  }
+  #nextBtn:active { box-shadow:0 1px 2px rgba(12,18,6,.55), inset 0 2px 6px rgba(0,0,0,.42); }
+  #crossBar, #fulfilBar {
+    border:1px solid rgba(217,171,94,.5); border-radius:var(--rad);
+    padding:8px 8px 8px 14px; min-height:50px;
+  }
+  #crossBar span, #fulfilBar span { font-size:13.5px; font-style:italic; color:#f3e3bb; }
+  #crossGo, #fulfilGo { /* the bars' confirm buttons match the primary */
+    font-family:var(--sans); font-size:10.5px; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; white-space:nowrap;
+    min-height:38px; padding:9px 15px; border-radius:10px;
+    background:linear-gradient(180deg,#3c5a36,var(--ink-green) 55%,#21351c);
+    color:#f7ecd2; border:1px solid rgba(217,171,94,.55);
+    box-shadow:0 2px 5px rgba(12,18,6,.45), inset 0 1px 0 rgba(240,255,225,.28);
+    text-shadow:0 1px 1px rgba(0,0,0,.4);
+  }
+  /* --- sheets: cream paper, hairline brass, the Slice 1 header --- */
+  .sheetCard {
+    position:relative;
+    border:1px solid var(--brass-hair); border-bottom:none;
+    border-radius:var(--rad) var(--rad) 0 0;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom));
+  }
+  .sheetCard h2 { /* serif title, then a brass rule that fades away */
+    margin:0 36px 12px 0; padding-bottom:11px;
+    background:linear-gradient(90deg, rgba(185,138,62,.75), rgba(185,138,62,.28) 58%, rgba(185,138,62,0)) left bottom / 100% 1px no-repeat;
+  }
+  .sheetCard h3 { margin:18px 0 4px; }
+  .sheetCard p { line-height:1.45; }
+  .sheetX { /* a fine ✕, top right of every sheet header */
+    position:absolute; top:12px; right:14px; width:34px; height:34px;
+    display:flex; align-items:center; justify-content:center;
+    background:transparent; border:1px solid transparent; border-radius:50%;
+    color:#8a6420; font-family:var(--serif); font-size:16px; line-height:1; cursor:pointer;
+  }
+  .sheetX:active { background:rgba(185,138,62,.15); transform:translateY(1px); }
+  .sheetCancel { /* the footer close, set as a micro-label over a hairline */
+    margin-top:16px; padding:14px 11px 2px;
+    border-top:1px solid var(--hair);
+    font-family:var(--sans); font-size:10.5px; font-weight:600;
+    letter-spacing:.18em; text-transform:uppercase; color:#8a6420;
+  }
+  /* --- list rows: hairline dividers, not boxes inside boxes --- */
+  .seedrow {
+    background:transparent; border:none; border-radius:0;
+    border-bottom:1px solid var(--hair);
+    box-shadow:none; padding:13px 4px; margin-bottom:0; gap:14px;
+  }
+  .seedrow:last-child { border-bottom:none; }
+  .seedrow:active { transform:none; box-shadow:none; background:rgba(185,138,62,.07); }
+  .satchelrow { background:linear-gradient(180deg, rgba(243,217,139,.16), rgba(243,217,139,.05)); }
+  .satchelrow:active { background:rgba(243,217,139,.30); }
+  .seedrow b { font-size:15.5px; }
+  .seedrow .cost {
+    font-family:var(--sans); font-size:12px; font-weight:600; letter-spacing:.05em; color:#8a6420;
+  }
+  #shopList .buyBtn { /* inline styles in the markup, brought into the language */
+    font-family:var(--sans) !important; font-size:10.5px !important; font-weight:600 !important;
+    letter-spacing:.12em; text-transform:uppercase;
+    background:linear-gradient(180deg,#3c5a36,#2e4429 55%,#21351c) !important;
+    color:#f7ecd2 !important; border:1px solid rgba(60,45,15,.55) !important;
+    border-radius:999px !important; padding:9px 15px !important;
+    box-shadow:0 2px 5px rgba(46,32,16,.30), inset 0 1px 0 rgba(240,255,225,.28);
+    text-shadow:0 1px 1px rgba(0,0,0,.35);
+  }
+  #shopList .buyBtn:disabled { opacity:.45; box-shadow:none; }
+  #shopList .buyBtn:active { transform:translateY(1px); }
+  #shopList .glazeBtn { /* the quiet outline counterpart */
+    font-family:var(--sans) !important; font-size:10.5px !important; font-weight:600 !important;
+    letter-spacing:.12em; text-transform:uppercase;
+    background:transparent !important; color:#6b4e2a !important;
+    border:1px solid var(--brass-hair) !important; border-radius:999px !important; padding:9px 15px !important;
+  }
+  /* --- order cards --- */
+  #orders { gap:8px; padding-top:4px; }
+  .orderCard {
+    border:1px solid var(--brass-hair); border-radius:var(--rad);
+    padding:10px 12px; gap:12px;
+  }
+  .orderCard .obtns { gap:6px; }
+  .orderCard button { /* slim pills: a wide button column starves the words
+     and a tall card can creep over the first pot's tap centre */
+    font-family:var(--sans); font-size:9.5px; font-weight:600;
+    letter-spacing:.07em; text-transform:uppercase; white-space:nowrap;
+    border-radius:999px; padding:7px 10px; min-height:30px;
+  }
+  .orderCard button.declineBtn { border:1px solid var(--brass-hair); }
+  /* --- village & journal lists take the same hairline --- */
+  .vrow { border-top:1px solid var(--hair); padding:14px 2px; gap:13px; }
+  .vrow:first-child { border-top:none; padding-top:6px; }
+  .jrow { border-top:1px solid var(--hair); padding:10px 0; }
+
+  /* ================= FINISHED LOOK PASS — SLICE 3 =================
+     Micro-finish and the spacing audit. Same variables, same palette,
+     same bevel. Nothing about pot geometry or the 80px masthead moves;
+     the only layout change is a composed landscape treatment and a
+     few pixels handed back to the order-card stack. */
+  /* --- the toast becomes a plaque in the house language --- */
+  #toast {
+    background:linear-gradient(180deg,#3c5a36,var(--ink-green) 55%,#22371f);
+    color:#f7ecd2; border:1px solid rgba(217,171,94,.55); border-radius:10px;
+    padding:10px 18px;
+    font-family:var(--serif); font-style:italic; font-size:14px; letter-spacing:.01em;
+    box-shadow:0 8px 22px rgba(12,18,6,.5), inset 0 1px 0 rgba(240,255,225,.25);
+  }
+  /* --- disabled primaries: a muted green, chosen — not a grey fade --- */
+  #crossGo:disabled, #fulfilGo:disabled, #nextBtn:disabled {
+    background:linear-gradient(180deg,#68775e,#55654d 55%,#47563f);
+    color:rgba(247,236,210,.60); border-color:rgba(217,171,94,.28);
+    box-shadow:none; text-shadow:none; opacity:1; cursor:default;
+  }
+  #shopList .buyBtn:disabled { /* the shop's green pill takes the same rest */
+    background:linear-gradient(180deg,#68775e,#55654d 55%,#47563f) !important;
+    color:rgba(247,236,210,.60) !important; border-color:rgba(150,110,50,.30) !important;
+    box-shadow:none !important; text-shadow:none; opacity:1;
+  }
+  /* --- pressed states: one behaviour everywhere --- */
+  #crossGo:active, #fulfilGo:active { /* the 3D pass shadow was brass-toned; the buttons are green now */
+    box-shadow:0 1px 1px rgba(12,18,6,.5), inset 0 2px 5px rgba(0,0,0,.35);
+  }
+  .sheetCancel:active { background:rgba(185,138,62,.08); }
+  #shopList .glazeBtn:active { background:rgba(185,138,62,.12); transform:translateY(1px); }
+  button:focus-visible { outline:2px solid rgba(185,138,62,.8); outline-offset:2px; }
+  /* --- empty states, in the card language --- */
+  .sheetCard .emptyNote {
+    margin:0; padding:8px 2px 10px;
+    font-family:var(--serif); font-style:italic; font-size:13px; color:#8a6a3c;
+  }
+  #benchHint { /* a quiet line at the foot of the glass, above the bench */
+    position:absolute; left:0; right:0; bottom:5px; text-align:center;
+    font-family:var(--serif); font-style:italic; font-size:12.5px; color:#5a4020;
+    text-shadow:0 1px 0 rgba(255,248,220,.65);
+  }
+  .pot .label.emptyLabel { /* an empty pot wears an outline tag, not a brass plaque */
+    background:transparent; border:1px solid rgba(255,232,180,.38);
+    box-shadow:none; color:rgba(255,233,176,.88);
+    font-family:var(--sans); font-size:9px; font-weight:600;
+    letter-spacing:.16em; text-transform:uppercase; padding:3px 8px;
+  }
+  .pot .hint.emptyHint { color:rgba(255,233,176,.78); }
+  /* --- spacing audit, portrait: hand a few pixels back to the stack.
+     Slice 2's card padding and orders gap came out of the margin over
+     pot 0; trimming them restores clearance without moving a pot. --- */
+  #orders { gap:6px; padding-top:2px; }
+  .orderCard { padding:8px 12px; }
+  /* --- spacing audit, landscape: a composed treatment.
+     Orders take a right-hand column, the bench takes six-across, the
+     dressing yields. Portrait geometry is untouched by any of this. --- */
+  @media (orientation: landscape) and (max-height: 500px) {
+    #tagline { display:none; }
+    #decor { height:0; margin:0; overflow:visible; z-index:6; }
+    #decor .rail, #decor .hanger, #decor .shelf { display:none; }
+    #benchHint { /* the bench grows up over the decor band here, so the
+       hint rides above it in the pot-hint voice: cream on a shadow */
+      left:0; right:330px; bottom:auto; top:2px;
+      color:#ffe9b0; text-shadow:0 1px 2px rgba(0,0,0,.6);
+    }
+    #orders {
+      position:absolute; top:136px; right:10px; width:302px; z-index:6;
+      max-height:calc(100% - 146px); overflow-y:auto; padding:2px 2px 8px;
+    }
+    #benchWrap { right:322px; max-height:calc(100% - 128px); }
+    #pots, #pots2 { grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px 4px; }
+    .pot { min-width:0; }
+    .pot .label { font-size:9.5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+    .pot .label.emptyLabel { letter-spacing:.08em; padding:3px 5px; }
+    .pot .hint { font-size:10px; }
+    #view { bottom:150px; }
+    .sheetCard { max-width:600px; }
+  }
+</style>
+</head>
+<body>
+<div id="house" data-weather="clear" data-season="Summer">
+  <div id="view"></div>
+  <div id="sun"></div>
+  <div class="ray" style="left:12%"></div>
+  <div class="ray" style="left:58%; width:46px"></div>
+  <div id="sheen"></div>
+  <div id="lightland"></div>
+  <div id="fx"></div>
+  <div id="floor"></div>
+  <header>
+    <h1>The Garden</h1>
+    <div class="chip" id="morningChip">Morning 1</div>
+    <div class="chip" id="dateChip">Tue 14 Jul · Summer · ☀️ Clear</div>
+    <div class="chip" id="coinChip">🪙 20</div>
+    <button id="soundBtn" aria-label="toggle sound">♪</button>
+  </header>
+  <p id="tagline">Kneel at the bench. Plant, water, and let the morning do the rest.</p>
+  <p id="forecastLine"></p>
+  <div id="subbar">
+    <button class="subchip" id="journalBtn">📖 Journal · 3 of 40+</button>
+    <button class="subchip" id="satchBtn">🎒 Satchel · 0</button>
+    <button class="subchip" id="villageBtn">🏘 Village</button>
+    <button class="subchip" id="shopBtn">🛠 Shop</button>
+    <span id="beeLine"></span>
+  </div>
+  <div id="orders"></div>
+  <div id="decor" aria-hidden="true">
+    <div class="rail"></div>
+    <div class="hanger" style="left:4%">
+      <svg width="54" height="80" viewBox="0 0 54 80">
+        <line x1="27" y1="0" x2="27" y2="20" stroke="#6e5136" stroke-width="2" stroke-dasharray="3 2"/>
+        <path d="M18 38 C 10 48, 13 57, 8 66" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <path d="M27 40 C 27 52, 24 59, 26 71" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <path d="M36 38 C 44 46, 42 55, 46 63" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <ellipse cx="9" cy="67" rx="4.4" ry="2.6" fill="#5d9440" transform="rotate(-38 9 67)"/>
+        <ellipse cx="26" cy="72" rx="4.4" ry="2.6" fill="#6fa34c" transform="rotate(24 26 72)"/>
+        <ellipse cx="46" cy="64" rx="4.4" ry="2.6" fill="#5d9440" transform="rotate(38 46 64)"/>
+        <ellipse cx="14" cy="52" rx="3.8" ry="2.2" fill="#6fa34c" transform="rotate(-30 14 52)"/>
+        <ellipse cx="40" cy="50" rx="3.8" ry="2.2" fill="#5d9440" transform="rotate(30 40 50)"/>
+        <polygon points="14,26 40,26 36,41 18,41" fill="#b85a30"/>
+        <polygon points="14,26 27,26 27,41 18,41" fill="#c96f3f" opacity="0.7"/>
+        <rect x="11" y="20" width="32" height="7" rx="2.5" fill="#d67f4c"/>
+        <ellipse cx="27" cy="21" rx="13" ry="2.4" fill="#4a2f1c"/>
+      </svg>
+    </div>
+    <div class="hanger" style="left:30%">
+      <svg width="54" height="98" viewBox="0 0 54 98">
+        <line x1="27" y1="0" x2="27" y2="38" stroke="#6e5136" stroke-width="2" stroke-dasharray="3 2"/>
+        <path d="M18 56 C 11 66, 14 76, 9 85" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <path d="M27 58 C 27 70, 30 78, 27 90" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <path d="M36 56 C 43 64, 41 74, 45 82" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <ellipse cx="10" cy="86" rx="4.4" ry="2.6" fill="#6fa34c" transform="rotate(-38 10 86)"/>
+        <ellipse cx="27" cy="91" rx="4.4" ry="2.6" fill="#5d9440" transform="rotate(20 27 91)"/>
+        <ellipse cx="45" cy="83" rx="4.4" ry="2.6" fill="#6fa34c" transform="rotate(38 45 83)"/>
+        <ellipse cx="15" cy="70" rx="3.8" ry="2.2" fill="#5d9440" transform="rotate(-30 15 70)"/>
+        <ellipse cx="39" cy="68" rx="3.8" ry="2.2" fill="#6fa34c" transform="rotate(30 39 68)"/>
+        <polygon points="14,44 40,44 36,59 18,59" fill="#b85a30"/>
+        <polygon points="14,44 27,44 27,59 18,59" fill="#c96f3f" opacity="0.7"/>
+        <rect x="11" y="38" width="32" height="7" rx="2.5" fill="#d67f4c"/>
+        <ellipse cx="27" cy="39" rx="13" ry="2.4" fill="#4a2f1c"/>
+        <circle cx="20" cy="33" r="2.6" fill="#e88bb0"/><circle cx="34" cy="33" r="2.6" fill="#fdf6e3"/>
+      </svg>
+    </div>
+    <div class="hanger" style="left:55%">
+      <svg width="54" height="66" viewBox="0 0 54 66">
+        <line x1="27" y1="0" x2="27" y2="12" stroke="#6e5136" stroke-width="2" stroke-dasharray="3 2"/>
+        <path d="M19 32 C 13 40, 15 47, 11 54" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <path d="M35 32 C 41 39, 39 47, 43 53" stroke="#4a7a33" stroke-width="2" fill="none"/>
+        <ellipse cx="11" cy="55" rx="4.2" ry="2.5" fill="#5d9440" transform="rotate(-38 11 55)"/>
+        <ellipse cx="43" cy="54" rx="4.2" ry="2.5" fill="#6fa34c" transform="rotate(38 43 54)"/>
+        <polygon points="14,18 40,18 36,33 18,33" fill="#b85a30"/>
+        <polygon points="14,18 27,18 27,33 18,33" fill="#c96f3f" opacity="0.7"/>
+        <rect x="11" y="12" width="32" height="7" rx="2.5" fill="#d67f4c"/>
+        <ellipse cx="27" cy="13" rx="13" ry="2.4" fill="#4a2f1c"/>
+        <path d="M20 12 C 18 6, 14 4, 11 4 C 13 9, 16 12, 20 12 Z" fill="#6fa34c"/>
+        <path d="M27 12 C 27 5, 30 2, 34 1 C 34 8, 31 12, 27 12 Z" fill="#5d9440"/>
+        <path d="M34 12 C 36 6, 40 4, 43 4 C 41 9, 38 12, 34 12 Z" fill="#6fa34c"/>
+      </svg>
+    </div>
+    <div class="shelf">
+      <svg width="124" height="66" viewBox="0 0 124 66">
+        <path d="M97 24 C 97 18, 94 15, 90 14 C 92 20, 94 23, 97 24 Z" fill="#6fa34c"/>
+        <path d="M97 24 C 98 17, 101 14, 105 13 C 104 20, 101 24, 97 24 Z" fill="#5d9440"/>
+        <polygon points="90,39 104,39 101.5,29 92.5,29" fill="#c96f3f"/>
+        <rect x="91" y="24" width="12" height="5" rx="2" fill="#e08a54"/>
+        <polygon points="84,58 110,58 106,44 88,44" fill="#b85a30"/>
+        <polygon points="84,58 97,58 97,44 88,44" fill="#c96f3f" opacity="0.65"/>
+        <rect x="86" y="39" width="22" height="5" rx="2.5" fill="#d67f4c"/>
+        <g transform="rotate(14 62 46)">
+          <rect x="59" y="24" width="6" height="18" rx="3" fill="#8a5a33"/>
+          <rect x="60.5" y="40" width="3" height="5" fill="#9aa0a4"/>
+          <path d="M57 45 L57 56 M62 45 L62 57 M67 45 L67 56" stroke="#9aa0a4" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <path d="M15 40 C 19 31, 29 31, 33 40" stroke="#8a6420" stroke-width="3" fill="none"/>
+        <path d="M9 48 L0 40 L2 53 L9 55 Z" fill="#b98a3e"/>
+        <ellipse cx="1" cy="39" rx="2.8" ry="4" fill="#d9ab5e"/>
+        <rect x="9" y="40" width="28" height="18" rx="4" fill="#b98a3e"/>
+        <rect x="9" y="40" width="28" height="6" rx="3" fill="#d9ab5e"/>
+        <path d="M37 42 C 46 38, 46 54, 37 57" stroke="#8a6420" stroke-width="3" fill="none"/>
+        <rect x="2" y="58" width="120" height="6" rx="2" fill="#6e4525"/>
+        <rect x="2" y="58" width="120" height="2" rx="1" fill="#96683c"/>
+      </svg>
+    </div>
+    <div id="benchHint" style="display:none">The bench is empty and waiting — tap a pot to plant.</div>
+  </div>
+  <div id="benchWrap">
+    <div id="benchTop">
+      <svg class="packet" style="left:16px; transform:rotate(-7deg)" width="17" height="23" viewBox="0 0 17 23">
+        <rect x="1" y="1" width="15" height="21" rx="2" fill="#f3e2b0" stroke="#b98a3e"/>
+        <circle cx="8.5" cy="8" r="4" fill="#d84b35"/><circle cx="8.5" cy="8" r="1.5" fill="#f3d98b"/>
+        <path d="M4 16 L13 16 M4 19 L13 19" stroke="#b98a3e" stroke-width="1.4"/>
+      </svg>
+      <svg class="packet" style="left:39px; transform:rotate(5deg)" width="17" height="23" viewBox="0 0 17 23">
+        <rect x="1" y="1" width="15" height="21" rx="2" fill="#e9efd6" stroke="#7a9a52"/>
+        <circle cx="8.5" cy="8" r="4" fill="#f2b21b"/><circle cx="8.5" cy="8" r="1.5" fill="#c07f06"/>
+        <path d="M4 16 L13 16 M4 19 L13 19" stroke="#7a9a52" stroke-width="1.4"/>
+      </svg>
+    </div>
+    <div id="pots"></div>
+    <div id="bench2">
+      <div class="benchTop2"><span>· Second Bench ·</span></div>
+      <div id="pots2"></div>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <button class="bigbtn" id="waterAllBtn">💧 Water all</button>
+  <button class="bigbtn" id="crossBtn">✿ Cross</button>
+  <button class="bigbtn" id="nextBtn">☀️ Next Morning</button>
+  <div id="crossBar">
+    <span id="crossText">Crossing: tap two blooms.</span>
+    <button id="crossGo" disabled>Cross them ✿</button>
+  </div>
+  <div id="fulfilBar">
+    <span id="fulfilText">Bouquet: tap blooms to pick them.</span>
+    <button id="fulfilGo" disabled>Give the bouquet 💐</button>
+  </div>
+</div>
+
+<div class="sheet" id="picker"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <h2>Choose a seed</h2>
+  <p>Old friends from the shop always grow true — seeds from your own crosses are a small adventure.</p>
+  <h3>From the shop · 3 🪙</h3>
+  <div id="seedList"></div>
+  <h3 id="satchHead">From your satchel · free</h3>
+  <div id="satchList"></div>
+  <button class="sheetCancel" id="pickerCancel">Not yet</button>
+</div></div>
+
+<div class="sheet" id="journal"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <h2>Discovery Journal</h2>
+  <p id="jCount">3 of 40+ found</p>
+  <div id="jGrid"></div>
+  <h3 id="jRareHead">Patterned &amp; rare</h3>
+  <div id="jRare"></div>
+  <p id="jEcho" style="display:none"></p>
+  <button class="sheetCancel" id="journalCancel">Back to the bench</button>
+</div></div>
+
+<div class="sheet" id="village"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <h2>The Village</h2>
+  <p>Five neighbours, five slow stories. Fill their orders and you'll learn what they love — they'll never be cross, and their orders never run out of time.</p>
+  <div id="vList"></div>
+  <button class="sheetCancel" id="villageCancel">Back to the bench</button>
+</div></div>
+
+<div class="sheet" id="shop"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <h2>The Shop</h2>
+  <p>Things for the glasshouse, bought once and kept forever. The best of them buy back your mornings.</p>
+  <div id="shopList"></div>
+  <button class="sheetCancel" id="shopCancel">Back to the bench</button>
+</div></div>
+
+<div class="sheet" id="reactionSheet"><div class="sheetCard">
+  <button class="sheetX" type="button" aria-label="Close">✕</button>
+  <h2 id="reactionName">Mrs. Abernathy</h2>
+  <p id="reactionText" style="font-size:15.5px; color:#5a4020"></p>
+  <p id="reactionCoins" style="font-size:14px; color:#8a6420; font-style:normal"></p>
+  <button class="sheetCancel" id="reactionCancel">Back to the bench</button>
+</div></div>
+
+<div id="celebrate"><div id="stamp">
+  <div class="new">✿ NEW IN THE JOURNAL ✿</div>
+  <b id="stampName">Amber Star</b>
+  <span id="stampLine">from Ember Round × Sunstar</span>
+</div></div>
+
+<div id="toast"></div>
+
+<div id="cover" role="button" aria-label="Enter the garden">
+  <div class="coverInner">
+    <div class="coverMark">✿</div>
+    <div class="coverTitle">The Garden</div>
+    <div class="coverRule"></div>
+    <p class="coverSub">a greenhouse, kept by hand</p>
+    <button id="coverBtn" type="button">Enter</button>
+    <p class="coverHint">Tap anywhere to enter</p>
+  </div>
+</div>
+<script>try { if (sessionStorage.getItem('tg_cover')) document.getElementById('cover').style.display = 'none'; } catch (e) {}</script>
+
+<script>
+'use strict';
+/* THE GARDEN — Pass 4: The Year + the Visual Pass + the 3D Look Pass
+   (drawn depth only — painted bevels, layered planes, cast light and
+   shadow; presentation only, the sim core below is untouched by them)
+   Fantasy: you're kneeling at the potting bench, dirt under your nails,
+   morning light coming through the glass.
+   Turn-based mornings only. Nothing ever dies here.
+   Genetics: two VISIBLE traits — colour blends like paint, shape is
+   inherited — plus announced mutations and a pity counter. No hidden
+   genotypes, no wiki required. (Research report §3.4.) */
+
+// === CORE START ===
+const TGCore = (() => {
+  const STAGES = ['seed', 'sprout', 'bud', 'bloom'];
+  const BLOOM = 3;
+  const POT_COUNT = 6;
+  const START_COINS = 20;
+  const DROOP_AFTER = 2; // missed (unwatered) mornings before a plant droops
+
+  /* ---------- colours ---------- */
+  // The blend wheel: a mutation colour-shift steps one place along this.
+  const WHEEL = ['red', 'orange', 'yellow', 'green', 'cream', 'white', 'pink', 'purple', 'deep'];
+  const COLOURS = {
+    red:    { id:'red',    word:'Ember',    hex:'#d84b35', deep:'#a92e1e', tier:0 },
+    yellow: { id:'yellow', word:'Sun',      hex:'#f2b21b', deep:'#c07f06', tier:0 },
+    white:  { id:'white',  word:'Moon',     hex:'#fdf6e3', deep:'#d9c491', tier:0 },
+    orange: { id:'orange', word:'Amber',    hex:'#ef7d1a', deep:'#c85a08', tier:1 },
+    pink:   { id:'pink',   word:'Blush',    hex:'#e88bb0', deep:'#c25e85', tier:1 },
+    cream:  { id:'cream',  word:'Ivory',    hex:'#f7e3b0', deep:'#d9b96a', tier:1 },
+    purple: { id:'purple', word:'Violet',   hex:'#8b5fbf', deep:'#65409a', tier:2 },
+    green:  { id:'green',  word:'Fern',     hex:'#7fb069', deep:'#55803f', tier:2 },
+    deep:   { id:'deep',   word:'Midnight', hex:'#503154', deep:'#2e1c30', tier:2 },
+    gilded: { id:'gilded', word:'Gilded',   hex:'#eec44f', deep:'#b8860b', tier:3, wonder:true },
+    moonglow:{ id:'moonglow', word:'Moonglow', hex:'#d7e9ff', deep:'#9db8dd', tier:3, wonder:true },
+  };
+  const WONDER_IDS = ['gilded', 'moonglow'];
+  // Paint-logic blend table for every pair of wheel colours (unordered).
+  // Same colour keeps the colour. Any pair not listed cannot occur (the
+  // table is complete for the 9 wheel colours); wonders never blend —
+  // crossing a wonder resolves to the other parent's colour.
+  const BLEND = {
+    'red|red':'red', 'red|yellow':'orange', 'red|white':'pink', 'red|orange':'orange',
+    'red|pink':'pink', 'red|cream':'pink', 'red|purple':'purple', 'red|green':'deep', 'red|deep':'deep',
+    'yellow|yellow':'yellow', 'yellow|white':'cream', 'yellow|orange':'orange', 'yellow|pink':'cream',
+    'yellow|cream':'cream', 'yellow|purple':'deep', 'yellow|green':'green', 'yellow|deep':'deep',
+    'white|white':'white', 'white|orange':'cream', 'white|pink':'pink', 'white|cream':'cream',
+    'white|purple':'pink', 'white|green':'green', 'white|deep':'purple',
+    'orange|orange':'orange', 'orange|pink':'orange', 'orange|cream':'cream', 'orange|purple':'deep',
+    'orange|green':'deep', 'orange|deep':'deep',
+    'pink|pink':'pink', 'pink|cream':'cream', 'pink|purple':'purple', 'pink|green':'deep', 'pink|deep':'purple',
+    'cream|cream':'cream', 'cream|purple':'pink', 'cream|green':'green', 'cream|deep':'deep',
+    'purple|purple':'purple', 'purple|green':'deep', 'purple|deep':'deep',
+    'green|green':'green', 'green|deep':'deep',
+    'deep|deep':'deep',
+  };
+  function blendColour(a, b) {
+    if (!COLOURS[a] || !COLOURS[b]) return a;
+    if (COLOURS[a].wonder) return COLOURS[b].wonder ? 'gilded' : b;
+    if (COLOURS[b].wonder) return a;
+    return BLEND[a + '|' + b] || BLEND[b + '|' + a] || a;
+  }
+  function shiftColour(c) { // one step along the blend wheel
+    const i = WHEEL.indexOf(c);
+    return i < 0 ? c : WHEEL[(i + 1) % WHEEL.length];
+  }
+
+  /* ---------- shapes & patterns ---------- */
+  const SHAPES = ['round', 'star', 'cup', 'frill'];
+  const SHAPE_WORD = { round:'Round', star:'Star', cup:'Cup', frill:'Frill' };
+  const PATTERNS = ['striped', 'spotted', 'edged'];
+  const PATTERN_MUTATION = 0.08;  // chance a cross gains a brand-new pattern
+  const SHIFT_MUTATION = 0.08;    // chance a cross colour-shifts one wheel step
+  const PATTERN_INHERIT = 0.5;    // patterned parent passes its pattern
+  const ECHO_CHANCE = 0.15;       // hidden pattern in a line surfaces
+  const WONDER_CHANCE = 0.3;      // of patterned colour-shifts become wonders
+
+  /* ---------- varieties ---------- */
+  // Starter varieties: genetically fixed forever (colour x shape pairs).
+  const VARIETIES = {
+    ember:  { id:'ember',  name:'Ember Round', colour:'red',    shape:'round', hex:'#d84b35', deep:'#a92e1e', seedCost:3, value:10 },
+    sunstar:{ id:'sunstar',name:'Sunstar',     colour:'yellow', shape:'star',  hex:'#f2b21b', deep:'#c07f06', seedCost:3, value:12 },
+    mooncup:{ id:'mooncup',name:'Mooncup',     colour:'white',  shape:'cup',   hex:'#fdf6e3', deep:'#d9c491', seedCost:3, value:9  },
+  };
+  const STARTER_BY_TRAIT = { 'red|round':'ember', 'yellow|star':'sunstar', 'white|cup':'mooncup' };
+
+  function varietyName(colour, shape, pattern) {
+    if (!pattern && STARTER_BY_TRAIT[colour + '|' + shape]) return VARIETIES[STARTER_BY_TRAIT[colour + '|' + shape]].name;
+    const base = COLOURS[colour].word + ' ' + SHAPE_WORD[shape];
+    return pattern ? base + ' · ' + pattern : base;
+  }
+  function varietyKey(colour, shape, pattern) { return colour + '|' + shape + '|' + (pattern || ''); }
+  function valueFor(colour, shape, pattern) {
+    if (!pattern && STARTER_BY_TRAIT[colour + '|' + shape]) return VARIETIES[STARTER_BY_TRAIT[colour + '|' + shape]].value;
+    const c = COLOURS[colour];
+    return 9 + c.tier * 3 + (pattern ? 3 : 0); // wonders land at 21 via tier 3 + base
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------- calendar, seasons & weather (Pass 4) ---------- */
+  // The garden keeps a calendar. A new game starts on the real-world
+  // date of first play (the UI passes it in); each Next Morning
+  // advances the calendar one day. Dates are ISO 'YYYY-MM-DD' strings
+  // and all arithmetic is done in UTC so timezones can't shift a day.
+  // DEFAULT_START_DATE is the core's own fallback when no date is
+  // given (tests, migrations): a fixed summer date whose following
+  // days are benign under weatherForDate, so the calendar never
+  // ambushes a game that didn't ask for a date.
+  const DEFAULT_START_DATE = '2026-07-14'; // verified: clear, then 11 rain-free days under weatherForDate
+  const SEASONS = ['Winter', 'Spring', 'Summer', 'Autumn'];
+  const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+  function parseISO(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > MONTH_DAYS[mo - 1] + (mo === 2 && isLeap(y) ? 1 : 0)) return null;
+    return { y, mo, d };
+  }
+  function isValidISO(iso) { return !!parseISO(iso); }
+  function toISO(y, mo, d) {
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  function todayISO() { const n = new Date(); return toISO(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+  function addDaysISO(iso, n) {
+    const p = parseISO(iso); if (!p) return iso;
+    const t = new Date(Date.UTC(p.y, p.mo - 1, p.d + n));
+    return toISO(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+  }
+  function seasonForDate(iso) { // northern hemisphere, from the month
+    const p = parseISO(iso); if (!p) return 'Spring';
+    if (p.mo === 12 || p.mo <= 2) return 'Winter';
+    if (p.mo <= 5) return 'Spring';
+    if (p.mo <= 8) return 'Summer';
+    return 'Autumn';
+  }
+  const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function formatDate(iso) { // 'Tue 1 Dec'
+    const p = parseISO(iso); if (!p) return iso;
+    const wd = WEEKDAYS[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()];
+    return wd + ' ' + p.d + ' ' + MONTHS_SHORT[p.mo - 1];
+  }
+
+  // Weather is a DETERMINISTIC function of the date string alone:
+  // an FNV-1a hash of the date seeds the PRNG, and the roll is read
+  // against per-month weights. Same date -> same weather for every
+  // player, forever, across reloads; it is derived, never saved.
+  // Weights are [clear, grey, rain, heat, frost] percentages by month:
+  //   rain likeliest in spring, heat only in summer, grey heavy in
+  //   autumn/winter, and frost ONLY in late autumn / winter months
+  //   (Nov-Feb) — never in spring, summer or early autumn.
+  const WEATHERS = ['clear', 'grey', 'rain', 'heat', 'frost'];
+  const WEATHER_WEIGHTS = { // by month 1..12
+    1:  [22, 33, 15, 0, 30], 2:  [22, 33, 15, 0, 30],
+    3:  [32, 20, 38, 10, 0], 4:  [32, 20, 38, 10, 0], 5: [32, 20, 38, 10, 0],
+    6:  [40, 10, 20, 30, 0], 7:  [40, 10, 20, 30, 0], 8: [40, 10, 20, 30, 0],
+    9:  [30, 32, 28, 10, 0], 10: [30, 32, 28, 10, 0],
+    11: [25, 30, 20, 5, 20], 12: [22, 33, 15, 0, 30],
+  };
+  function hashStr(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function weatherForDate(iso) {
+    const p = parseISO(iso); if (!p) return 'clear';
+    const w = WEATHER_WEIGHTS[p.mo];
+    const roll = mulberry32(hashStr('tg-weather-' + iso))() * 100;
+    let acc = 0;
+    for (let i = 0; i < WEATHERS.length; i++) { acc += w[i]; if (roll < acc) return WEATHERS[i]; }
+    return 'clear';
+  }
+  // Frost grace: frost never falls in a garden's first 7 calendar
+  // days. The grace is applied here — to a (date, dayIndex) pair —
+  // so today's weather and tomorrow's forecast pass through the
+  // exact same door and can never disagree.
+  const FROST_GRACE_DAYS = 7;
+  function weatherOnDay(state, iso, dayIndex) {
+    const w = weatherForDate(iso);
+    if (w === 'frost' && (dayIndex | 0) < FROST_GRACE_DAYS) return 'grey';
+    return w;
+  }
+  function weatherToday(state) { return weatherOnDay(state, state.date, state.dayIndex | 0); }
+  function forecastFor(state) { // tomorrow's weather, exactly as it will arrive
+    return weatherOnDay(state, addDaysISO(state.date, 1), (state.dayIndex | 0) + 1);
+  }
+  // On a Heat morning the colour-shift component of a cross is raised
+  // from SHIFT_MUTATION (8%) to this — heat stress as opportunity.
+  const HEAT_SHIFT_MUTATION = 0.24;
+
+  /* ---------- upgrades (Pass 4) ---------- */
+  // One shop, each upgrade buyable once, prices and effects single-
+  // sourced here. The ladder is Stardew's lesson: progression is
+  // buying back your time (research §2/§4).
+  const UPGRADES = {
+    gutter:       { id:'gutter',       name:'Rain Gutter',        price:180,
+                    blurb:'On any morning, the first 3 planted-but-unwatered pots count as watered.' },
+    bench2:       { id:'bench2',       name:'Second Bench',       price:250,
+                    blurb:'A second bench beside the first — 6 more pots, 12 in all.' },
+    cloche:       { id:'cloche',       name:'Brass Cloche',       price:300,
+                    blurb:'A gleaming brass dome. Frost never nips anything again.' },
+    selfWatering: { id:'selfWatering', name:'Self-Watering Bench', price:500,
+                    blurb:'Every planted pot counts as watered every morning. The prestige buy — it supersedes the gutter.' },
+    glaze:        { id:'glaze',        name:'Midnight Glaze',     price:120,
+                    blurb:'Deep blue-black glazed pots. Purely beautiful; no power at all. Toggle it freely once it is yours.' },
+  };
+  const UPGRADE_IDS = ['gutter', 'bench2', 'cloche', 'selfWatering', 'glaze'];
+  function ownsUpgrade(state, id) { return !!(state.upgrades && state.upgrades[id]); }
+  function potCount(state) { return ownsUpgrade(state, 'bench2') ? POT_COUNT * 2 : POT_COUNT; }
+  function buyUpgrade(state, id) {
+    const def = UPGRADES[id];
+    if (!def || ownsUpgrade(state, id)) return false;
+    if (state.coins < def.price) return false; // refuses short: no debt, ever
+    state.coins -= def.price;                  // deducts exactly the listed price
+    if (!state.upgrades) state.upgrades = {};
+    state.upgrades[id] = true;
+    if (id === 'bench2') while (state.pots.length < POT_COUNT * 2) state.pots.push(null);
+    if (id === 'glaze') state.glazeOn = true; // bought -> worn at once; toggle is free forever
+    return true;
+  }
+  function toggleGlaze(state) {
+    if (!ownsUpgrade(state, 'glaze')) return false;
+    state.glazeOn = !state.glazeOn;
+    return true;
+  }
+  // Which pots count as watered for a morning's growth, given the
+  // NEW morning's weather and the owned upgrades. Deterministic:
+  // the gutter takes the lowest pot indices first.
+  function autoWatered(state, weather) {
+    const out = new Set();
+    const n = potCount(state);
+    if (weather === 'rain' || ownsUpgrade(state, 'selfWatering')) {
+      for (let i = 0; i < n; i++) if (state.pots[i]) out.add(i);
+      return out;
+    }
+    if (ownsUpgrade(state, 'gutter')) {
+      let left = 3;
+      for (let i = 0; i < n && left > 0; i++) {
+        const p = state.pots[i];
+        if (p && !p.watered) { out.add(i); left--; }
+      }
+    }
+    return out;
+  }
+
+  /* ---------- villagers & bouquet orders (Pass 3) ---------- */
+  const COLOUR_NAME = { red:'red', yellow:'yellow', white:'white', orange:'orange', pink:'pink',
+    cream:'cream', purple:'purple', green:'green', deep:'deep shade', gilded:'gilded gold', moonglow:'moonglow' };
+  function colourName(id) { return COLOUR_NAME[id] || id; }
+  // Five persistent villagers. Each: loved colour + loved shape + one
+  // dislike, a hint that gestures at the taste without naming it, four
+  // story beats cycled in order (advancing only on fulfilled orders),
+  // and a delight / forgiving reaction pair. All ours, invented here.
+  const VILLAGERS = {
+    abernathy: { id:'abernathy', name:'Mrs. Abernathy', role:'brings flowers to her sister',
+      colour:'yellow', shape:'cup', dislike:'deep',
+      hint:'something sunny, in little cups if you have them',
+      beats:[
+        "It's my sister Rose's birthday on Thursday. I take flowers to the stone every year.",
+        'Rose taught me to waltz in this very greenhouse, between the benches.',
+        'She always said yellow was a colour that refuses to be sad.',
+        'Forty-one years of Thursdays. The flowers are how we still talk.'],
+      delight:"Yellow — and cups! She'd have loved these.",
+      forgiving:"Not her colour, but they'll brighten the stone all the same." },
+    tomas: { id:'tomas', name:'Tomás', role:'runs the café on the corner',
+      colour:'orange', shape:'round', dislike:'white',
+      hint:'something warm and round for the counter — nothing that looks like napkins',
+      beats:[
+        'The café needs something cheerful for the counter — the mornings have been grey.',
+        'My mother visits Sunday. She judges the café by its flowers, she says.',
+        'A regular told me the counter flowers make the coffee taste better. I choose to believe her.',
+        'Mother said the café finally smells like a garden. High praise, from her.'],
+      delight:'Orange, and round as little suns — the counter will glow.',
+      forgiving:'Not quite my counter colours, but fresh flowers never hurt a café.' },
+    june: { id:'june', name:'June', role:'schoolteacher',
+      colour:'pink', shape:'star', dislike:'green',
+      hint:'something pink with stars, for small people with big days',
+      beats:[
+        "The classroom needs cheering up — we've a spelling bee and three nervous spellers.",
+        'One of my students asked if flowers get homework. I said only sunshine.',
+        "We press last term's flowers in our books. The children check them like letters.",
+        'A shy one finally read aloud today. I want the room to celebrate quietly.'],
+      delight:'Pink, and stars! The children will count the points like wishes.',
+      forgiving:'Not quite our classroom colours, but the children will love them anyway.' },
+    holt: { id:'holt', name:'Old Mr. Holt', role:'a quiet widower',
+      colour:'white', shape:'frill', dislike:'pink',
+      hint:'white, with frills if such a thing grows',
+      beats:[
+        'The house is quiet. Flowers would... help. White ones, if you have them.',
+        'My wife kept a garden. I never learned its names. I am learning.',
+        'She had frills on everything — curtains, sleeves. Said plain was a waste of a day.',
+        'I talked to her this morning, out loud, like a fool. It helped. Thank you.'],
+      delight:'White — and frills. Like her curtains. Like her.',
+      forgiving:"Not what I'd have picked. But they'd have pleased her, and that's the thing." },
+    priya: { id:'priya', name:'Priya', role:'a nurse on night shifts',
+      colour:'purple', shape:'round', dislike:'yellow',
+      hint:'something purple and round for the night ward',
+      beats:[
+        'Night shift. I want something for the ward desk — the nights are long there.',
+        'A patient told me purple flowers look like evening, and evening is honest.',
+        'We lost a hard fight last week. The desk could use a small victory.',
+        'A patient went home today, smiling. These are for the ones still waiting.'],
+      delight:'Purple and round — little evening moons for the ward.',
+      forgiving:'Not the ward’s colour, but kindness reads in any colour.' },
+  };
+  const VILLAGER_IDS = ['abernathy', 'tomas', 'june', 'holt', 'priya'];
+  const ORDER_COUNT = 3;      // blooms per bouquet
+  const MAX_WAITING = 2;      // orders waiting at once
+
+  function freshVillagers() {
+    const out = {};
+    for (const id of VILLAGER_IDS) out[id] = { filled: 0, beat: 0, heard: [] };
+    return out;
+  }
+  // Deterministic rotation: the very first order of a game is always
+  // Mrs. Abernathy (her loves — yellow, cup — are growable from the
+  // starters, so the first bouquet can always delight). After that a
+  // seeded pick among everyone except the most recent villager, so
+  // nobody arrives twice in a row. Waiting orders live in the save,
+  // so a reload never reshuffles them.
+  function arriveOrder(state) {
+    if (!Array.isArray(state.orders)) state.orders = [];
+    if (state.orders.length >= MAX_WAITING) return null;
+    let id;
+    if ((state.orderSeq | 0) === 0) id = 'abernathy';
+    else {
+      const rng = mulberry32((state.seed ^ Math.imul(state.orderSeq + 7, 2654435761)) >>> 0);
+      const cands = VILLAGER_IDS.filter(v => v !== state.lastVillager);
+      id = cands[Math.floor(rng() * cands.length)];
+    }
+    const v = state.villagers[id];
+    const order = { villager: id, beat: v.beat, count: ORDER_COUNT, arrived: state.morning };
+    state.orders.push(order);
+    if (!v.heard.includes(v.beat)) v.heard.push(v.beat); // the beat is heard when the order is read
+    state.orderSeq = (state.orderSeq | 0) + 1;
+    state.lastVillager = id;
+    return order;
+  }
+  // Tastes are LEARNED by fulfilling: colour after the 1st filled
+  // order, shape after the 2nd, the dislike after the 3rd.
+  function revealedTastes(state, villagerId) {
+    const def = VILLAGERS[villagerId];
+    const rec = state.villagers && state.villagers[villagerId];
+    if (!def || !rec) return { colour: null, shape: null, dislike: null };
+    return {
+      colour: rec.filled >= 1 ? def.colour : null,
+      shape: rec.filled >= 2 ? def.shape : null,
+      dislike: rec.filled >= 3 ? def.dislike : null,
+    };
+  }
+  function potValue(pot) {
+    return pot.variety && VARIETIES[pot.variety] ? VARIETIES[pot.variety].value
+                                                 : valueFor(pot.colour, pot.shape, pot.pattern);
+  }
+  // THE payout helper — the single source of truth for bouquet money,
+  // used by fulfilOrder, the UI preview and the tests alike.
+  //   base  = 2 × (sum of the picked blooms' plain sale values)
+  //   bonus = +50% of base, rounded to whole coins, when the bouquet
+  //           carries the loved colour AND the loved shape (one bloom
+  //           may satisfy both). A bloom in the disliked colour earns
+  //           no preference credit at all — it cannot supply either
+  //           half of the bonus — but it still counts toward the 3.
+  function orderPayout(state, orderIdx, potIdxs) {
+    const order = state.orders && state.orders[orderIdx];
+    if (!order || !Array.isArray(potIdxs) || potIdxs.length !== order.count) return null;
+    if (new Set(potIdxs).size !== potIdxs.length) return null;
+    const def = VILLAGERS[order.villager];
+    let sum = 0, hasColour = false, hasShape = false, disliked = false;
+    for (const i of potIdxs) {
+      const p = state.pots[i];
+      if (!p || p.stage !== BLOOM) return null;
+      sum += potValue(p);
+      if (p.colour === def.dislike) { disliked = true; continue; } // counts, but no credit
+      if (p.colour === def.colour) hasColour = true;
+      if (p.shape === def.shape) hasShape = true;
+    }
+    const base = 2 * sum;
+    const bonusHit = hasColour && hasShape;
+    const bonus = bonusHit ? Math.round(base * 0.5) : 0;
+    return { base, bonus, total: base + bonus, bonusHit, disliked, sum };
+  }
+  function fulfilOrder(state, orderIdx, potIdxs) {
+    const pay = orderPayout(state, orderIdx, potIdxs);
+    if (!pay) return null;
+    const order = state.orders[orderIdx];
+    const def = VILLAGERS[order.villager];
+    const rec = state.villagers[order.villager];
+    for (const i of potIdxs) state.pots[i] = null; // the blooms are given away
+    state.coins += pay.total;
+    state.orders.splice(orderIdx, 1);
+    rec.filled++;
+    rec.beat = (rec.beat + 1) % def.beats.length; // the story moves only when an order is filled
+    state.lifetimeOrders = (state.lifetimeOrders | 0) + 1;
+    let reaction = pay.bonusHit ? def.delight : def.forgiving;
+    if (pay.disliked) reaction += ' The ' + colourName(def.dislike) + ' one isn’t a favourite — but it’s thanked for, warmly, all the same.';
+    return { payout: pay.total, base: pay.base, bonus: pay.bonus, bonusHit: pay.bonusHit,
+             disliked: pay.disliked, reaction, villager: order.villager };
+  }
+  function declineOrder(state, orderIdx) {
+    if (!state.orders || !state.orders[orderIdx]) return false;
+    state.orders.splice(orderIdx, 1); // free: no beat advance, no penalty, they return another morning
+    return true;
+  }
+
+  function starterJournal() {
+    const j = {};
+    for (const v of Object.values(VARIETIES)) {
+      j[varietyKey(v.colour, v.shape, null)] = {
+        key: varietyKey(v.colour, v.shape, null), name: v.name, colour: v.colour, shape: v.shape,
+        pattern: null, parents: null, morning: 0, starter: true,
+      };
+    }
+    return j;
+  }
+
+  function newGame(seed, startDate) {
+    const g = {
+      v: 4,
+      seed: (seed == null ? 20261130 : seed) >>> 0,
+      coins: START_COINS,
+      morning: 1,
+      date: isValidISO(startDate) ? startDate : DEFAULT_START_DATE, // the calendar starts on the day of first play
+      dayIndex: 0,              // calendar days elapsed since the garden began (frost grace counts these)
+      upgrades: {},             // owned upgrade ids -> true
+      glazeOn: false,           // Midnight Glaze worn right now (owned is in upgrades)
+      lastMorning: null,        // transient: {weather, nipped:[...]} from the latest Next Morning — never saved
+      harvested: 0,
+      crossCount: 0,
+      pots: Array.from({ length: POT_COUNT }, () => null),
+      satchel: [],            // crossed seeds: {colour, shape, pattern, parents, ancestryPattern, ancestryAge}
+      journal: starterJournal(),
+      seenSeeds: {},          // varietyKey -> true, every crossed seed ever made
+      pity: {},               // colour family -> stacks of +10% toward novelty
+      echoNoted: false,
+      lastDiscoveries: [],
+      orders: [],             // waiting bouquet orders: {villager, beat, count, arrived}
+      villagers: freshVillagers(),
+      lifetimeOrders: 0,
+      orderSeq: 0,
+      lastVillager: null,
+    };
+    arriveOrder(g); // a new game opens with one order already waiting
+    return g;
+  }
+
+  // pot: { variety, colour, shape, pattern, parents, ancestryPattern, ancestryAge,
+  //        stage:0..3, watered:bool, dry:int missed mornings }
+  function plant(state, potIdx, varietyId) {
+    const v = VARIETIES[varietyId];
+    if (!v || potIdx < 0 || potIdx >= potCount(state)) return false;
+    if (state.pots[potIdx]) return false;
+    if (state.coins < v.seedCost) return false;
+    state.coins -= v.seedCost;
+    state.pots[potIdx] = { variety: varietyId, colour: v.colour, shape: v.shape, pattern: null,
+      parents: null, ancestryPattern: null, ancestryAge: 0, stage: 0, watered: false, dry: 0 };
+    return true;
+  }
+
+  function plantSatchel(state, potIdx, satchelIdx) {
+    if (potIdx < 0 || potIdx >= potCount(state) || state.pots[potIdx]) return false;
+    if (satchelIdx < 0 || satchelIdx >= state.satchel.length) return false;
+    const seed = state.satchel.splice(satchelIdx, 1)[0];
+    state.pots[potIdx] = { variety: null, colour: seed.colour, shape: seed.shape, pattern: seed.pattern || null,
+      parents: seed.parents || null, ancestryPattern: seed.ancestryPattern || null,
+      ancestryAge: seed.ancestryAge || 0, stage: 0, watered: false, dry: 0 };
+    return true;
+  }
+
+  function water(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || p.watered) return false;
+    p.watered = true;
+    return true;
+  }
+
+  function waterAll(state) {
+    let n = 0;
+    for (let i = 0; i < potCount(state); i++) if (water(state, i)) n++;
+    return n;
+  }
+
+  function isDrooping(pot) { return !!pot && pot.dry >= DROOP_AFTER; }
+
+  function potName(pot) { return varietyName(pot.colour, pot.shape, pot.pattern); }
+  function potKey(pot) { return varietyKey(pot.colour, pot.shape, pot.pattern); }
+
+  /* ---------- crossing ---------- */
+  // One independent cross roll between two blooming parents. Does the
+  // genetics + pity bookkeeping and returns the seed; it does NOT
+  // touch the pots or the satchel (cross() below owns those).
+  // Deterministic under state.seed + crossCount, so a given game
+  // history always breeds the same garden.
+  function rollSeed(state, A, B) {
+    const rng = mulberry32((state.seed ^ Math.imul(state.crossCount + 1, 2654435761)) >>> 0);
+    state.crossCount++;
+    const nameA = potName(A), nameB = potName(B);
+    const isClone = potKey(A) === potKey(B);
+    let colour, shape, pattern = null, mutated = false, wonder = false, echoed = false, patternFromParent = false;
+
+    if (isClone) { // self-cross: guaranteed exact copy, no mutation roll
+      colour = A.colour; shape = A.shape; pattern = A.pattern;
+    } else {
+      colour = blendColour(A.colour, B.colour);
+      // shape: cup x star = frill, always; otherwise a parent's, 50/50
+      const pair = [A.shape, B.shape].sort().join('|');
+      if (pair === 'cup|star') shape = 'frill';
+      else shape = rng() < 0.5 ? A.shape : B.shape;
+      // pattern inheritance: a patterned parent passes its pattern ~50%
+      const parentPatterns = [A.pattern, B.pattern].filter(Boolean);
+      if (parentPatterns.length && rng() < PATTERN_INHERIT) {
+        pattern = parentPatterns[Math.floor(rng() * parentPatterns.length)];
+        patternFromParent = true;
+      }
+      // recessive echo: a pattern hidden in either line can surface
+      if (!pattern) {
+        const echoSrc = [A, B].find(p => p.ancestryPattern && (p.ancestryAge || 0) <= 2);
+        if (echoSrc && rng() < ECHO_CHANCE) { pattern = echoSrc.ancestryPattern; echoed = true; patternFromParent = true; }
+      }
+      // pattern mutation ~8%
+      if (!pattern && rng() < PATTERN_MUTATION) {
+        pattern = PATTERNS[Math.floor(rng() * PATTERNS.length)];
+        mutated = true;
+      }
+      // colour-shift mutation: 8% base, lifted by this family's pity
+      // stacks — and by heat: on a Heat morning the base is
+      // HEAT_SHIFT_MUTATION (24%) instead. The pattern roll above is
+      // NOT raised; heat touches the colour-shift component only.
+      const family = colour;
+      const pityStacks = state.pity[family] || 0;
+      const shiftBase = weatherToday(state) === 'heat' ? HEAT_SHIFT_MUTATION : SHIFT_MUTATION;
+      const shiftChance = Math.min(0.9, shiftBase + pityStacks * 0.10);
+      if (rng() < shiftChance) {
+        mutated = true;
+        // Wonders: only a colour-shift on a cross carrying a pattern
+        // inherited (or echoed) from a parent — never from plain parents.
+        if (pattern && patternFromParent && rng() < WONDER_CHANCE) {
+          colour = WONDER_IDS[Math.floor(rng() * WONDER_IDS.length)];
+          wonder = true;
+        } else {
+          colour = shiftColour(colour);
+        }
+      }
+    }
+
+    // ancestry: the first pattern seen anywhere in this seed's line
+    const ancestryPattern = pattern || A.pattern || B.pattern || A.ancestryPattern || B.ancestryPattern || null;
+    const ancestryAge = pattern ? 0 : (ancestryPattern ? Math.min(A.ancestryPattern === ancestryPattern ? (A.ancestryAge || 0) + 1 : 99,
+                                                               B.ancestryPattern === ancestryPattern ? (B.ancestryAge || 0) + 1 : 99) : 0);
+    const seed = { colour, shape, pattern, parents: [nameA, nameB],
+                   ancestryPattern, ancestryAge: ancestryPattern ? ancestryAge : 0,
+                   mutated, wonder, echoed };
+    if (echoed) state.echoNoted = true;
+
+    // pity bookkeeping (clones don't move the bees)
+    if (!isClone) {
+      const key = varietyKey(colour, shape, pattern);
+      const known = !!state.journal[key] || !!state.seenSeeds[key];
+      if (known) state.pity[colour] = (state.pity[colour] || 0) + 1;
+      else state.pity[colour] = 0; // a new-variety outcome resets the family
+      state.seenSeeds[key] = true;
+    }
+    return seed;
+  }
+
+  // Cross two BLOOMING pots. Both blooms are consumed; 1 seed always
+  // lands in the satchel — 2 on a rainy morning, the second a fully
+  // independent roll from the same parents (never a fake duplicate).
+  function cross(state, idxA, idxB) {
+    const A = state.pots[idxA], B = state.pots[idxB];
+    if (!A || !B || idxA === idxB) return null;
+    if (A.stage !== BLOOM || B.stage !== BLOOM) return null;
+    const first = rollSeed(state, A, B);
+    state.pots[idxA] = null;
+    state.pots[idxB] = null;
+    state.satchel.push(first);
+    if (weatherToday(state) === 'rain') state.satchel.push(rollSeed(state, A, B));
+    return first;
+  }
+
+  function pityTotal(state) { return Object.values(state.pity || {}).reduce((a, b) => a + b, 0); }
+
+  // The overnight resolution: the whole game in one batch. The
+  // calendar advances FIRST, and the NEW morning's weather governs
+  // the whole resolution — which is why the forecast (computed
+  // through the same weatherOnDay door) always comes true.
+  function nextMorning(state) {
+    const changed = [];
+    const nipped = [];
+    state.lastDiscoveries = [];
+    state.date = addDaysISO(state.date, 1);
+    state.dayIndex = (state.dayIndex | 0) + 1;
+    const weather = weatherToday(state);
+    const auto = autoWatered(state, weather); // rain / self-watering / gutter
+    const cloche = ownsUpgrade(state, 'cloche');
+    for (let i = 0; i < potCount(state); i++) {
+      const p = state.pots[i];
+      if (!p) continue;
+      if (p.watered || auto.has(i)) {
+        if (p.stage < BLOOM) {
+          p.stage++; changed.push(i);
+          if (p.stage === BLOOM) { // discovery counts at first BLOOM
+            const key = potKey(p);
+            if (!state.journal[key]) {
+              const entry = { key, name: potName(p), colour: p.colour, shape: p.shape,
+                pattern: p.pattern || null, parents: p.parents || null, morning: state.morning + 1 };
+              state.journal[key] = entry;
+              state.lastDiscoveries.push(entry);
+            }
+          }
+        }
+        p.dry = 0;
+      } else {
+        // paused, never harmed beyond a droop — but heat dries a pot
+        // twice as fast (dry +2 instead of +1)
+        p.dry += weather === 'heat' ? 2 : 1;
+      }
+      p.watered = false;
+      // Frost nip: an unprotected plant not yet in bloom is nipped
+      // back ONE stage — never below the seed stage, never killed,
+      // and the journal / satchel / variety are untouched. A plant
+      // that reached bloom this very morning is safe. The Brass
+      // Cloche prevents all nipping.
+      if (weather === 'frost' && !cloche && p.stage > 0 && p.stage < BLOOM) {
+        p.stage--; nipped.push(i);
+      }
+    }
+    state.lastMorning = { weather, nipped, date: state.date };
+    state.morning++;
+    // One new order arrives with the morning — unless two are already
+    // waiting, in which case none arrives and nothing is lost. Orders
+    // never expire.
+    if (Array.isArray(state.orders) && state.orders.length < MAX_WAITING) arriveOrder(state);
+    return changed;
+  }
+
+  function harvest(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || p.stage !== BLOOM) return 0;
+    const pay = potValue(p);
+    state.coins += pay;
+    state.harvested++;
+    state.pots[potIdx] = null;
+    return pay;
+  }
+
+  function journalCount(state) { return Object.keys(state.journal).length; }
+
+  function serialize(state) {
+    // Weather is derived from the calendar date and is NEVER saved;
+    // the transient morning report and celebration flags go with it.
+    const copy = Object.assign({}, state);
+    delete copy.lastMorning;
+    delete copy.lastDiscoveries;
+    return JSON.stringify(copy);
+  }
+
+  function migrateV1(s) { // a Pass 1 save: add the Pass 2 fields, keep the garden
+    const g = newGame(s.seed);
+    g.coins = s.coins; g.morning = s.morning; g.harvested = s.harvested | 0;
+    g.pots = s.pots.map(p => {
+      if (!p) return null;
+      const v = VARIETIES[p.variety];
+      if (!v) return null;
+      return { variety: p.variety, colour: v.colour, shape: v.shape, pattern: null,
+        parents: null, ancestryPattern: null, ancestryAge: 0,
+        stage: p.stage, watered: !!p.watered, dry: p.dry | 0 };
+    });
+    return g;
+  }
+
+  function migrateVillage(s) { // a pre-Pass-3 save gains the village, with one order waiting
+    s.orders = [];
+    s.villagers = freshVillagers();
+    s.lifetimeOrders = 0;
+    s.orderSeq = 0;
+    s.lastVillager = null;
+    s.v = 3;
+    arriveOrder(s);
+    return s;
+  }
+
+  function migrateCalendar(s) { // a pre-Pass-4 save gains the calendar + the shop
+    s.date = todayISO(); // its calendar begins the day the save first meets Pass 4
+    s.dayIndex = 0;
+    s.upgrades = {};
+    s.glazeOn = false;
+    s.lastMorning = null;
+    s.v = 4;
+    return s;
+  }
+
+  function deserialize(json) {
+    try {
+      const s = typeof json === 'string' ? JSON.parse(json) : json;
+      if (!s || !Array.isArray(s.pots) || (s.pots.length !== POT_COUNT && s.pots.length !== POT_COUNT * 2)) return null;
+      if (typeof s.coins !== 'number' || typeof s.morning !== 'number') return null;
+      if (s.v === 1) { // Pass 1 save: validate the old shape, then migrate v2 -> village -> calendar
+        if (s.pots.length !== POT_COUNT) return null; // v1 gardens always had 6 pots
+        for (const p of s.pots) {
+          if (p == null) continue;
+          if (!VARIETIES[p.variety] || typeof p.stage !== 'number' || p.stage < 0 || p.stage > BLOOM) return null;
+        }
+        return migrateCalendar(migrateVillage(migrateV1(s)));
+      }
+      // v2 / v3 shape
+      for (const p of s.pots) {
+        if (p == null) continue;
+        if (!COLOURS[p.colour] || !SHAPES.includes(p.shape)) return null;
+        if (typeof p.stage !== 'number' || p.stage < 0 || p.stage > BLOOM) return null;
+        p.pattern = p.pattern || null; p.parents = p.parents || null;
+        p.ancestryPattern = p.ancestryPattern || null; p.ancestryAge = p.ancestryAge | 0;
+        p.watered = !!p.watered; p.dry = p.dry | 0;
+      }
+      if (!Array.isArray(s.satchel)) s.satchel = [];
+      s.satchel = s.satchel.filter(sd => sd && COLOURS[sd.colour] && SHAPES.includes(sd.shape));
+      if (!s.journal || typeof s.journal !== 'object') s.journal = starterJournal();
+      if (!s.seenSeeds || typeof s.seenSeeds !== 'object') s.seenSeeds = {};
+      if (!s.pity || typeof s.pity !== 'object') s.pity = {};
+      s.crossCount = s.crossCount | 0; s.harvested = s.harvested | 0;
+      s.echoNoted = !!s.echoNoted; s.lastDiscoveries = [];
+      if (s.v === 2) return migrateCalendar(migrateVillage(s)); // Pass 2 save: garden untouched, village + calendar added
+      // v3: validate / repair the village fields
+      if (!s.villagers || typeof s.villagers !== 'object') s.villagers = freshVillagers();
+      for (const id of VILLAGER_IDS) {
+        const rec = s.villagers[id];
+        if (!rec || typeof rec !== 'object') { s.villagers[id] = { filled: 0, beat: 0, heard: [] }; continue; }
+        rec.filled = rec.filled | 0;
+        rec.beat = Math.min(Math.max(rec.beat | 0, 0), VILLAGERS[id].beats.length - 1);
+        if (!Array.isArray(rec.heard)) rec.heard = [];
+        rec.heard = rec.heard.filter(b => Number.isInteger(b) && b >= 0 && b < VILLAGERS[id].beats.length);
+      }
+      if (!Array.isArray(s.orders)) s.orders = [];
+      s.orders = s.orders.filter(o => o && VILLAGERS[o.villager] && o.count === ORDER_COUNT)
+                           .slice(0, MAX_WAITING)
+                           .map(o => ({ villager: o.villager, beat: Math.min(Math.max(o.beat | 0, 0), VILLAGERS[o.villager].beats.length - 1),
+                                        count: ORDER_COUNT, arrived: o.arrived | 0 }));
+      s.lifetimeOrders = s.lifetimeOrders | 0;
+      s.orderSeq = s.orderSeq | 0;
+      if (!VILLAGERS[s.lastVillager]) s.lastVillager = s.orders.length ? s.orders[s.orders.length - 1].villager : null;
+      if (s.v === 3) return migrateCalendar(s); // Pass 3 save: village kept, calendar + shop added
+      // v4: validate / repair the calendar + shop fields
+      if (!isValidISO(s.date)) s.date = DEFAULT_START_DATE;
+      s.dayIndex = Math.max(0, s.dayIndex | 0);
+      if (!s.upgrades || typeof s.upgrades !== 'object') s.upgrades = {};
+      for (const id of Object.keys(s.upgrades)) if (!UPGRADES[id]) delete s.upgrades[id];
+      if (s.upgrades.bench2 && s.pots.length === POT_COUNT) while (s.pots.length < POT_COUNT * 2) s.pots.push(null);
+      if (s.pots.length === POT_COUNT * 2) s.upgrades.bench2 = true; // a 12-pot garden owns the bench by fact
+      s.glazeOn = !!s.glazeOn && !!s.upgrades.glaze;
+      s.lastMorning = null;
+      s.v = 4;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  return { STAGES, BLOOM, VARIETIES, POT_COUNT, START_COINS, DROOP_AFTER,
+           COLOURS, WHEEL, SHAPES, SHAPE_WORD, PATTERNS, WONDER_IDS,
+           PATTERN_MUTATION, SHIFT_MUTATION, PATTERN_INHERIT, ECHO_CHANCE,
+           blendColour, shiftColour, varietyName, varietyKey, valueFor,
+           mulberry32, newGame, plant, plantSatchel, water, waterAll, isDrooping,
+           cross, pityTotal, nextMorning, harvest, journalCount,
+           VILLAGERS, VILLAGER_IDS, ORDER_COUNT, MAX_WAITING, colourName,
+           arriveOrder, orderPayout, fulfilOrder, declineOrder, revealedTastes, potValue,
+           DEFAULT_START_DATE, FROST_GRACE_DAYS, HEAT_SHIFT_MUTATION, WEATHERS, WEATHER_WEIGHTS,
+           isValidISO, todayISO, addDaysISO, seasonForDate, formatDate,
+           weatherForDate, weatherToday, forecastFor,
+           UPGRADES, UPGRADE_IDS, ownsUpgrade, potCount, buyUpgrade, toggleGlaze, autoWatered,
+           serialize, deserialize };
+})();
+// === CORE END ===
+
+/* ---------------- UI ---------------- */
+const SAVE_KEY = 'tg_save_v1', SOUND_KEY = 'tg_sound_v1';
+function todayISO() { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+let state = TGCore.deserialize(localStorage.getItem(SAVE_KEY)) || TGCore.newGame(null, todayISO()); // a new garden starts on today's real date
+let soundOn = localStorage.getItem(SOUND_KEY) !== 'off';
+let pickerPot = -1;
+let crossMode = false;
+let crossPicks = [];
+let fulfilMode = false;
+let fulfilOrderIdx = -1;
+let fulfilPicks = [];
+
+function save() { localStorage.setItem(SAVE_KEY, TGCore.serialize(state)); }
+
+/* ---- tiny synth ---- */
+let AC = null;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, type, gain) {
+  if (!soundOn) return; const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  const t = c.currentTime + t0;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain || 0.08, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function sfxWater() { [1320, 1180, 990, 880].forEach((f, i) => tone(f, i * 0.055, 0.09, 'triangle', 0.045)); }
+function sfxChime() { tone(659.25, 0, 0.5, 'sine', 0.07); tone(987.77, 0.09, 0.6, 'sine', 0.06); }
+function sfxPop() { tone(520, 0, 0.1, 'triangle', 0.09); tone(1040, 0.05, 0.16, 'sine', 0.07); tone(1560, 0.1, 0.2, 'sine', 0.04); }
+function sfxCross() { tone(783.99, 0, 0.3, 'sine', 0.06); tone(1046.5, 0.08, 0.35, 'sine', 0.06); tone(1318.5, 0.16, 0.45, 'sine', 0.05); }
+function sfxNew() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.09, 0.5, 'sine', 0.07)); }
+function sfxBell() { tone(1567.98, 0, 0.4, 'sine', 0.05); tone(2093, 0.02, 0.3, 'sine', 0.03); }
+
+/* ---- plant drawing (inline SVG per stage x colour/shape/pattern) ---- */
+function petalPath(shape, r) {
+  if (shape === 'star') { // five pointed petals: tip, inner notch, tip…
+    let d = '';
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+      const x1 = Math.cos(a) * r, y1 = Math.sin(a) * r;
+      const am = a + Math.PI / 5, xm = Math.cos(am) * r * 0.45, ym = Math.sin(am) * r * 0.45;
+      d += (i ? 'L' : 'M') + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' L' + xm.toFixed(1) + ' ' + ym.toFixed(1) + ' ';
+    }
+    return d + 'Z';
+  }
+  if (shape === 'cup') {
+    return 'M' + (-r) + ' ' + (-r * 0.2) + ' Q' + (-r * 0.9) + ' ' + (r * 0.9) + ' 0 ' + (r * 0.85)
+         + ' Q' + (r * 0.9) + ' ' + (r * 0.9) + ' ' + r + ' ' + (-r * 0.2)
+         + ' L' + (r * 0.55) + ' ' + (-r * 0.75) + ' L0 ' + (-r * 0.25)
+         + ' L' + (-r * 0.55) + ' ' + (-r * 0.75) + ' Z';
+  }
+  if (shape === 'frill') { // ruffled ring of scallops
+    let d = '';
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, a2 = ((i + 1) / n) * Math.PI * 2;
+      const x1 = Math.cos(a) * r, y1 = Math.sin(a) * r;
+      const xm = Math.cos((a + a2) / 2) * r * 1.22, ym = Math.sin((a + a2) / 2) * r * 1.22;
+      const x2 = Math.cos(a2) * r, y2 = Math.sin(a2) * r;
+      d += (i ? 'L' : 'M') + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q' + xm.toFixed(1) + ' ' + ym.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' ';
+    }
+    return d + 'Z';
+  }
+  // round: five soft circles
+  let d = '';
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+    const cx = Math.cos(a) * r * 0.55, cy = Math.sin(a) * r * 0.55;
+    d += 'M' + (cx + r * 0.5) + ' ' + cy + ' A' + (r * 0.5) + ' ' + (r * 0.5) + ' 0 1 0 ' + cx + ' ' + (cy + r * 0.5)
+       + ' A' + (r * 0.5) + ' ' + (r * 0.5) + ' 0 1 0 ' + (cx + r * 0.5) + ' ' + cy + ' ';
+  }
+  return d;
+}
+// A bloom head centred on 0,0 — used in pots, picker, journal.
+function bloomHead(colourId, shape, pattern, r, uid) {
+  const c = TGCore.COLOURS[colourId];
+  const d = petalPath(shape, r);
+  let s = '';
+  if (c.wonder) s += '<circle r="' + (r * 1.45) + '" fill="' + c.hex + '" opacity="0.35"/>';
+  s += '<defs><linearGradient id="lg' + uid + '" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0" stop-color="#ffffff" stop-opacity=".42"/>' +
+    '<stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>' +
+    '<stop offset=".78" stop-color="#000000" stop-opacity="0"/>' +
+    '<stop offset="1" stop-color="#000000" stop-opacity=".30"/></linearGradient>' +
+    '<radialGradient id="cg' + uid + '" cx=".38" cy=".34" r=".9">' +
+    '<stop offset="0" stop-color="#ffe9a8"/><stop offset=".55" stop-color="#c9962e"/>' +
+    '<stop offset="1" stop-color="#8a6420"/></radialGradient></defs>';
+  s += '<path d="' + d + '" fill="' + c.deep + '" opacity="0.55" transform="translate(0 ' + (r * 0.09).toFixed(1) + ')"/>';
+  s += '<path d="' + d + '" fill="' + c.hex + '" stroke="' + c.deep + '" stroke-width="1.2"/>';
+  s += '<path d="' + d + '" fill="url(#lg' + uid + ')"/>';
+  if (pattern === 'striped') {
+    s += '<clipPath id="pc' + uid + '"><path d="' + d + '"/></clipPath>' +
+      '<g clip-path="url(#pc' + uid + ')" stroke="rgba(255,255,255,.75)" stroke-width="' + (r * 0.22) + '">' +
+      '<line x1="' + (-r) + '" y1="' + (-r * 0.7) + '" x2="' + r + '" y2="' + (-r * 0.7) + '"/>' +
+      '<line x1="' + (-r) + '" y1="0" x2="' + r + '" y2="0"/>' +
+      '<line x1="' + (-r) + '" y1="' + (r * 0.7) + '" x2="' + r + '" y2="' + (r * 0.7) + '"/></g>';
+  } else if (pattern === 'spotted') {
+    s += '<g fill="' + c.deep + '" opacity="0.65">' +
+      '<circle cx="' + (-r * 0.4) + '" cy="' + (-r * 0.3) + '" r="' + (r * 0.16) + '"/>' +
+      '<circle cx="' + (r * 0.45) + '" cy="' + (-r * 0.1) + '" r="' + (r * 0.13) + '"/>' +
+      '<circle cx="0" cy="' + (r * 0.5) + '" r="' + (r * 0.15) + '"/>' +
+      '<circle cx="' + (r * 0.1) + '" cy="' + (-r * 0.55) + '" r="' + (r * 0.11) + '"/></g>';
+  } else if (pattern === 'edged') {
+    // the edge tone deepens the petal's own colour family — never a
+    // pale rim on a pale flower (white/cream get a dark brass edge)
+    const edgeTone = colourId === 'white' ? '#a87f2e' : colourId === 'cream' ? '#b57f1e' : c.deep;
+    s += '<path d="' + d + '" fill="none" stroke="' + edgeTone + '" stroke-width="' + (r * 0.24) + '" opacity="0.95"/>';
+  }
+  s += '<circle r="' + (r * 0.32) + '" fill="url(#cg' + uid + ')"/>' +
+    '<circle cx="' + (-r * 0.1).toFixed(1) + '" cy="' + (-r * 0.12).toFixed(1) + '" r="' + (r * 0.1).toFixed(1) + '" fill="#fff3c4" opacity="0.85"/>';
+  return s;
+}
+function plantSVG(pot, i) {
+  const c = TGCore.COLOURS[pot.colour];
+  const stem = '<path d="M33 70 C 31 54, 35 45, 33 33" stroke="#4a7a33" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M31.7 69 C 30 54, 33.6 45.5, 31.9 34" stroke="rgba(255,255,220,.35)" stroke-width="1.1" fill="none" stroke-linecap="round"/>';
+  const leaf = '<path d="M33 57.5 Q 18 53.5, 14 42.5 Q 30 44.5, 33 55.5 Z" fill="#3e6b29" opacity="0.55"/>' +
+    '<path d="M33 56 Q 18 52, 14 41 Q 30 43, 33 54 Z" fill="#5d9440"/>' +
+    '<path d="M32 54.5 Q 24 51, 16.5 43" stroke="#3e6b29" stroke-width="1" fill="none" opacity="0.55"/>';
+  const leaf2 = '<path d="M33 62.5 Q 48 58.5, 52 48.5 Q 36 50.5, 33 60.5 Z" fill="#4a7a33" opacity="0.5"/>' +
+    '<path d="M33 61 Q 48 57, 52 47 Q 36 49, 33 59 Z" fill="#6fa34c"/>' +
+    '<path d="M34 59.5 Q 42 55, 49.5 49" stroke="#4a7a33" stroke-width="1" fill="none" opacity="0.5"/>';
+  if (pot.stage === 0)
+    return '<svg width="66" height="72" viewBox="0 0 66 72"><ellipse cx="26" cy="65" rx="4.4" ry="2.8" fill="#6b4423"/><ellipse cx="41" cy="66" rx="3.8" ry="2.4" fill="#7d5230"/><ellipse cx="24.6" cy="64.2" rx="1.5" ry=".85" fill="rgba(255,240,200,.55)"/><ellipse cx="39.8" cy="65.2" rx="1.2" ry=".7" fill="rgba(255,240,200,.45)"/></svg>';
+  if (pot.stage === 1)
+    return '<svg width="66" height="72" viewBox="0 0 66 72"><path d="M33 70 C 33 61, 33 55, 33 48" stroke="#4a7a33" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 50 Q 19 48, 15 38 Q 30 39, 33 48 Z" fill="#6fa34c"/><path d="M33 49 Q 24.5 47.5, 19.5 41.5 Q 29 42, 33 47.5 Z" fill="rgba(30,60,18,.28)"/><path d="M33 50 Q 47 48, 51 38 Q 36 39, 33 48 Z" fill="#5d9440"/><path d="M33 49 Q 41.5 47.5, 46.5 41.5 Q 37 42, 33 47.5 Z" fill="rgba(255,255,230,.22)"/></svg>';
+  if (pot.stage === 2)
+    return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 +
+      '<path d="M33 9 C 42 18, 43 28, 33 36 C 23 28, 24 18, 33 9 Z" fill="' + c.hex + '" opacity="0.75"/>' +
+      '<path d="M33 9 C 36 19, 36 27, 33 36 C 30 27, 30 19, 33 9 Z" fill="' + c.deep + '" opacity="0.5"/>' +
+      '<path d="M28.6 13.5 C 26 20, 25.8 26.5, 28.2 32.5 C 26.2 26, 26.2 19.5, 28.6 13.5 Z" fill="rgba(255,255,255,.35)"/></svg>';
+  return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 +
+    '<g transform="translate(33 22)">' + bloomHead(pot.colour, pot.shape, pot.pattern, 17.5, 'p' + i) + '</g></svg>';
+}
+
+/* ---- render ---- */
+const potsEl = document.getElementById('pots');
+const pots2El = document.getElementById('pots2');
+const WEATHER_WORD = { clear: 'Clear', grey: 'Grey', rain: 'Rain', heat: 'Heat', frost: 'Frost' };
+const WEATHER_ICON = { clear: '☀️', grey: '☁️', rain: '🌧️', heat: '🌡️', frost: '❄️' };
+const FORECAST_LINE = {
+  clear: 'Tomorrow looks clear and bright.',
+  grey: 'Tomorrow will be grey and quiet.',
+  rain: 'Tomorrow smells of rain — the whole bench will be watered, and crosses will give two seeds.',
+  heat: 'Tomorrow will be hot — water well, and crosses may turn strange colours.',
+  frost: 'Frost tomorrow — tender sprouts will be nipped back a stage.',
+};
+function render() {
+  const weather = TGCore.weatherToday(state);
+  const season = TGCore.seasonForDate(state.date);
+  const house = document.getElementById('house');
+  house.dataset.weather = weather;
+  house.dataset.season = season;
+  document.getElementById('morningChip').textContent = 'Morning ' + state.morning;
+  document.getElementById('dateChip').textContent =
+    TGCore.formatDate(state.date) + ' · ' + season + ' · ' + WEATHER_ICON[weather] + ' ' + WEATHER_WORD[weather];
+  const fc = TGCore.forecastFor(state);
+  document.getElementById('forecastLine').innerHTML = '<b>' +
+    (fc === 'frost' && TGCore.ownsUpgrade(state, 'cloche')
+      ? 'Frost tomorrow — but the brass cloche will keep every pot safe.'
+      : FORECAST_LINE[fc]) + '</b>';
+  document.getElementById('coinChip').textContent = '🪙 ' + state.coins;
+  document.getElementById('soundBtn').textContent = soundOn ? '♪' : '✕';
+  document.getElementById('soundBtn').style.opacity = soundOn ? '1' : '.55';
+  document.getElementById('journalBtn').textContent = '📖 Journal · ' + TGCore.journalCount(state) + ' of 40+';
+  document.getElementById('satchBtn').textContent = '🎒 Satchel · ' + state.satchel.length;
+  const bees = TGCore.pityTotal(state);
+  document.getElementById('beeLine').textContent = bees > 0 ? '🐝 the bees seem busy…' : '';
+  document.getElementById('crossBtn').classList.toggle('on', crossMode);
+  const bar = document.getElementById('crossBar');
+  bar.classList.toggle('open', crossMode);
+  if (crossMode) {
+    const names = crossPicks.map(i => TGCore.varietyName(state.pots[i].colour, state.pots[i].shape, state.pots[i].pattern));
+    document.getElementById('crossText').textContent = crossPicks.length === 0
+      ? 'Crossing: tap two blooms — both go into the cross.'
+      : 'Crossing: ' + names.join(' × ') + (crossPicks.length === 1 ? ' — one more…' : '');
+    document.getElementById('crossGo').disabled = crossPicks.length !== 2;
+  }
+  const fbar = document.getElementById('fulfilBar');
+  fbar.classList.toggle('open', fulfilMode);
+  if (fulfilMode && state.orders[fulfilOrderIdx]) {
+    const ord = state.orders[fulfilOrderIdx];
+    const def = TGCore.VILLAGERS[ord.villager];
+    const preview = fulfilPicks.length === ord.count ? TGCore.orderPayout(state, fulfilOrderIdx, fulfilPicks) : null;
+    document.getElementById('fulfilText').textContent =
+      'Bouquet for ' + def.name + ': ' + fulfilPicks.length + ' of ' + ord.count + ' blooms picked.' +
+      (preview ? ' It would fetch ' + preview.total + ' 🪙' + (preview.bonusHit ? ' — those are favourites!' : '') : '');
+    document.getElementById('fulfilGo').disabled = fulfilPicks.length !== ord.count;
+  }
+  renderOrders();
+  document.getElementById('benchHint').style.display = state.pots.every(p => !p) ? '' : 'none';
+  potsEl.innerHTML = '';
+  pots2El.innerHTML = '';
+  document.getElementById('bench2').classList.toggle('owned', TGCore.ownsUpgrade(state, 'bench2'));
+  state.pots.forEach((pot, i) => {
+    const b = document.createElement('button');
+    let cls = 'pot' + (state.glazeOn ? ' glazed' : '') + (pot && pot.watered ? ' watered' : '') + (pot && TGCore.isDrooping(pot) ? ' droop' : '') + (pot && pot.stage === TGCore.BLOOM ? ' bloom' : '');
+    if ((crossMode || fulfilMode) && pot && pot.stage === TGCore.BLOOM) cls += ' pickable';
+    const pickIdx = (crossMode ? crossPicks : fulfilPicks).indexOf(i);
+    if (pickIdx >= 0) cls += ' picked';
+    b.className = cls;
+    b.dataset.pot = i;
+    if (!pot) {
+      b.innerHTML = '<div class="plant"><svg width="66" height="72" viewBox="0 0 66 72"></svg></div><div class="soil"></div><div class="clay"></div><div class="saucer"></div><div class="label emptyLabel">empty pot</div><div class="hint emptyHint">tap to plant</div>';
+    } else {
+      const name = TGCore.varietyName(pot.colour, pot.shape, pot.pattern);
+      const stageName = TGCore.STAGES[pot.stage];
+      let hint;
+      if (fulfilMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'in the bouquet' : 'tap to pick for the bouquet') : stageName + ' — only blooms can be picked';
+      else if (crossMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'chosen for the cross' : 'tap to choose for the cross') : stageName + ' — blooms can be crossed';
+      else if (pot.stage === TGCore.BLOOM) hint = 'tap to harvest · +' + TGCore.valueFor(pot.colour, pot.shape, pot.pattern) + '🪙';
+      else if (pot.watered) hint = 'watered ✓ growing tonight';
+      else if (TGCore.isDrooping(pot)) hint = 'thirsty — tap to water';
+      else hint = 'tap to water';
+      b.innerHTML = '<div class="plant">' + plantSVG(pot, i) + '</div>' +
+        (pickIdx >= 0 ? '<div class="pickn">' + (pickIdx + 1) + '</div>' : '') +
+        (pot.watered ? '<div class="drop">💧</div>' : '') +
+        '<div class="soil"></div><div class="clay"></div><div class="saucer"></div>' +
+        '<div class="label">' + name + ' · ' + stageName + '</div><div class="hint">' + hint + '</div>';
+    }
+    b.addEventListener('click', () => onPot(i));
+    (i < TGCore.POT_COUNT ? potsEl : pots2El).appendChild(b);
+  });
+}
+
+/* ---- drawn villager faces (Visual Pass) ----
+   Simple warm portraits in the game's flat drawn style. Each villager
+   is distinct: age, hair and skin tone differ, plus one signature —
+   Abernathy's bun and glasses, Tomás's moustache, June's curls and
+   brass star clip, Holt's flat cap and white moustache, Priya's long
+   dark hair and gold earrings. */
+function villagerFace(id) {
+  const eyes = '<ellipse cx="19.5" cy="23" rx="1.25" ry="1.65" fill="#3a2a18"/><ellipse cx="28.5" cy="23" rx="1.25" ry="1.65" fill="#3a2a18"/>';
+  let s = '<svg viewBox="0 0 48 48" aria-hidden="true">';
+  if (id === 'abernathy') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#7d8b5a"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#e0aa7e"/>' +
+      '<circle cx="13" cy="24" r="2.6" fill="#f0c39a"/><circle cx="35" cy="24" r="2.6" fill="#f0c39a"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#f0c39a"/>' +
+      '<circle cx="24" cy="5.5" r="5" fill="#cfc8bd"/>' +
+      '<path d="M12.5 21 C12 9,36 9,35.5 21 C33 13.5,15 13.5,12.5 21 Z" fill="#cfc8bd"/>' +
+      '<circle cx="16.8" cy="28" r="2.4" fill="#e89a7a" opacity=".35"/><circle cx="31.2" cy="28" r="2.4" fill="#e89a7a" opacity=".35"/>' +
+      eyes +
+      '<path d="M24 25.5 Q25.2 27.5 24 28.6" stroke="#d69a68" fill="none" stroke-width="1.1"/>' +
+      '<path d="M20.5 31 Q24 33.4 27.5 31" stroke="#9a5a3c" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="19.5" cy="23" r="4.6" fill="rgba(255,255,255,.13)" stroke="#6e5636" stroke-width="1.3"/>' +
+      '<circle cx="28.5" cy="23" r="4.6" fill="rgba(255,255,255,.13)" stroke="#6e5636" stroke-width="1.3"/>';
+  } else if (id === 'tomas') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#b85a30"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#9c6536"/>' +
+      '<circle cx="13" cy="24" r="2.6" fill="#b57a48"/><circle cx="35" cy="24" r="2.6" fill="#b57a48"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#b57a48"/>' +
+      '<path d="M12.8 20.5 C12.5 8.5,35.5 8.5,35.2 20.5 C33.5 12.8,14.5 12.8,12.8 20.5 Z" fill="#2e1f16"/>' +
+      '<path d="M15.8 19.6 Q19.3 18.2 22.8 19.6" stroke="#2e1f16" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25.2 19.6 Q28.7 18.2 32.2 19.6" stroke="#2e1f16" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      eyes +
+      '<path d="M24 25.5 Q25.2 27.5 24 28.4" stroke="#8a5a30" fill="none" stroke-width="1.1"/>' +
+      '<ellipse cx="24" cy="29.8" rx="5.2" ry="1.9" fill="#2e1f16"/>' +
+      '<path d="M21 33.2 Q24 35 27 33.2" stroke="#6e3a1e" stroke-width="1.3" fill="none" stroke-linecap="round"/>';
+  } else if (id === 'june') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#c96a8b"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#74452a"/>' +
+      '<circle cx="12" cy="17" r="4.2" fill="#241611"/><circle cx="15" cy="10" r="4.6" fill="#241611"/>' +
+      '<circle cx="21" cy="6.8" r="4.8" fill="#241611"/><circle cx="27" cy="6.8" r="4.8" fill="#241611"/>' +
+      '<circle cx="33" cy="10" r="4.6" fill="#241611"/><circle cx="36" cy="17" r="4.2" fill="#241611"/>' +
+      '<circle cx="11.5" cy="24" r="3.4" fill="#241611"/><circle cx="36.5" cy="24" r="3.4" fill="#241611"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#8a5632"/>' +
+      '<path d="M12.8 20 C12.5 9,35.5 9,35.2 20 C33 13,15 13,12.8 20 Z" fill="#241611"/>' +
+      '<path d="M15.8 19.8 Q19.3 18.4 22.8 19.8" stroke="#241611" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25.2 19.8 Q28.7 18.4 32.2 19.8" stroke="#241611" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      eyes +
+      '<circle cx="17" cy="27" r=".7" fill="#5f3a20" opacity=".55"/><circle cx="15.8" cy="28.6" r=".7" fill="#5f3a20" opacity=".55"/>' +
+      '<circle cx="31" cy="27" r=".7" fill="#5f3a20" opacity=".55"/><circle cx="32.2" cy="28.6" r=".7" fill="#5f3a20" opacity=".55"/>' +
+      '<path d="M24 25.5 Q25.2 27.5 24 28.6" stroke="#6e4525" fill="none" stroke-width="1.1"/>' +
+      '<path d="M19.5 30.5 Q24 34.2 28.5 30.5" stroke="#4a2a16" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      '<g transform="translate(33 12.5)"><path d="M0 -4 L1.2 -1.4 L4 -1.2 L1.9 0.9 L2.6 3.8 L0 2.2 L-2.6 3.8 L-1.9 0.9 L-4 -1.2 L-1.2 -1.4 Z" fill="#eec44f" stroke="#b8860b" stroke-width=".6"/></g>';
+  } else if (id === 'holt') {
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#5f6e7a"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#d3a26e"/>' +
+      '<circle cx="13" cy="24" r="2.6" fill="#e9bd8d"/><circle cx="35" cy="24" r="2.6" fill="#e9bd8d"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#e9bd8d"/>' +
+      '<ellipse cx="12.6" cy="22" rx="2" ry="5" fill="#d8d2c6"/><ellipse cx="35.4" cy="22" rx="2" ry="5" fill="#d8d2c6"/>' +
+      '<rect x="15.3" y="18.4" width="7.2" height="2.5" rx="1.2" fill="#d8d2c6"/>' +
+      '<rect x="25.5" y="18.4" width="7.2" height="2.5" rx="1.2" fill="#d8d2c6"/>' +
+      '<ellipse cx="19.5" cy="23.5" rx="1.25" ry="1.65" fill="#3a2a18"/><ellipse cx="28.5" cy="23.5" rx="1.25" ry="1.65" fill="#3a2a18"/>' +
+      '<path d="M24 26 Q25.2 28 24 29" stroke="#c08d54" fill="none" stroke-width="1.1"/>' +
+      '<ellipse cx="24" cy="30" rx="6" ry="2.5" fill="#d8d2c6"/>' +
+      '<path d="M21.5 33.6 Q24 34.8 26.5 33.6" stroke="#9a6a3c" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M10.5 13.5 L37.5 13.5 L34 5.5 L14 5.5 Z" fill="#6e5136"/>' +
+      '<ellipse cx="24" cy="14" rx="14.5" ry="2.3" fill="#543d24"/>';
+  } else { // priya
+    s += '<path d="M7 48 C9 38,16 34.5,24 34.5 C32 34.5,39 38,41 48 Z" fill="#3f7a72"/>' +
+      '<rect x="10" y="5" width="28" height="43" rx="13" fill="#17110d"/>' +
+      '<rect x="21" y="30" width="6" height="6" fill="#653d20"/>' +
+      '<ellipse cx="24" cy="23" rx="11" ry="12.5" fill="#7c4c2a"/>' +
+      '<path d="M13 20.5 C12.8 9,35.2 9,35 20.5 C32.5 12.5,15.5 12.5,13 20.5 Z" fill="#17110d"/>' +
+      '<circle cx="31.5" cy="10.5" r="1.6" fill="#eec44f"/>' +
+      '<path d="M15.8 19.8 Q19.3 18.4 22.8 19.8" stroke="#17110d" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M25.2 19.8 Q28.7 18.4 32.2 19.8" stroke="#17110d" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
+      eyes +
+      '<circle cx="13.1" cy="27.5" r="1.5" fill="#eec44f"/><circle cx="34.9" cy="27.5" r="1.5" fill="#eec44f"/>' +
+      '<path d="M24 25.5 Q25.2 27.5 24 28.6" stroke="#59371e" fill="none" stroke-width="1.1"/>' +
+      '<path d="M20.5 31 Q24 33.2 27.5 31" stroke="#3f2412" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  }
+  s += '<path d="M24 10.5 A 11 12.5 0 0 1 24 35.5 A 8 12.5 0 0 0 24 10.5 Z" fill="rgba(110,62,28,.13)"/>' +
+    '<ellipse cx="17.5" cy="12.5" rx="6.5" ry="3.4" fill="rgba(255,255,255,.20)" transform="rotate(-18 17.5 12.5)"/>';
+  return s + '</svg>';
+}
+
+/* ---- orders on the bench ---- */
+function renderOrders() {
+  const wrap = document.getElementById('orders');
+  wrap.innerHTML = '';
+  state.orders.forEach((ord, oi) => {
+    const def = TGCore.VILLAGERS[ord.villager];
+    const rev = TGCore.revealedTastes(state, ord.villager);
+    const learned = [];
+    if (rev.colour) learned.push('loves ' + TGCore.colourName(rev.colour));
+    if (rev.shape) learned.push('loves ' + rev.shape + ' shapes');
+    if (rev.dislike) learned.push('not fond of ' + TGCore.colourName(rev.dislike));
+    const card = document.createElement('div');
+    card.className = 'orderCard';
+    card.dataset.order = oi;
+    card.innerHTML =
+      '<div class="face">' + villagerFace(def.id) + '</div>' +
+      '<div class="obody"><div class="oname">' + def.name + ' <span>· wants ' + ord.count + ' blooms · no hurry, ever</span></div>' +
+      '<div class="obeat">“' + def.beats[ord.beat] + '”</div>' +
+      '<div class="ohint">The ask — ' + def.hint + '.</div>' +
+      (learned.length ? '<div class="olearn">You’ve learned: ' + learned.join(' · ') + '</div>' : '') +
+      '</div>' +
+      '<div class="obtns"><button class="fillBtn">Fill bouquet 💐</button>' +
+      '<button class="declineBtn">Not today</button></div>';
+    card.querySelector('.fillBtn').addEventListener('click', () => startFulfil(oi));
+    card.querySelector('.declineBtn').addEventListener('click', () => {
+      if (fulfilMode) endFulfil();
+      const name = def.name;
+      if (TGCore.declineOrder(state, oi)) { toast(name + ' nods, unhurried — another morning, then.'); }
+      save(); render();
+    });
+    wrap.appendChild(card);
+  });
+}
+
+function startFulfil(oi) {
+  if (!state.orders[oi]) return;
+  crossMode = false; crossPicks = [];
+  fulfilMode = true; fulfilOrderIdx = oi; fulfilPicks = [];
+  sfxBell();
+  toast('Pick ' + state.orders[oi].count + ' blooms for ' + TGCore.VILLAGERS[state.orders[oi].villager].name + '.');
+  render();
+}
+function endFulfil() { fulfilMode = false; fulfilOrderIdx = -1; fulfilPicks = []; }
+
+function showReaction(res) {
+  const def = TGCore.VILLAGERS[res.villager];
+  document.getElementById('reactionName').textContent = def.name;
+  document.getElementById('reactionText').textContent = '“' + res.reaction + '”';
+  document.getElementById('reactionCoins').textContent =
+    '+' + res.payout + ' 🪙 for the bouquet' +
+    (res.bonus ? ' — including a ' + res.bonus + ' 🪙 thank-you for their favourites (the loved colour and shape)' : '') +
+    '. Orders filled for ' + def.name + ' so far: ' + state.villagers[res.villager].filled + '.';
+  document.getElementById('reactionSheet').classList.add('open');
+}
+document.getElementById('reactionCancel').addEventListener('click', () => {
+  document.getElementById('reactionSheet').classList.remove('open');
+});
+document.getElementById('fulfilGo').addEventListener('click', () => {
+  if (!fulfilMode || fulfilOrderIdx < 0) return;
+  const res = TGCore.fulfilOrder(state, fulfilOrderIdx, fulfilPicks.slice());
+  endFulfil();
+  if (res) { sfxPop(); save(); render(); showReaction(res); }
+  else { render(); }
+});
+
+/* ---- village panel ---- */
+function openVillage() {
+  const list = document.getElementById('vList');
+  list.innerHTML = '';
+  for (const id of TGCore.VILLAGER_IDS) {
+    const def = TGCore.VILLAGERS[id];
+    const rec = state.villagers[id];
+    const rev = TGCore.revealedTastes(state, id);
+    const row = document.createElement('div');
+    row.className = 'vrow';
+    row.dataset.villager = id;
+    const taste = (label, val) => '<div class="vtaste">' + label + ': ' +
+      (val ? '<b>' + val + '</b>' : '<i>still a mystery</i>') + '</div>';
+    row.innerHTML =
+      '<div class="face">' + villagerFace(def.id) + '</div>' +
+      '<div class="vbody"><b>' + def.name + '</b> <span class="vrole">' + def.role + '</span>' +
+      '<div class="vtaste">Orders filled: <b>' + rec.filled + '</b></div>' +
+      taste('Loves the colour', rev.colour ? TGCore.colourName(rev.colour) : null) +
+      taste('Loves the shape', rev.shape ? rev.shape : null) +
+      taste('Not fond of', rev.dislike ? TGCore.colourName(rev.dislike) : null) +
+      (rec.heard.length
+        ? rec.heard.map(b => '<div class="vbeat">“' + def.beats[b] + '”</div>').join('')
+        : '<div class="vbeat">No stories yet — they talk as their orders come in.</div>') +
+      '</div>';
+    list.appendChild(row);
+  }
+  document.getElementById('village').classList.add('open');
+}
+function closeVillage() { document.getElementById('village').classList.remove('open'); }
+document.getElementById('villageBtn').addEventListener('click', openVillage);
+document.getElementById('villageCancel').addEventListener('click', closeVillage);
+document.getElementById('village').addEventListener('click', e => { if (e.target.id === 'village') closeVillage(); });
+
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+}
+
+function celebrate(entry) {
+  document.getElementById('stampName').textContent = entry.name;
+  document.getElementById('stampLine').textContent = entry.parents
+    ? 'from ' + entry.parents[0] + ' × ' + entry.parents[1] + ' · morning ' + entry.morning
+    : 'a first bloom · morning ' + entry.morning;
+  const el = document.getElementById('celebrate');
+  el.classList.add('show');
+  sfxNew();
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function onPot(i) {
+  const pot = state.pots[i];
+  if (fulfilMode) {
+    if (!pot) { toast('Empty — a bouquet needs open blooms.'); return; }
+    if (pot.stage !== TGCore.BLOOM) { toast('Only open blooms can be picked.'); return; }
+    const at = fulfilPicks.indexOf(i);
+    if (at >= 0) fulfilPicks.splice(at, 1);
+    else {
+      const ord = state.orders[fulfilOrderIdx];
+      if (ord && fulfilPicks.length >= ord.count) fulfilPicks.shift();
+      fulfilPicks.push(i); sfxPop();
+    }
+    render();
+    return;
+  }
+  if (crossMode) {
+    if (!pot) { toast('Empty — a cross needs two blooms.'); return; }
+    if (pot.stage !== TGCore.BLOOM) { toast('Only open blooms can be crossed.'); return; }
+    const at = crossPicks.indexOf(i);
+    if (at >= 0) crossPicks.splice(at, 1);
+    else { if (crossPicks.length >= 2) crossPicks.shift(); crossPicks.push(i); sfxCross(); }
+    render();
+    return;
+  }
+  if (!pot) { openPicker(i); return; }
+  if (pot.stage === TGCore.BLOOM) {
+    const pay = TGCore.harvest(state, i);
+    if (pay > 0) { sfxPop(); toast('Harvested · +' + pay + ' 🪙'); }
+  } else if (TGCore.water(state, i)) {
+    sfxWater(); toast(TGCore.isDrooping(pot) ? 'Watered — it will perk up by morning.' : 'Watered.');
+  }
+  save(); render();
+}
+
+/* ---- crossing controls ---- */
+document.getElementById('crossBtn').addEventListener('click', () => {
+  if (fulfilMode) endFulfil();
+  crossMode = !crossMode; crossPicks = [];
+  toast(crossMode ? 'Crossing: choose two blooms. Both go into the cross.' : 'Back to tending.');
+  render();
+});
+document.getElementById('crossGo').addEventListener('click', () => {
+  if (crossPicks.length !== 2) return;
+  const satchBefore = state.satchel.length;
+  const seed = TGCore.cross(state, crossPicks[0], crossPicks[1]);
+  crossPicks = []; crossMode = false;
+  if (seed) {
+    sfxCross();
+    const name = TGCore.varietyName(seed.colour, seed.shape, seed.pattern);
+    const rainy = state.satchel.length - satchBefore === 2;
+    toast(seed.wonder ? '✨ Something rare in the seed… ' + name + '!' + (rainy ? ' And the rain gave a second seed!' : '')
+        : seed.mutated ? 'Something new in the seed… ' + name + ' is in the satchel.' + (rainy ? ' The rain gave a second seed too.' : '')
+        : name + ' seed is in the satchel.' + (rainy ? ' The rain gave a second seed too.' : ''));
+  }
+  save(); render();
+});
+
+/* ---- seed picker (shop + satchel) ---- */
+function flowerSwatch(colour, shape, pattern, uid) {
+  return '<svg width="38" height="38" viewBox="-20 -20 40 40">' + bloomHead(colour, shape, pattern, 15, uid) + '</svg>';
+}
+function openPicker(i) {
+  pickerPot = i;
+  const list = document.getElementById('seedList');
+  list.innerHTML = '';
+  Object.values(TGCore.VARIETIES).forEach(v => {
+    const row = document.createElement('button');
+    row.className = 'seedrow';
+    row.disabled = state.coins < v.seedCost;
+    row.innerHTML = '<span class="sw">' + flowerSwatch(v.colour, v.shape, null, 's' + v.id) + '</span>' +
+      '<span><b>' + v.name + '</b><span>' + v.colour + ' · ' + v.shape + ' · sells for ' + v.value + ' 🪙</span></span>' +
+      '<span class="cost">' + v.seedCost + ' 🪙</span>';
+    row.addEventListener('click', () => {
+      if (TGCore.plant(state, pickerPot, v.id)) { sfxWater(); toast(v.name + ' planted. Water it, then sleep on it.'); }
+      closePicker(); save(); render();
+    });
+    list.appendChild(row);
+  });
+  const sl = document.getElementById('satchList');
+  sl.innerHTML = '';
+  document.getElementById('satchHead').style.display = '';
+  state.satchel.forEach((seed, si) => {
+    const row = document.createElement('button');
+    row.className = 'seedrow satchelrow';
+    row.dataset.satchel = si;
+    const name = TGCore.varietyName(seed.colour, seed.shape, seed.pattern);
+    row.innerHTML = '<span class="sw">' + flowerSwatch(seed.colour, seed.shape, seed.pattern, 't' + si) + '</span>' +
+      '<span><b>' + name + '</b><span>from ' + (seed.parents ? seed.parents.join(' × ') : 'a cross') + '</span></span>' +
+      '<span class="cost">free</span>';
+    row.addEventListener('click', () => {
+      if (TGCore.plantSatchel(state, pickerPot, si)) { sfxWater(); toast(name + ' planted from the satchel.'); }
+      closePicker(); save(); render();
+    });
+    sl.appendChild(row);
+  });
+  if (!state.satchel.length) sl.innerHTML = '<p class="emptyNote">No crossed seeds yet — cross two blooms and one will land here.</p>';
+  document.getElementById('picker').classList.add('open');
+}
+function closePicker() { document.getElementById('picker').classList.remove('open'); pickerPot = -1; }
+document.getElementById('pickerCancel').addEventListener('click', closePicker);
+document.getElementById('picker').addEventListener('click', e => { if (e.target.id === 'picker') closePicker(); });
+document.getElementById('satchBtn').addEventListener('click', () => {
+  const empty = state.pots.findIndex(p => !p);
+  if (!state.satchel.length) { toast('The satchel is empty — cross two blooms first.'); return; }
+  if (empty < 0) { toast('No empty pot for a satchel seed just now.'); return; }
+  openPicker(empty);
+});
+
+/* ---- journal ---- */
+function openJournal() {
+  document.getElementById('jCount').textContent = TGCore.journalCount(state) + ' of 40+ found — silhouettes are shapes of flowers not yet grown. No names until you grow them.';
+  const grid = document.getElementById('jGrid');
+  grid.innerHTML = '';
+  let firstRow = true;
+  for (const colourId of TGCore.WHEEL) {
+    const cDef = TGCore.COLOURS[colourId];
+    const foundInRow = TGCore.SHAPES.filter(sh => state.journal[TGCore.varietyKey(colourId, sh, null)]).length;
+    const head = document.createElement('div');
+    head.className = 'jrowhead' + (firstRow ? ' first' : '');
+    firstRow = false;
+    head.innerHTML = '<span class="jdot" style="background:' + cDef.hex + '"></span>' +
+      '<span class="jlab">' + cDef.word + ' · the ' + colourId + ' row</span>' +
+      '<span class="jcnt">' + foundInRow + ' of 4 grown</span>';
+    grid.appendChild(head);
+    for (const shape of TGCore.SHAPES) {
+      const key = TGCore.varietyKey(colourId, shape, null);
+      const e = state.journal[key];
+      const cell = document.createElement('div');
+      if (e) {
+        cell.className = 'jcell';
+        cell.innerHTML = '<svg width="34" height="34" viewBox="-20 -20 40 40">' + bloomHead(colourId, shape, null, 14, 'j' + colourId + shape) + '</svg>' +
+          '<div class="jn">' + e.name + '</div>';
+      } else {
+        cell.className = 'jcell unknown';
+        cell.innerHTML = '<svg width="34" height="34" viewBox="-20 -20 40 40"><path d="' + petalPath(shape, 14) + '" fill="#c9b98a" stroke="#a08c5a"/></svg>' +
+          '<div class="jn">not yet grown</div>';
+      }
+      grid.appendChild(cell);
+    }
+  }
+  const rare = Object.values(state.journal).filter(e => e.pattern || TGCore.COLOURS[e.colour].wonder);
+  const jr = document.getElementById('jRare');
+  document.getElementById('jRareHead').style.display = '';
+  jr.innerHTML = rare.map(e =>
+    '<div class="jrow"><span><svg width="34" height="34" viewBox="-20 -20 40 40">' + bloomHead(e.colour, e.shape, e.pattern, 14, 'r' + e.key.replace(/\|/g, '')) + '</svg></span>' +
+    '<span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape + (e.pattern ? ' · ' + e.pattern : '') +
+    (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
+  const all = Object.values(state.journal).filter(e => !e.pattern && !TGCore.COLOURS[e.colour].wonder && !e.starter);
+  jr.innerHTML += all.map(e =>
+    '<div class="jrow"><span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape +
+    (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
+  if (!rare.length && !all.length) jr.innerHTML = '<p class="emptyNote">Nothing patterned yet — cross two blooms, and now and then a seed surprises you.</p>';
+  const echo = document.getElementById('jEcho');
+  if (state.echoNoted) {
+    echo.style.display = '';
+    echo.textContent = 'A note in the margin: a pattern can hide in a seed line and bloom again within two generations. Plain flowers may be carrying stripes.';
+  } else echo.style.display = 'none';
+  document.getElementById('journal').classList.add('open');
+}
+function closeJournal() { document.getElementById('journal').classList.remove('open'); }
+document.getElementById('journalBtn').addEventListener('click', openJournal);
+document.getElementById('journalCancel').addEventListener('click', closeJournal);
+document.getElementById('journal').addEventListener('click', e => { if (e.target.id === 'journal') closeJournal(); });
+
+document.getElementById('waterAllBtn').addEventListener('click', () => {
+  const n = TGCore.waterAll(state);
+  if (n > 0) { sfxWater(); toast(n === 1 ? 'One pot watered.' : 'All ' + n + ' pots watered.'); }
+  else toast('Nothing thirsty right now.');
+  save(); render();
+});
+document.getElementById('nextBtn').addEventListener('click', () => {
+  crossMode = false; crossPicks = [];
+  const ordersBefore = state.orders.length;
+  endFulfil();
+  const changed = TGCore.nextMorning(state);
+  if (state.orders.length > ordersBefore) sfxBell();
+  sfxChime();
+  const blooms = state.pots.filter(p => p && p.stage === TGCore.BLOOM).length;
+  const lm = state.lastMorning || {};
+  let note = '';
+  if (lm.weather === 'rain') note = ' Rain watered the whole bench.';
+  if (lm.weather === 'frost' && lm.nipped && lm.nipped.length)
+    note = ' Frost nipped ' + lm.nipped.length + (lm.nipped.length === 1 ? ' plant' : ' plants') + ' back a stage — nothing lost for good.';
+  if (lm.weather === 'heat') note = ' A hot morning — unwatered pots dried twice as fast.';
+  toast(changed.length ? 'Morning ' + state.morning + ' — things grew in the night.' + (blooms ? ' A bloom is open!' : '') + note
+                        : 'Morning ' + state.morning + '.' + note);
+  save(); render();
+  if (state.lastDiscoveries && state.lastDiscoveries.length) {
+    setTimeout(() => celebrate(state.lastDiscoveries[0]), 350);
+  }
+});
+/* ---- shop ---- */
+function openShop() {
+  const list = document.getElementById('shopList');
+  list.innerHTML = '';
+  for (const id of TGCore.UPGRADE_IDS) {
+    const def = TGCore.UPGRADES[id];
+    const owned = TGCore.ownsUpgrade(state, id);
+    const row = document.createElement('div');
+    row.className = 'seedrow';
+    row.dataset.upgrade = id;
+    row.style.cursor = 'default';
+    let right;
+    if (!owned) {
+      right = '<button class="buyBtn" ' + (state.coins < def.price ? 'disabled' : '') + ' style="border:1px solid #b98a3e;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:13.5px;cursor:pointer;background:linear-gradient(180deg,#d9ab5e,#b98a3e);color:#3d2a10;font-weight:bold;white-space:nowrap">Buy · ' + def.price + ' 🪙</button>';
+    } else if (id === 'glaze') {
+      right = '<button class="glazeBtn" style="border:1px solid #b98a3e;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:13.5px;cursor:pointer;background:transparent;color:#5a4020;white-space:nowrap">' + (state.glazeOn ? 'Wearing it ✓ · tap for terracotta' : 'Wear the glaze') + '</button>';
+    } else {
+      right = '<span class="cost">yours ✓</span>';
+    }
+    row.innerHTML = '<span><b>' + def.name + '</b><span>' + def.blurb + '</span></span><span style="margin-left:auto">' + right + '</span>';
+    const buy = row.querySelector('.buyBtn');
+    if (buy) buy.addEventListener('click', () => {
+      if (TGCore.buyUpgrade(state, id)) {
+        sfxPop();
+        toast(def.name + ' is yours.');
+        save(); render(); openShop();
+      }
+    });
+    const gl = row.querySelector('.glazeBtn');
+    if (gl) gl.addEventListener('click', () => {
+      if (TGCore.toggleGlaze(state)) { save(); render(); openShop(); }
+    });
+    list.appendChild(row);
+  }
+  document.getElementById('shop').classList.add('open');
+}
+function closeShop() { document.getElementById('shop').classList.remove('open'); }
+document.getElementById('shopBtn').addEventListener('click', openShop);
+document.getElementById('shopCancel').addEventListener('click', closeShop);
+document.getElementById('shop').addEventListener('click', e => { if (e.target.id === 'shop') closeShop(); });
+
+document.getElementById('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off');
+  if (soundOn) sfxChime();
+  render();
+});
+
+/* ---- Finished Look, slice 1: the title cover shows once per session.
+   The session flag is set the moment it is shown, so reload-resume
+   (and the verification drives) are never blocked by it. ---- */
+(function () {
+  const cover = document.getElementById('cover');
+  if (!cover) return;
+  let seen = false;
+  try { seen = !!sessionStorage.getItem('tg_cover'); } catch (e) {}
+  if (seen) { cover.style.display = 'none'; return; }
+  try { sessionStorage.setItem('tg_cover', '1'); } catch (e) {}
+  cover.addEventListener('click', () => {
+    cover.classList.add('gone');
+    setTimeout(() => { cover.style.display = 'none'; }, 480);
+  });
+})();
+
+/* ---- sheet ✕ close (Finished Look Slice 2): the fine ✕ in each sheet
+   header simply presses that sheet's own cancel button, so closing
+   behaves exactly as it always has. ---- */
+document.querySelectorAll('.sheetX').forEach(x => {
+  x.addEventListener('click', () => {
+    const card = x.closest('.sheetCard');
+    const cancel = card && card.querySelector('.sheetCancel');
+    if (cancel) cancel.click();
+  });
+});
+
+render();
+window.__TG = { core: TGCore, state: () => state, render };
+</script>
+</body>
+</html>
