@@ -23,6 +23,9 @@
     --shaft-o:.5;
     --lat-x:0px; --lat-o:.34;
     --seal-b:1; --sheen-o:.12;
+    --ghost-o:0; --ghost-x:0px; --ghost-sy:1;
+    --pool-o:.4; --pool-x:50vw; --pool-y:70vh; --pool-w:400px;
+    --wash-o:.1; --csh-o:.4;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -48,7 +51,7 @@
      This is the inverse-square law worn as a vignette — ash in shadow, never black. */
   .gloom{
     position:fixed; inset:0; pointer-events:none;
-    background:radial-gradient(115% 88% at 50% 36%,
+    background:radial-gradient(115% 88% at 36% 34%,
       rgba(24,20,15,0) 20%, rgba(24,20,15,.26) 46%,
       rgba(22,18,14,.62) 72%, rgba(15,12,10,.90) 100%);
   }
@@ -68,7 +71,10 @@
 
   /* ---------- the shoji screen & its candle ---------- */
   .screen{
-    position:fixed; left:50%; top:6.5%; transform:translateX(-50%);
+    /* PASS 4 — off-centre, like a real room: the screen stands at the left
+       third, the card answers from the low right, and the freed side of the
+       frame stays empty and dark on purpose */
+    position:fixed; left:9%; top:6.5%;
     width:min(58vw, 300px); height:47%;
     border-radius:6px;
     background:linear-gradient(180deg,#e9e2d2,#ded5c2);
@@ -103,6 +109,16 @@
      seems to come through the paper, not sit on it */
     position:absolute; inset:0; mix-blend-mode:multiply; opacity:.55; pointer-events:none;
   }
+  /* PASS 1 — the light lives in the cells: each pane of the lattice carries
+     its own share, set by its distance from the flame, so the grid itself
+     becomes the light map and no round glow-edge survives */
+  .cells{ position:absolute; inset:0; }
+  .cells i{
+    position:absolute; width:56%; height:38%; transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 50% 50%,
+      rgba(255,230,164,.90) 0%, rgba(255,198,108,.48) 58%, rgba(255,172,86,0) 88%);
+    opacity:0; will-change:opacity;
+  }
   .candle-sil{ /* the candle itself, seen only as a soft shadow through paper */
     position:absolute; left:50%; bottom:11%; transform:translateX(-50%);
     width:15%; height:34%;
@@ -118,6 +134,22 @@
   }
   /* the lattice stands between the light and the room, so it shares the
      light's movement — a breath of shift, and its darkness breathes too */
+  /* PASS 2 — the flame, ghosting through: at the brightest moments its true
+     shape surfaces in the paper — bright heart low, a dark notch above the
+     wick, the faintest blue at the base — then melts back into plain glow */
+  .flame-ghost{
+    position:absolute; left:50%; top:55%; width:15%; height:27%;
+    transform:translate(calc(-50% + var(--ghost-x)), -50%) scaleY(var(--ghost-sy));
+    transform-origin:50% 100%;
+    opacity:var(--ghost-o); filter:blur(3px); pointer-events:none;
+    background:
+      radial-gradient(ellipse 16% 9% at 50% 33%, rgba(74,44,20,.38) 0%, rgba(74,44,20,0) 70%),
+      radial-gradient(ellipse 30% 20% at 50% 90%, rgba(70,96,178,.34) 0%, rgba(70,96,178,0) 72%),
+      radial-gradient(ellipse 34% 30% at 50% 66%, rgba(255,246,205,.98) 0%, rgba(255,214,120,.75) 55%, rgba(255,178,92,0) 78%),
+      radial-gradient(ellipse 52% 62% at 50% 58%, rgba(255,166,80,.55) 0%, rgba(238,110,44,.22) 58%, rgba(238,110,44,0) 80%);
+    border-radius:50% 50% 50% 50% / 58% 58% 42% 42%;
+    will-change:transform,opacity;
+  }
   .lattice{ position:absolute; inset:0; transform:translateX(var(--lat-x)); will-change:transform; }
   .lattice i{ position:absolute; background:rgba(96,84,66,var(--lat-o)); box-shadow:0 0 1px rgba(96,84,66,.25); }
   .lattice i:nth-child(1){ left:33.3%; top:0; bottom:0; width:5px; transform:translateX(-2px); }
@@ -129,16 +161,36 @@
 
   /* light falling from the screen onto the desk */
   .shaft{
-    position:fixed; left:50%; top:47%; transform:translateX(-50%);
+    position:fixed; left:calc(9% + min(58vw, 300px) / 2); top:47%; transform:translateX(-50%);
     width:min(88vw, 460px); height:29%;
     clip-path:polygon(31% 0, 69% 0, 100% 100%, 0 100%);
     background:linear-gradient(180deg, rgba(255,226,168,.30), rgba(255,226,168,.04) 78%, rgba(255,226,168,0));
     opacity:var(--shaft-o); filter:blur(7px); mix-blend-mode:screen; pointer-events:none;
   }
 
+  /* PASS 3 — light that lands: a pool where the shaft meets the desk, the
+     same light washing the card's near edge, and a real shadow trailing off
+     the card (its own box-shadow is clipped away by the deckle clip-path) */
+  .desk-pool{
+    position:fixed; left:var(--pool-x); top:var(--pool-y); width:var(--pool-w); aspect-ratio:8.5;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(ellipse at 50% 50%, rgba(255,196,108,.85) 0%, rgba(255,178,92,.38) 46%, rgba(255,178,92,0) 72%);
+    opacity:var(--pool-o); filter:blur(6px); mix-blend-mode:screen; pointer-events:none;
+  }
+  .card-shadow{
+    position:fixed; right:calc(5.5% - 6px); bottom:calc(4.2% + env(safe-area-inset-bottom));
+    width:min(82vw, 368px); height:44px; transform:rotate(-.55deg);
+    background:radial-gradient(ellipse at 50% 50%, rgba(16,10,5,.9) 0%, rgba(16,10,5,0) 68%);
+    opacity:var(--csh-o); filter:blur(9px); pointer-events:none;
+  }
+  .cardlight{
+    position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,199,110,var(--wash-o)) 0%, rgba(255,199,110,0) 46%);
+  }
+
   /* ---------- the card: a narrower measure, more paper than text ---------- */
   .card{
-    position:fixed; left:50%; bottom:calc(6.5% + env(safe-area-inset-bottom)); transform:translateX(-50%) rotate(-.55deg);
+    position:fixed; right:5.5%; bottom:calc(6.5% + env(safe-area-inset-bottom)); transform:rotate(-.55deg);
     width:min(86vw, 384px);
     background:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.40 0 0 0 0 0.33 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)'/%3E%3C/svg%3E"),
@@ -192,18 +244,20 @@
   .chrome{ transition:opacity 1.4s ease; }
   body.idle .chrome{ opacity:0; }
   .brand{
-    position:fixed; top:calc(14px + env(safe-area-inset-top)); left:0; right:0; text-align:center;
+    position:fixed; top:calc(14px + env(safe-area-inset-top)); left:9%; right:auto; text-align:left;
     font-family:ui-sans-system, -apple-system, "Helvetica Neue", Arial, sans-serif;
     font-size:10px; letter-spacing:.44em; text-transform:uppercase; color:rgba(240,234,222,.55);
-    text-indent:.44em;
   }
   .hint{
-    position:fixed; left:0; right:0; bottom:calc(12px + env(safe-area-inset-bottom)); text-align:center;
+    position:fixed; left:0; right:5.5%; bottom:calc(12px + env(safe-area-inset-bottom)); text-align:right;
     font-family:ui-sans-system, -apple-system, "Helvetica Neue", Arial, sans-serif;
     font-size:10px; letter-spacing:.3em; text-transform:uppercase; color:rgba(240,234,222,.48);
-    text-indent:.3em;
   }
   #specks{ position:fixed; inset:0; pointer-events:none; }
+  /* PASS 5 — the hour shows in the light: one still wash over the whole room,
+     set once from the clock — cool and thin before dawn, deepest amber in the
+     evening, nothing at all in between (JS sets its colour, blend and strength) */
+  .daypart{ position:fixed; inset:0; pointer-events:none; opacity:0; }
   /* film grain over everything: salt, not weather — 5%, and it breathes at film rate */
   .grain{
     position:fixed; inset:-60px; pointer-events:none; opacity:.05; mix-blend-mode:overlay;
@@ -215,8 +269,8 @@
   .card.rise{ animation:cardRise 1.7s cubic-bezier(.22,.8,.3,1) .25s both; }
   @keyframes rise{ from{ opacity:0 } to{ opacity:1 } }
   @keyframes cardRise{
-    from{ opacity:0; transform:translateX(-50%) rotate(-.55deg) translateY(16px) }
-    to{ opacity:1; transform:translateX(-50%) rotate(-.55deg) translateY(0) }
+    from{ opacity:0; transform:rotate(-.55deg) translateY(16px) }
+    to{ opacity:1; transform:rotate(-.55deg) translateY(0) }
   }
 
   /* ---------- landscape: screen left, card right ---------- */
@@ -239,6 +293,8 @@
       to{ opacity:1; transform:translateY(-50%) rotate(-.55deg) }
     }
     .desk{ height:22%; }
+    .cardlight{ background:linear-gradient(90deg, rgba(255,199,110,var(--wash-o)) 0%, rgba(255,199,110,0) 46%); }
+    .card-shadow{ left:auto; right:calc(6.5% - 10px); bottom:auto; top:calc(50% + 12px); transform:translateY(-50%) rotate(-.55deg); width:min(42vw, 400px); }
   }
 </style>
 </head>
@@ -248,18 +304,22 @@
   <div class="screen rise" id="screen" aria-hidden="true">
     <div class="bloom"></div>
     <div class="bloom bloom-dim"></div>
+    <div class="cells" id="cells"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <canvas class="paper-tex" id="paperTex" width="512" height="640"></canvas>
     <div class="candle-sil"></div>
+    <div class="flame-ghost"></div>
     <div class="lattice"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="screen-shade"></div>
   </div>
   <div class="shaft"></div>
   <div class="desk"></div>
+  <div class="desk-pool"></div>
   <div class="gloom"></div>
   <canvas id="specks"></canvas>
 
   <div class="brand chrome">The Candle Room</div>
 
+  <div class="card-shadow"></div>
   <main class="card rise" id="card" role="button" aria-label="Another quote">
     <div class="plate" aria-hidden="true"></div>
     <div class="card-inner" id="cardInner">
@@ -268,9 +328,11 @@
       <div class="attrib" id="attrib"></div>
       <div class="seal" aria-hidden="true"><b id="sealDay">22</b><span id="sealMon">NOV</span></div>
     </div>
+    <div class="cardlight" aria-hidden="true"></div>
   </main>
 
   <div class="hint chrome">Tap the card for another</div>
+  <div class="daypart" id="daypart"></div>
   <div class="grain" id="grain"></div>
 
 <script>
@@ -380,7 +442,31 @@ function fbm(noise, t){
 }
 var root = document.documentElement.style;
 var born = performance.now();
-var lean = 0, leanV = 0;
+var lean = 0, leanV = 0, ghost = 0;
+
+/* PASS 5 — the hour in the light. Read once from the clock: before dawn the
+   room runs cool and a little thin, as if the night were still in it; by
+   evening the same candle burns at its deepest amber. Between those hours
+   the room is exactly as built — the wash is absent, not faint. */
+var dpH = (function(){ var d = new Date(); return d.getHours() + d.getMinutes() / 60; })();
+function dpTri(h, a, b, c){ return (h <= a || h >= c) ? 0 : (h < b ? (h - a) / (b - a) : (c - h) / (c - b)); }
+var dpCool = dpTri(dpH, 3.5, 5.0, 7.5);
+var dpWarm = dpTri(dpH, 16.5, 19.0, 23.0);
+var dpScale = 1 - 0.08 * dpCool + 0.03 * dpWarm;
+(function(){
+  var el = document.getElementById("daypart");
+  if (dpCool > 0.01){
+    el.style.background = "linear-gradient(180deg, rgba(110,132,178,.9), rgba(88,108,158,.9))";
+    el.style.mixBlendMode = "multiply";
+    el.style.opacity = (0.20 * dpCool).toFixed(3);
+  } else if (dpWarm > 0.01){
+    el.style.background = "linear-gradient(180deg, rgba(255,150,58,.9), rgba(238,110,40,.9))";
+    el.style.mixBlendMode = "soft-light";
+    el.style.opacity = (0.45 * dpWarm).toFixed(3);
+  }
+  document.documentElement.dataset.daypart =
+    "cool:" + dpCool.toFixed(2) + " warm:" + dpWarm.toFixed(2) + " scale:" + dpScale.toFixed(3);
+})();
 function kindle(t){ /* light catching: two sputters, then it holds */
   if (t >= 1) return 1;
   var base = t * t * (3 - 2 * t);
@@ -419,6 +505,13 @@ function sizeCanvas(){
   pool.x = rect.left + rect.width / 2;
   pool.y = rect.top + rect.height * 0.64; /* the hot spot sits in the lower third */
   pool.r = Math.max(rect.width, rect.height) * 0.95;
+  pool.aspect = rect.width / Math.max(1, rect.height);
+  /* PASS 3 — the desk pool sits where the shaft lands: at the screen's feet
+     in landscape, on the desk line in portrait */
+  var deskRect = document.querySelector(".desk").getBoundingClientRect();
+  root.setProperty("--pool-x", (rect.left + rect.width / 2).toFixed(1) + "px");
+  root.setProperty("--pool-y", Math.max(rect.bottom - 6, deskRect.top + 14).toFixed(1) + "px");
+  root.setProperty("--pool-w", (rect.width * 1.9).toFixed(1) + "px");
 }
 function newMote(seedT){
   var a = Math.random() * 6.2832, d = Math.pow(Math.random(), 0.6) * pool.r * 1.25;
@@ -442,6 +535,24 @@ setInterval(function(){
   grainEl.style.transform = "translate(" + ((Math.random() * 48) | 0) + "px," + ((Math.random() * 48) | 0) + "px)";
 }, 84);
 
+/* PASS 1 — the twelve panes, each lit by its distance from the flame */
+var cellEls = document.getElementById("cells").children;
+var cellPos = [];
+for (var ci = 0; ci < cellEls.length; ci++){
+  var ccx = (ci % 3 + 0.5) / 3, ccy = (Math.floor(ci / 3) + 0.5) / 4;
+  cellEls[ci].style.left = (ccx * 100) + "%";
+  cellEls[ci].style.top = (ccy * 100) + "%";
+  cellPos.push({ x: ccx, y: ccy });
+}
+var frameNo = 0;
+function lightCells(fx, fy, L){
+  for (var i3 = 0; i3 < cellPos.length; i3++){
+    var dx = (cellPos[i3].x - fx) * (pool.aspect || 0.76), dy = cellPos[i3].y - fy;
+    var inten = L / (1 + 11 * (dx * dx + dy * dy));
+    cellEls[i3].style.opacity = Math.min(0.97, inten).toFixed(3);
+  }
+}
+
 var last = performance.now();
 function frame(tms){
   var dt = Math.min((tms - last) / 1000, 0.1); last = tms;
@@ -452,21 +563,36 @@ function frame(tms){
   var breath = Math.sin(t * 6.2832 / 11);            /* eleven seconds, out and in */
   var bN = fbm(nB, t), xN = fbm(nX, t), sN = fbm(nS, t), cN = fbm(nC, t * 0.8 + 40);
   var g = gutter(t);
-  var L = k * g * (0.93 + bN * 0.075 + breath * 0.022);   /* the light, 0..~1.05 */
+  var L = k * g * dpScale * (0.93 + bN * 0.075 + breath * 0.022);   /* the light, 0..~1.05 — dpScale is the hour's thinning/deepening (Pass 5) */
   var Lc = Math.max(0, Math.min(1.06, L));
 
   /* the lean: a spring that shivers as it settles */
   leanV += (-lean * 26 - leanV * 5.2) * dt; lean += leanV * dt;
   var shiver = Math.sin(t * 34) * Math.min(Math.abs(lean) * 0.1, 1.6);
 
-  root.setProperty("--bloom-o", (Lc * 0.94).toFixed(3));
+  var yN = fbm(nX, t + 90);
+  root.setProperty("--bloom-o", (Lc * 0.55).toFixed(3)); /* the cells carry the light now; the bloom is only the spill between them */
   root.setProperty("--bloom-s", (1 + sN * 0.030 + breath * 0.008).toFixed(4));
   root.setProperty("--bloom-x", (xN * 5 + lean + shiver).toFixed(2) + "px");
-  root.setProperty("--bloom-y", (fbm(nX, t + 90) * 3 - Math.abs(bN) * 2).toFixed(2) + "px");
+  root.setProperty("--bloom-y", (yN * 3 - Math.abs(bN) * 2).toFixed(2) + "px");
+  if ((frameNo++ & 1) === 0) lightCells(0.5 + xN * 0.018 + lean * 0.002, 0.64 + yN * 0.012, Lc);
   root.setProperty("--dim-o", Math.max(0, Math.min(0.85, (0.965 - Lc) * 2.4)).toFixed(3));
   root.setProperty("--shaft-o", (Lc * 0.52).toFixed(3));
   root.setProperty("--lat-x", (xN * 0.8).toFixed(2) + "px");
   root.setProperty("--lat-o", (0.30 + Lc * 0.07).toFixed(3));
+  /* PASS 2 — the ghost surfaces only on the brightest crests of the signal,
+     rises in about half a second, and takes twice as long to melt away */
+  var surge = Math.max(0, Math.min(1, (bN - 0.48) / 0.4));
+  var gTarget = surge * k * g * 0.55;
+  ghost += (gTarget - ghost) * Math.min(1, dt * (gTarget > ghost ? 2.0 : 0.8));
+  root.setProperty("--ghost-o", ghost.toFixed(3));
+  root.setProperty("--ghost-x", (xN * 3 + lean * 0.4 + shiver * 0.5).toFixed(2) + "px");
+  root.setProperty("--ghost-sy", (1 + sN * 0.06).toFixed(4));
+  /* PASS 3 — the landed light breathes with the same signal: pool, card wash
+     and card shadow all read Lc, so a gutter dip dims the whole desk */
+  root.setProperty("--pool-o", (Lc * 0.5).toFixed(3));
+  root.setProperty("--wash-o", Math.max(0.04, Math.min(0.22, 0.05 + (Lc - 0.70) * 0.55)).toFixed(3));
+  root.setProperty("--csh-o", (0.22 + Lc * 0.26).toFixed(3));
   root.setProperty("--seal-b", (0.90 + Lc * 0.16).toFixed(3));
   root.setProperty("--sheen-o", Math.max(0.03, Math.min(0.30, 0.10 + cN * 0.16)).toFixed(3));
 
