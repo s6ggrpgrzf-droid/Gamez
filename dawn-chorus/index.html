@@ -66,6 +66,26 @@
   .jrow .jmeta { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:#97835c; margin-top:4px; }
   .jrow.unseen .jname { color:#97835c; letter-spacing:.28em; font-size:14.5px; }
   .jrow.unseen .jline { color:#97835c; }
+  .jrow.known { cursor:pointer; }
+  .jrow.heard .jdot { color:#33291a; }
+  .jrow.heard .jname { color:#5d4c2a; }
+  /* the field-guide page, inside the journal panel */
+  .gback { font-family:Georgia, serif; font-size:14.5px; background:none; border:1px solid #a68f5c; color:#5d4c2a;
+    border-radius:999px; padding:6px 14px; cursor:pointer; margin-bottom:16px; }
+  .ghead { display:flex; gap:15px; align-items:center; }
+  .gdot { flex:0 0 auto; width:58px; height:58px; border-radius:50%; border:1.5px solid rgba(90,72,40,.45);
+    display:flex; align-items:center; justify-content:center; font-size:24px; color:#f6ecd4; }
+  .gname { font-size:24px; letter-spacing:.03em; }
+  .glatin { font-style:italic; font-size:15px; color:#7a6743; margin-top:1px; }
+  .gline { font-style:italic; font-size:15.5px; line-height:1.5; color:#5d4c2a; margin:14px 0 4px; }
+  .gsec { font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:#97835c; margin:18px 0 5px; }
+  .gtext { font-size:15.5px; line-height:1.55; }
+  .gmonths { display:flex; gap:3px; margin-top:2px; }
+  .gmonth { flex:1; text-align:center; font-size:10.5px; padding:5px 0; border-radius:4px;
+    background:rgba(140,116,72,.14); color:#a08c5e; }
+  .gmonth.on { background:#7d9b4e; color:#f6ecd4; }
+  .ghear { margin-top:22px; font-family:Georgia, serif; font-size:15px; padding:9px 20px; border-radius:999px;
+    border:1px solid #9a7422; background:linear-gradient(180deg,#f0c96a,#dfa83e); color:#241c0d; cursor:pointer; }
   .ttoggle { flex:0 0 auto; align-self:center; font-family:Georgia, serif; font-size:14.5px; padding:8px 16px;
     border-radius:999px; border:1px solid #a68f5c; background:transparent; color:#7a6743; cursor:pointer; }
   .ttoggle.on { background:linear-gradient(180deg,#f0c96a,#dfa83e); color:#241c0d; border-color:#9a7422; }
@@ -112,6 +132,7 @@
   <header><div><h2>The Journal</h2><div class="sub" id="journalSub">Every bird this yard has shown you.</div></div>
   <button class="xbtn" id="journalClose">Back</button></header>
   <div class="scroll" id="journalList"></div>
+  <div class="scroll hidden" id="guidePage"></div>
 </div>
 
 <div class="ui panel" id="table">
@@ -145,7 +166,8 @@ function layout(){
     spots:{
       tube:[ {x:fx-30*S,y:fy+40*S,dir:1}, {x:fx+30*S,y:fy+40*S,dir:-1} ],
       cling:[ {x:fx+15*S,y:fy+16*S,dir:-1} ],
-      ground:[ {x:fx-64*S,y:gy+34*S,dir:1}, {x:fx+18*S,y:gy+52*S,dir:-1}, {x:fx+84*S,y:gy+30*S,dir:-1}, {x:fx-120*S,y:gy+58*S,dir:1} ],
+      ground:[ {x:fx-64*S,y:gy+34*S,dir:1}, {x:fx+18*S,y:gy+52*S,dir:-1}, {x:fx+84*S,y:gy+30*S,dir:-1}, {x:fx-152*S,y:gy+64*S,dir:1} ],
+      bath:[ {x:W*0.33-38*S,y:gy+76*S,dir:1}, {x:W*0.33+38*S,y:gy+76*S,dir:-1}, {x:W*0.33,y:gy+84*S,dir:1} ],
       branch:[ {x:W*0.30,y:H*0.335,dir:1}, {x:W*0.40,y:H*0.315,dir:-1} ],
       fence:[ {x:W*0.16,y:gy-58*S,dir:1}, {x:W*0.86,y:gy-58*S,dir:-1} ],
       suet:[ {x:W*0.145,y:H*0.52,dir:1} ],
@@ -462,6 +484,31 @@ function drawStations(t){
     ctx.fillStyle='#F2C230';
     for(const dx of [-6,0,6]){ ctx.beginPath(); ctx.arc(nx+dx*S,by+27*S,1.7*S,0,7); ctx.fill(); }
   }
+  if(tb.bath){ // THE BATH: a stone pedestal bath on the front lawn
+    const bp=LAY.spots.bath[2], bx=bp.x, rimY=bp.y-3*S;
+    const frozen=(typeof wxNow!=='undefined' && wxNow.id==='snow');
+    ctx.fillStyle='rgba(20,14,8,0.22)'; ctx.beginPath(); ctx.ellipse(bx, rimY+31*S, 40*S, 5*S, 0, 0, 7); ctx.fill();
+    const stone='#9A958C', stoneD='#7C766C', stoneL='#B8B2A6';
+    ctx.fillStyle=stoneD; ctx.beginPath(); ctx.ellipse(bx, rimY+29*S, 16*S, 4*S, 0, 0, 7); ctx.fill();
+    rr(bx-4.5*S, rimY+8*S, 9*S, 20*S, 3*S, stone);
+    ctx.fillStyle=stoneL; ctx.fillRect(bx-4.5*S, rimY+8*S, 3*S, 20*S);
+    ctx.fillStyle=stone; ctx.beginPath(); ctx.ellipse(bx, rimY+6*S, 42*S, 11*S, 0, 0, 7); ctx.fill();
+    ctx.fillStyle=stoneD; ctx.beginPath(); ctx.ellipse(bx, rimY+3*S, 42*S, 11*S, 0, 0, 7); ctx.fill();
+    if(frozen){ ctx.fillStyle='#DCE9F2'; ctx.beginPath(); ctx.ellipse(bx, rimY+1*S, 37*S, 8.5*S, 0, 0, 7); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.65)'; ctx.beginPath(); ctx.ellipse(bx-9*S, rimY, 14*S, 3.4*S, -0.2, 0, 7); ctx.fill(); }
+    else { const wg=ctx.createLinearGradient(bx-37*S, rimY, bx+37*S, rimY);
+      wg.addColorStop(0,'#7FA8BC'); wg.addColorStop(0.55,'#A8C8D8'); wg.addColorStop(1,'#8FB6C9');
+      ctx.fillStyle=wg; ctx.beginPath(); ctx.ellipse(bx, rimY+1*S, 37*S, 8.5*S, 0, 0, 7); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,'+(0.20+0.08*Math.sin(t*1.3))+')';
+      ctx.beginPath(); ctx.ellipse(bx-7*S, rimY+0.5*S, 13*S, 2.6*S, -0.15, 0, 7); ctx.fill();
+      if((typeof wxNow!=='undefined' && wxNow.id==='rain')){
+        ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=0.8*S;
+        for(let i=0;i<3;i++){ const rp=((t*0.7+i*0.33)%1); ctx.globalAlpha=0.5*(1-rp);
+          ctx.beginPath(); ctx.ellipse(bx+Math.sin(i*7.3)*20*S, rimY+1*S+Math.cos(i*5.1)*3*S, Math.max(0.1,rp*7*S), Math.max(0.05,rp*2*S), 0, 0, 7); ctx.stroke(); }
+        ctx.globalAlpha=1; } }
+    ctx.strokeStyle='rgba(255,240,210,0.35)'; ctx.lineWidth=1.4*S;
+    ctx.beginPath(); ctx.ellipse(bx, rimY+3*S, 42*S, 11*S, 0, Math.PI*1.15, Math.PI*1.65); ctx.stroke();
+  }
 }
 
 /* ---------------- one bird ---------------- */
@@ -679,7 +726,7 @@ function drawBill(hx, hy, headR, L, sh, d, a, id){
 // feather tips read — heavy on the wren, a whisper on the cardinal
 const EDGE={ wren:0.85, whitethroated:0.6, dove:0.55, junco:0.5, harris:0.5, robin:0.3, grackle:0.25, cardinal:0.2 };
 function drawBird(b, t){
-  const sp=b.sp, a=b.art||sp.art, d=DETAIL[sp.id]||{}, L=46*S*sp.size, dir=b.dir;
+  const sp=b.sp, a=b.art||sp.art, d=DETAIL[sp.id]||{}, L=46*S*sp.size*(b.sizeMul||1), dir=b.dir;
   const x=b.x, y=b.y - (b.hop||0);
   ctx.save(); ctx.translate(x,y); ctx.scale(dir,1);
   if(b.ruffle) ctx.scale(1, 1+0.05*Math.sin(b.ruffle*Math.PI)); // feather ruffle puff (§b6)
@@ -693,7 +740,7 @@ function drawBird(b, t){
   const peck=b.peck||0, peckEff=peck+(b.headPitch||0); // head pitch rides the peck channel (contract §d)
   const flap=(b.flap||0) + ((b.ruffle||0)>0 ? Math.sin(perfT*138)*0.08*b.ruffle : 0); // ruffle shiver
   const wxidB=(typeof wxNow!=='undefined' && wxNow.id) || 'clear';
-  const fluff = (wxidB==='snow' ? 1.14 : wxidB==='rain' ? 1.05 : 1) * (1-0.08*(b.startle||0));   // birds puff against the cold; a startle slicks them (R8)
+  const fluff = (wxidB==='snow' ? 1.14 : wxidB==='rain' ? 1.05 : 1) * (1-0.08*(b.startle||0)) * (1-0.07*Math.min(1,(b.wetT||0)/3)) * (b.juvenile?1.13:1);   // birds puff against the cold; a startle slicks them (R8); a bath slicks them too; a fledgling is all fluff
   const rimA = { clear:0.55, wind:0.45, snow:0.30, grey:0.16, rain:0.12 }[wxidB] * (0.75+0.35*dawnKNow); // the rim strengthens as it dawns
   // posture — species tilt × zone override, rotated about the FOOT ANCHOR so
   // the feet stay planted on the perch (team package R1: one rotation channel)
@@ -812,6 +859,14 @@ function drawBird(b, t){
       ctx.fillStyle='rgba(24,16,10,'+wshA+')';
       ctx.beginPath(); ctx.ellipse(-L*0.10, -L*0.03, bRx*0.50, bRy*0.28, 0.35, 0, 7); ctx.fill();
       ctx.restore(); } }
+  if(sp.behavior==='hover' && b.phase!=='out'){ // the wing fan: fifty beats a
+    // second is not a wing, it is a figure-of-eight smear above the back
+    ctx.save(); ctx.translate(-L*0.02,-L*0.16); ctx.fillStyle=pal.wingMd;
+    ctx.globalAlpha=0.16; ctx.rotate(-1.02);
+    ctx.beginPath(); ctx.ellipse(0,0,L*0.34,L*0.115,0,0,7); ctx.fill();
+    ctx.globalAlpha=0.10; ctx.rotate(0.62);
+    ctx.beginPath(); ctx.ellipse(0,0,L*0.30,L*0.10,0,0,7); ctx.fill();
+    ctx.restore(); }
   // wing — TWO parts: primary stack (long, layered, rear) + covert cap (front,
   // carries the bars/spots). Wingbars run ACROSS the coverts, not along them.
   ctx.save(); ctx.translate(-L*0.02,-L*0.10); ctx.rotate(flap*0.85 - 0.12 + (b.wingStretch||0)*0.55 - (b.wingFlash||0)*0.9);
@@ -944,6 +999,11 @@ function drawBird(b, t){
   ctx.beginPath(); ctx.ellipse(dir*hx,hy,headR*0.98,headR*0.98,0,-1.25-tilt,-0.25-tilt); ctx.stroke();
   ctx.restore();
   if(wxidB==='rain'){ ctx.save(); bodyPath(); ctx.clip(); ctx.fillStyle='rgba(210,226,245,0.07)'; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*1.1); ctx.restore(); }
+  if(b.wetT>0){ ctx.save(); bodyPath(); ctx.clip(); // fresh from the bath: darker, sleeker, shining
+    ctx.fillStyle='rgba(28,24,20,'+Math.min(0.15, b.wetT*0.02)+')'; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2);
+    ctx.fillStyle='rgba(215,232,245,'+Math.min(0.10, b.wetT*0.014)+')'; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*1.1); ctx.restore(); }
+  if(b.zone==='bath' && b.bathRole==='pool'){ // the water line: a pool bird sits IN the bath
+    ctx.fillStyle='rgba(168,200,216,0.6)'; ctx.beginPath(); ctx.ellipse(0, 1.2*S, L*0.46, 3.2*S, 0, 0, 7); ctx.fill(); }
   ctx.restore();
 }
 
@@ -1265,10 +1325,10 @@ const DCCore = (() => {
 
 /* ---------------- state & save ---------------- */
 const SAVE_KEY='dawnchorus_v1';
-let save={ journal:{}, watched:{}, sound:true, table:{ ground:true, suet:true, nyjer:false, nectar:false }, regulars:{}, streak:{ last:'', count:0, best:0 } };
+let save={ journal:{}, heard:{}, watched:{}, sound:true, table:{ ground:true, suet:true, nyjer:false, nectar:false, bath:true }, regulars:{}, streak:{ last:'', count:0, best:0 } };
 try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const p=JSON.parse(raw); if(p && p.journal){
-  save.journal=p.journal; save.watched=p.watched||{}; save.sound=p.sound!==false;
-  save.table=Object.assign({ ground:true, suet:true, nyjer:false, nectar:false }, p.table||{});
+  save.journal=p.journal; save.heard=p.heard||{}; save.watched=p.watched||{}; save.sound=p.sound!==false;
+  save.table=Object.assign({ ground:true, suet:true, nyjer:false, nectar:false, bath:true }, p.table||{});
   save.regulars=p.regulars||{};
   save.streak=Object.assign({ last:'', count:0, best:0 }, p.streak||{});
 } } }catch(e){}
@@ -1283,23 +1343,174 @@ let morning=null;             // { dateStr, visits, t, spawned, seen:Set, newLog
 let perfT=0, lastAmbient=0, timeScale=1;
 let dawnPin=-1, dawnKNow=0; // Look Pass 3: dawn progress (debug pin + the shared value)
 
-/* ---------------- sound: small dawn chirps ---------------- */
-let AC=null;
+/* ---------------- sound: the dawn chorus itself ----------------
+   A synthesized soundscape, no audio files: every species sings its own real
+   motif (built on the freq the roster already carries), over a weather bed.
+   Calls come from where the bird is (pan), when the bird does them (arrival,
+   perched singing, departure), and the yard itself murmurs at a distance. */
+let AC=null, master=null, callBus=null, bedBus=null, noiseBuf=null;
+let bedWx=null, bedLeaves=null, bedRain=null, humNodes=null, chorusT=3.5;
+const sndStats={ calls:0, last:null };
 function audio(){ if(!save.sound) return null;
   if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } }
   if(AC.state==='suspended') AC.resume(); return AC; }
-function chirp(freq, n){
-  const ac=audio(); if(!ac) return;
-  const t0=ac.currentTime+0.02, g=ac.createGain();
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0+0.03);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0+0.24*n+0.2); g.connect(ac.destination);
-  for(let i=0;i<n;i++){
-    const o=ac.createOscillator(), t1=t0+i*0.24;
-    o.type='sine'; o.frequency.setValueAtTime(freq*(1+Math.random()*0.06), t1);
-    o.frequency.exponentialRampToValueAtTime(freq*0.78, t1+0.13);
-    o.connect(g); o.start(t1); o.stop(t1+0.16);
+function ensureAudio(){ const ac=audio(); if(!ac) return null;
+  if(!master){
+    master=AC.createGain(); master.gain.value=save.sound?0.9:0; master.connect(AC.destination);
+    callBus=AC.createGain(); callBus.gain.value=1; callBus.connect(master);
+    bedBus=AC.createGain(); bedBus.gain.value=1; bedBus.connect(master);
+    noiseBuf=AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate);
+    const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    const mk=(type,freq,q)=>{ const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true; src.playbackRate.value=0.9+Math.random()*0.2;
+      const fl=AC.createBiquadFilter(); fl.type=type; fl.frequency.value=freq; fl.Q.value=q;
+      const g=AC.createGain(); g.gain.value=0; src.connect(fl); fl.connect(g); g.connect(bedBus); src.start(); return g; };
+    bedLeaves=mk('lowpass', 340, 0.4);          // leaves, wind in the trees
+    bedRain=mk('bandpass', 1700, 0.45);         // rain patter
+    applyBed();
   }
+  return ac; }
+function applyBed(){ if(!bedLeaves) return; bedWx=wxNow.id;
+  const t=AC.currentTime, L={ clear:0.010, grey:0.013, wind:0.034, rain:0.008, snow:0.005 }[bedWx]||0.01;
+  bedLeaves.gain.setTargetAtTime(L, t, 1.2);
+  bedRain.gain.setTargetAtTime(bedWx==='rain'?0.05:0, t, 1.2); }
+function toneAt(t0, s, dest){
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=s.ty||'sine';
+  o.frequency.setValueAtTime(s.f, t0);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30, s.f1), t0+s.d);
+  if(s.vib){ const lfo=AC.createOscillator(), lg=AC.createGain();
+    lfo.frequency.value=24+Math.random()*10; lg.gain.value=s.f*0.028;
+    lfo.connect(lg); lg.connect(o.frequency); lfo.start(t0); lfo.stop(t0+s.d+0.03); }
+  const peak=Math.max(0.0002, 0.14*(s.v||1)), atk=s.soft?0.07:0.015;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0+atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+s.d);
+  o.connect(g); g.connect(dest); o.start(t0); o.stop(t0+s.d+0.03); }
+function noiseAt(t0, s, dest){
+  const src=AC.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=s.f; bp.Q.value=s.q||1.1;
+  const g=AC.createGain(); const peak=Math.max(0.0002, 0.11*(s.v||1));
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+s.d);
+  src.connect(bp); bp.connect(g); g.connect(dest); src.start(t0, Math.random()*1.5); src.stop(t0+s.d+0.03); }
+function playSyllables(sp, syls, pan, level){
+  if(!ensureAudio() || AC.state!=='running' || !syls || !syls.length) return;
+  const dest=AC.createGain(); dest.gain.value=level;
+  let node=dest;
+  if(AC.createStereoPanner){ const p=AC.createStereoPanner(); p.pan.value=Math.max(-0.8, Math.min(0.8, pan||0)); dest.connect(p); node=p; }
+  node.connect(callBus);
+  let t=AC.currentTime+0.03;
+  for(const s of syls){ const S=Object.assign({}, s);
+    S.f=(s.fm||1)*sp.freq; S.f1=(s.f1m!==undefined? s.f1m : (s.fm||1)*0.93)*sp.freq;
+    if(s.k==='n') noiseAt(t, { f:S.f, q:s.q, d:s.d, v:s.v }, dest); else toneAt(t, S, dest);
+    t += s.d + (s.g||0); }
+  sndStats.calls++; sndStats.last=sp.id; }
+
+/* The voices. Each motif is the bird's real song, reduced to syllables:
+   {k:'t' tone | 'n' noise, fm pitch × the species' freq, f1m slide target,
+    d seconds, g gap after, v loudness, ty wave, vib trill, soft slow attack}.
+   Written from the field guides: what the bird actually does with its voice. */
+const T=(fm,d,g,v,o)=>Object.assign({ k:'t', fm, d, g:g||0, v:v||1 }, o||{});
+const Nz=(fm,d,g,v,q)=>({ k:'n', fm, d, g:g||0, v:v||1, q:q||1.1 });
+const R=(syl,n)=>{ const out=[]; for(let i=0;i<n;i++) out.push(syl); return out; };
+const warble=(n,lo,hi,d0,d1)=>{ const out=[]; let f=1;
+  for(let i=0;i<n;i++){ f=Math.max(lo, Math.min(hi, f+(Math.random()-0.5)*0.24));
+    out.push(T(f, d0+Math.random()*(d1-d0), 0.03+Math.random()*0.04, 0.8)); } return out; };
+const MOTIF={
+  cardinal:()=>{ const out=[]; let f=1.16; const n=2+((Math.random()*2)|0);
+    for(let i=0;i<n;i++){ out.push(T(f, 0.22, 0.09, 0.95)); f*=0.96; } return out; },
+  chickadee:()=> Math.random()<0.62 ? [T(1.06,0.17,0.05,0.8), T(0.88,0.27,0,0.8)]
+    : R(T(0.98,0.06,0.055,0.6,{ty:'triangle'}), 4),
+  bluejay:()=> R(Nz(1.0,0.17,0.1,1,0.8), 2+((Math.random()*2)|0)),
+  titmouse:()=>{ const out=[]; for(let i=0;i<3;i++){ out.push(T(1.02,0.09,0.02,0.8), T(0.9,0.09,0.13,0.8)); } return out; },
+  housefinch:()=>{ const out=warble(7,0.85,1.2,0.07,0.12); out.push(Nz(0.8,0.22,0,0.4,0.7)); return out; },
+  nuthatch:()=> R(T(0.95,0.09,0.15,0.85,{ty:'triangle',f1m:0.88}), 2+((Math.random()*2)|0)),
+  downy:()=>{ if(Math.random()<0.45) return [T(1.05,0.05,0,0.85)];
+    const out=[]; let f=1.12; for(let i=0;i<9;i++){ out.push(T(f,0.055,0.042,0.7)); f*=0.965; } return out; },
+  redbellied:()=> R(T(1.0,0.05,0.038,0.75,{ty:'triangle'}), 6),
+  yellowrumped:()=> R(T(1.0,0.07,0.05,0.45), 7),
+  dove:()=>[T(0.8,0.3,0.1,0.85,{soft:1,f1m:0.86}), T(0.74,0.2,0.17,0.8,{soft:1}), T(0.74,0.24,0,0.8,{soft:1})],
+  sparrow:()=> R(T(1.0,0.06,0.1,0.7,{f1m:0.9}), 4+((Math.random()*3)|0)),
+  wren:()=> warble(10,0.8,1.28,0.05,0.09),
+  robin:()=>{ const out=[]; for(let gI=0; gI<3; gI++){ const n=2+((Math.random()*2)|0);
+      for(let i=0;i<n;i++) out.push(T(0.95+Math.random()*0.2, 0.12, 0.05, 0.8));
+      if(gI<2) out.push(T(1,0.01,0.17,0.01)); } return out.filter(s=>s.v>0.05); },
+  grackle:()=>[Nz(1.7,0.3,0.03,0.8,0.6), T(0.85,0.3,0,0.55,{ty:'sawtooth',f1m:1.7})],
+  junco:()=> R(T(1.0,0.055,0.045,0.6), 9),
+  whitethroated:()=>{ const out=[T(1.0,0.32,0.12,0.8)];
+    for(let gI=0; gI<2; gI++) for(let i=0;i<3;i++) out.push(T(1.13,0.11,0.05,0.75)); return out; },
+  harris:()=> R(T(1.0,0.26,0.16,0.75,{f1m:0.97}), 2+((Math.random()*2)|0)),
+  flicker:()=>{ const out=[]; let f=1.06; for(let i=0;i<7;i++){ out.push(T(f,0.08,0.06,0.8)); f*=0.985; } return out; },
+  goldfinch:()=> warble(6,0.9,1.22,0.055,0.09),
+  siskin:()=>{ const out=warble(4,0.9,1.15,0.05,0.08); out.push(T(0.92,0.36,0,0.55,{ty:'triangle',f1m:1.38,vib:1})); return out; },
+  hummingbird:()=> R(T(1.0,0.04,0.05,0.32), 1+((Math.random()*2)|0)),
+  oriole:()=>{ const out=[]; const n=3+((Math.random()*3)|0);
+    for(let i=0;i<n;i++) out.push(T(0.85+Math.random()*0.3, 0.16, 0.1, 0.8)); return out; },
+  painted:()=> warble(6,0.88,1.18,0.07,0.11),
+  indigo:()=>{ const out=[]; let f=1.12; for(let p=0;p<3;p++){ out.push(T(f,0.09,0.03,0.8), T(f*0.93,0.09,0.15,0.8)); f*=0.93; } return out; },
+  waxwing:()=>[T(1.06,0.32,0,0.3,{vib:1,f1m:1.02})],
+  bluebird:()=>[T(1.0,0.14,0.04,0.6), T(0.92,0.12,0.04,0.6), T(1.05,0.22,0,0.6)],
+  mockingbird:()=>{ const ids=Object.keys(MOTIF).filter(id=>id!=='mockingbird');
+    const pick=ids[(Math.random()*ids.length)|0]; const base=MOTIF[pick]();
+    const out=[]; for(let rI=0;rI<3;rI++){ out.push(...base); out.push(T(1,0.01,0.22,0.01)); }
+    return out.filter(s=>s.v>0.05); },
+};
+function playMotif(sp, pan, level){ const m=MOTIF[sp.id]; if(m) playSyllables(sp, m(), pan, level); }
+function heardMark(sp){ // a song clearly heard is a record too — birders keep
+  // heard-only lists, and so does the journal (the guide shows them with a ♪).
+  // Only yard sources call this; the book and the settings jingle never do.
+  if(save && !save.journal[sp.id] && !save.heard[sp.id]){ save.heard[sp.id]=todayStr(); persist(); } }
+function birdCall(b, kind){
+  const level={ arrive:0.5, idle:0.44, log:0.7, chip:0.4 }[kind]||0.45;
+  heardMark(b.sp);
+  playMotif(b.sp, (b.x/W-0.5)*1.3, b.ambient? level*0.65 : level); }
+function chipNote(b){ playSyllables(b.sp, [T(1.02,0.06,0,0.8,{f1m:0.9})], (b.x/W-0.5)*1.3, 0.4); }
+function onLand(b){
+  b.callT=5+Math.random()*14;
+  const p=b.sp.id==='bluejay'?0.85 : b.sp.id==='wren'?0.6 : 0.45;
+  if(Math.random()<p) b.arriveT=0.4+Math.random()*1.0; }
+function callGap(sp){ return 9+Math.random()*17; }
+function loquacity(sp){ return { wren:0.8, mockingbird:0.75, sparrow:0.7, cardinal:0.7, chickadee:0.65,
+  bluejay:0.6, dove:0.55, hummingbird:0.5, waxwing:0.3 }[sp.id]||0.45; }
+function setHum(on){
+  if(!AC) { return; }
+  if(on && !humNodes){
+    const o1=AC.createOscillator(), o2=AC.createOscillator(), fl=AC.createBiquadFilter(), g=AC.createGain();
+    o1.type='sawtooth'; o1.frequency.value=54; o2.type='sine'; o2.frequency.value=108;
+    fl.type='lowpass'; fl.frequency.value=260; g.gain.value=0;
+    o1.connect(fl); o2.connect(fl); fl.connect(g); g.connect(bedBus); o1.start(); o2.start();
+    humNodes={ g }; }
+  if(humNodes) humNodes.g.gain.setTargetAtTime(on?0.013:0, AC.currentTime, 0.25); }
+function distantCall(){
+  const month=new Date().getMonth()+1;
+  const pool=DCCore.SPECIES.filter(sp=>DCCore.inSeason(sp, month) && sp.id!=='hummingbird');
+  if(!pool.length) return;
+  const sp=pool[(Math.random()*pool.length)|0];
+  heardMark(sp);
+  playMotif(sp, Math.random()*1.5-0.75, 0.16);
+  if(Math.random()<0.22){ const sp2=pool[(Math.random()*pool.length)|0];
+    if(sp2!==sp){ heardMark(sp2); playMotif(sp2, Math.random()*1.5-0.75, 0.12); } } }
+function updateSound(dt){
+  if(!AC) return;
+  if(bedWx!==wxNow.id) applyBed();
+  setHum(save.sound && birds.some(b=>b.sp.id==='hummingbird' && b.phase==='idle'));
+  if(!save.sound || AC.state!=='running') return;
+  chorusT-=dt;
+  if(chorusT<=0){
+    const wxMul={ rain:1.7, snow:1.4, wind:1.2 }[wxNow.id]||1;
+    const dayMul= screen==='morning' ? (0.75+dawnKNow*0.55) : 1.25;
+    chorusT=(4.5+Math.random()*7)*wxMul*dayMul;
+    distantCall(); }
+  for(const b of birds){
+    if(b.approachT!==undefined && b.phase==='in'){ b.approachT-=dt;
+      if(b.approachT<=0){ b.approachT=undefined; birdCall(b,'arrive'); } }
+    if(b.arriveT!==undefined && b.phase==='idle'){ b.arriveT-=dt;
+      if(b.arriveT<=0){ b.arriveT=undefined; birdCall(b,'arrive'); } }
+    if(b.phase==='idle' && b.callT!==undefined){ b.callT-=dt;
+      if(b.callT<=0){ b.callT=callGap(b.sp); if(Math.random()<loquacity(b.sp)) birdCall(b,'idle'); } } }
 }
+window.addEventListener('pointerdown', ()=>{ ensureAudio(); });
 
 /* ---------------- DOM ---------------- */
 const $=id=>document.getElementById(id);
@@ -1320,34 +1531,111 @@ function refreshCounts(){
   $('wxline').textContent=wxNow.line + (save.streak.count>=2 ? ' '+save.streak.count+' mornings running.' : '');
   $('soundBtn').textContent=save.sound?'♪ On':'♪ Off';
 }
+/* ===== THE FIELD GUIDE: the journal grows a second half. Every bird you
+   have met — seen, or heard clearly enough to know it — gets a page: how to
+   know it, what it sounds like, when it is here, and your own record of it. */
+const GUIDE={
+  cardinal:{ latin:'Cardinalis cardinalis', know:'The crest, the black mask and the thick orange cone of a bill. The male is red all through; the female is warm tan with red in the wings and tail — and the same orange bill.', voice:'Clear whistles dropping downhill — what-cheer, cheer, cheer. Both sexes sing, which is rare.' },
+  chickadee:{ latin:'Poecile carolinensis', know:'Black cap and bib, white cheeks, a bill too small for its confidence. The first to inspect anything new in the yard.', voice:'A whistled fee-bee, second note lower — and the rapid chick-a-dee-dee that names it.' },
+  bluejay:{ latin:'Cyanocitta cristata', know:'Blue crest and back, black necklace, white face. It will empty a feeder into its throat pouch and leave while everyone else is still deciding.', voice:'A harsh, screaming jay! jay! — and underneath it, a toolkit of clicks, gurgles and borrowed hawk cries.' },
+  titmouse:{ latin:'Baeolophus bicolor', know:'Soft gray, pointed crest, rusty flanks, one black button of an eye. Hammers its seeds open held between its feet.', voice:'A clear peter-peter-peter, whistled over and over, loud for a bird that size.' },
+  housefinch:{ latin:'Haemorhous mexicanus', know:'The male wears raspberry-red on his head, breast and rump; the female is streaked brown all over. Look for the curved upper bill.', voice:'A long, cheerful warble that trips downhill into a buzzy final note.' },
+  nuthatch:{ latin:'Sitta carolinensis', know:'Blue-gray back, black cap, clean white face — and the only bird here that walks down a trunk headfirst, like gravity is a rumour.', voice:'A nasal yank-yank, like a tiny tin horn being squeezed.' },
+  downy:{ latin:'Dryobates pubescens', know:'The smallest woodpecker on the continent. White stripe down the back, and a bill shorter than its own head.', voice:'A single sharp pik, and a whinny that slides downhill.' },
+  redbellied:{ latin:'Melanerpes carolinus', know:'Pale body, black-and-white barred back, red crown and nape. The red belly it is named for is a blush you will almost never see.', voice:'A rolling churr, given again and again from the same perch.' },
+  yellowrumped:{ latin:'Setophaga coronata', know:'The butter-butt: a yellow rump patch, yellow at the sides, streaked and restless. One of the only warblers that winters here.', voice:'A thin, loose trill; at the winter suet, a flat little check.' },
+  dove:{ latin:'Zenaida macroura', know:'Soft gray-brown, a long pointed tail edged in white, pink feet. Walks the ground under the feeder, tidying up everyone else\u2019s spills.', voice:'A mournful coo-oo, oo, oo — and wings that whistle when it launches.' },
+  sparrow:{ latin:'Passer domesticus', know:'The male: gray crown, chestnut nape, black bib. The female is plain buff-brown. Bold as brass and first to any spilled seed.', voice:'Plain, insistent cheeping, in chorus, all day.' },
+  wren:{ latin:'Thryothorus ludovicianus', know:'Rich rusty brown, a white eyebrow, and a tail cocked up like it has opinions. Works the shrub edges and the woodpile.', voice:'teakettle-teakettle-teakettle — an enormous song out of five inches of bird.' },
+  robin:{ latin:'Turdus migratorius', know:'Brick-red breast, dark head, yellow bill. Runs the lawn in short dashes, then stands very still, listening for worms.', voice:'A carol of cheerily, cheer-up phrases — usually the first voice of the morning.' },
+  grackle:{ latin:'Quiscalus major', know:'A blackbird the size of a crow, with a tail like a boat\u2019s keel and a golden eye. The female is half his size, and brown.', voice:'Creaks, rattles and rusty-gate squeaks — a whole toolbox dropped downstairs.' },
+  junco:{ latin:'Junco hyemalis', know:'Slate-gray hood, snow-white belly, pink bill, and white outer tail feathers that flash when it flies. The snowbird.', voice:'One flat metallic trill, and soft ticks from under the feeder.' },
+  whitethroated:{ latin:'Zonotrichia albicollis', know:'Black-and-white head stripes, a clean white throat, and a spot of yellow between eye and bill. Scratches in the leaves with both feet at once.', voice:'Oh-sweet-Canada, Canada, Canada — a pure whistled song it keeps all winter.' },
+  harris:{ latin:'Zonotrichia querula', know:'The connoisseur\u2019s sparrow: black face and crown, pink bill, streaked flanks. The largest sparrow in North America, and it winters right here on the plains.', voice:'Clear, quavering whistles on a single pitch, one to three at a time.' },
+  flicker:{ latin:'Colaptes auratus', know:'Brown barred back, spotted belly, a black crescent on the chest — and gold under the wings when it finally flies. A woodpecker that hunts ants on the lawn.', voice:'A long laughing wicka-wicka-wicka, and one sharp kleeer.' },
+  goldfinch:{ latin:'Spinus tristis', know:'In summer the male is lemon-yellow with a black cap; by winter both sexes are olive-drab and walk past unnoticed. Flight bounces like a roller-coaster.', voice:'po-ta-to-chip on the wing; a canary-like twittering at the sock.' },
+  siskin:{ latin:'Spinus pinus', know:'Streaked all over, fine bill, a flash of yellow in the wing. Comes in chattering flocks — some winters a dozen, some winters none.', voice:'Constant twitter threaded with one rising, buzzy shreeee.' },
+  hummingbird:{ latin:'Archilochus colubris', know:'Three grams, emerald back, and a throat on the male that lights ruby only when it catches the sun. The one bird here that never lands at all.', voice:'No song worth the name — soft chips, and a hum you feel as much as hear.' },
+  oriole:{ latin:'Icterus galbula', know:'Flame-orange and black with a dagger bill. Builds a hanging sock of a nest high in the elms; visits nectar and orange halves.', voice:'A flute-like series of rich whistles, in a hurry to be happy.' },
+  painted:{ latin:'Passerina ciris', know:'Red below, blue head, green back: the male looks coloured in by a child. The female is plain green — the only green finch-like bird here.', voice:'A bright, continuous warble, sung from inside the thicket.' },
+  indigo:{ latin:'Passerina cyanea', know:'Blue all through — the male bluer than the noon sky. The female is plain warm brown and fools everybody, including other birders.', voice:'Notes in pairs — fire! fire! where? where? — from a high, exposed perch.' },
+  waxwing:{ latin:'Bombycilla cedrorum', know:'Silk-smooth tan, a black mask edged in white, red waxy tips on the wings. Travels in flocks and passes berries beak to beak down the line.', voice:'A thin, high seesee — pitched so high that some ears never hear it at all.' },
+  bluebird:{ latin:'Sialia sialis', know:'Sky-blue above, rusty-red breast, white belly. Sits upright on a low perch, drops to the lawn for an insect, returns.', voice:'A soft, musical chur-wi warble — gentle as the bird looks.' },
+  mockingbird:{ latin:'Mimus polyglottos', know:'Slim and gray, with white patches in wing and tail that flash in flight. Sings from the rooftop, the wire, the chimney.', voice:'Everyone else\u2019s song, each phrase repeated three times — all night, if it pleases him.' },
+};
 function buildJournal(){
+  showGuideList();
   const list=$('journalList'); list.innerHTML='';
   for(const sp of DCCore.SPECIES){
-    const j=save.journal[sp.id];
-    const row=document.createElement('div'); row.className='jrow'+(j?'':' unseen');
+    const j=save.journal[sp.id], h=!j && save.heard[sp.id];
+    const row=document.createElement('div');
+    row.className='jrow'+(j?' known':h?' heard known':' unseen'); row.dataset.spid=sp.id;
     const dot=document.createElement('div'); dot.className='jdot';
-    dot.style.background=sp.art.body; dot.textContent=j?'✓':'?';
+    dot.style.background=sp.art.body; dot.textContent=j?'✓':h?'♪':'?';
     const body=document.createElement('div');
-    const nm=document.createElement('div'); nm.className='jname'; nm.textContent=j?sp.name:'· · · · ·';
-    const ln=document.createElement('div'); ln.className='jline'; ln.textContent=j?sp.line:sp.hint;
+    const nm=document.createElement('div'); nm.className='jname'; nm.textContent=(j||h)?sp.name:'· · · · ·';
+    const ln=document.createElement('div'); ln.className='jline';
+    ln.textContent=j?sp.line:h?'Heard, not yet seen. The guide has its page.':sp.hint;
     body.appendChild(nm); body.appendChild(ln);
     if(j){ const mt=document.createElement('div'); mt.className='jmeta';
       mt.textContent='First seen '+j.first+' · '+j.visits+(j.visits===1?' visit':' visits'); body.appendChild(mt);
       const reg=DCCore.REGULARS[sp.id], rv=save.regulars[sp.id];
       if(reg && rv){ const rm=document.createElement('div'); rm.className='jmeta';
         rm.textContent=reg.name+' the regular · '+rv.visits+(rv.visits===1?' visit':' visits')+' of her own'; body.appendChild(rm); } }
+    else if(h){ const mt=document.createElement('div'); mt.className='jmeta';
+      mt.textContent='First heard '+save.heard[sp.id]; body.appendChild(mt); }
+    if(j||h) row.addEventListener('click', ()=>openGuide(sp));
     row.appendChild(dot); row.appendChild(body); list.appendChild(row);
   }
-  $('journalSub').textContent = loggedCount()===0 ? 'Nothing logged yet. Watch a morning.'
-    : loggedCount()+' of '+DCCore.SPECIES.length+' species have shown themselves.';
+  const heardOnly=Object.keys(save.heard).filter(id=>!save.journal[id]).length;
+  $('journalSub').textContent = loggedCount()===0 && heardOnly===0 ? 'Nothing logged yet. Watch a morning.'
+    : loggedCount()+' of '+DCCore.SPECIES.length+' species seen' + (heardOnly? ' · '+heardOnly+' more heard only.' : '.');
+}
+function showGuideList(){ $('guidePage').classList.add('hidden'); $('journalList').classList.remove('hidden'); }
+function openGuide(sp){
+  const g=GUIDE[sp.id]||{ latin:'', know:sp.line||'', voice:'' };
+  const j=save.journal[sp.id], h=!j && save.heard[sp.id];
+  const page=$('guidePage'); page.innerHTML=''; page.scrollTop=0;
+  const back=document.createElement('button'); back.className='gback'; back.textContent='← All birds';
+  back.addEventListener('click', showGuideList); page.appendChild(back);
+  const head=document.createElement('div'); head.className='ghead';
+  const dot=document.createElement('div'); dot.className='gdot';
+  dot.style.background=sp.art.body; dot.textContent=j?'✓':'♪';
+  const tt=document.createElement('div');
+  const nm=document.createElement('div'); nm.className='gname'; nm.textContent=sp.name;
+  const lt=document.createElement('div'); lt.className='glatin'; lt.textContent=g.latin;
+  tt.appendChild(nm); tt.appendChild(lt); head.appendChild(dot); head.appendChild(tt); page.appendChild(head);
+  const line=document.createElement('div'); line.className='gline'; line.textContent=sp.line||sp.hint; page.appendChild(line);
+  const sec=(title, text)=>{ const s=document.createElement('div'); s.className='gsec'; s.textContent=title;
+    const t=document.createElement('div'); t.className='gtext'; t.textContent=text; page.appendChild(s); page.appendChild(t); };
+  sec('How to know it', g.know);
+  if(g.voice) sec('Voice', g.voice);
+  const ms=document.createElement('div'); ms.className='gsec'; ms.textContent='When it\u2019s here'; page.appendChild(ms);
+  const strip=document.createElement('div'); strip.className='gmonths';
+  const MN=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  for(let m=1;m<=12;m++){ const c=document.createElement('div');
+    c.className='gmonth'+((!sp.months || sp.months.includes(m))?' on':''); c.textContent=MN[m-1]; strip.appendChild(c); }
+  page.appendChild(strip);
+  if(j){ const reg=DCCore.REGULARS[sp.id], rv=save.regulars[sp.id];
+    sec('Your record', 'First seen '+j.first+' · '+j.visits+(j.visits===1?' morning':' mornings')+' in the yard.'
+      + (reg&&rv ? ' '+reg.name+' the regular is one of them — '+rv.visits+(rv.visits===1?' visit':' visits')+' of her own. '+reg.note : '')); }
+  else if(h) sec('Your record', 'Heard, not yet seen — first heard '+h+'. You know its voice now. Watch for it.');
+  const hear=document.createElement('button'); hear.className='ghear'; hear.textContent='♪ Hear it';
+  hear.addEventListener('click', ()=>{ ensureAudio(); if(AC && AC.state==='suspended') AC.resume();
+    if(MOTIF[sp.id]) playSyllables(sp, MOTIF[sp.id](), 0, 0.5); });
+  page.appendChild(hear);
+  $('journalList').classList.add('hidden'); page.classList.remove('hidden');
 }
 function openJournal(){ buildJournal(); $('journal').classList.add('open'); }
-function closeJournal(){ $('journal').classList.remove('open'); }
+function closeJournal(){ $('journal').classList.remove('open'); showGuideList(); }
 $('journalBtn').addEventListener('click', openJournal);
 $('titleJournalBtn').addEventListener('click', openJournal);
 $('overJournalBtn').addEventListener('click', openJournal);
 $('journalClose').addEventListener('click', closeJournal);
-$('soundBtn').addEventListener('click', ()=>{ save.sound=!save.sound; persist(); refreshCounts(); if(save.sound) chirp(2400,2); });
+$('soundBtn').addEventListener('click', ()=>{ save.sound=!save.sound; persist(); refreshCounts();
+  if(save.sound){ ensureAudio(); if(master) master.gain.setTargetAtTime(0.9, AC.currentTime, 0.1);
+    playMotif(DCCore.BY_ID.chickadee, 0, 0.4); }
+  else if(master) master.gain.setTargetAtTime(0, AC.currentTime, 0.05); });
 
 /* ---------------- the table ---------------- */
 function buildTable(){
@@ -1367,6 +1655,16 @@ function buildTable(){
     tg.addEventListener('click', ()=>{ save.table[st.id]=!save.table[st.id]; persist(); buildTable(); });
     row.appendChild(body); row.appendChild(tg); list.appendChild(row);
   }
+  { const on=!!save.table.bath; // the bath is the house's, not the core's — its row is appended here
+    const row=document.createElement('div'); row.className='jrow';
+    const body=document.createElement('div'); body.style.flex='1';
+    const nm=document.createElement('div'); nm.className='jname'; nm.textContent='The birdbath, filled';
+    const ln=document.createElement('div'); ln.className='jline'; ln.textContent='Fresh water in the stone bath. For drinking — and for the great splash.';
+    body.appendChild(nm); body.appendChild(ln);
+    const tg=document.createElement('button'); tg.className='ttoggle'+(on?' on':''); tg.textContent=on?'Out':'Away';
+    tg.setAttribute('data-station', 'bath');
+    tg.addEventListener('click', ()=>{ save.table.bath=!save.table.bath; persist(); buildTable(); });
+    row.appendChild(body); row.appendChild(tg); list.appendChild(row); }
 }
 function openTable(){ buildTable(); $('table').classList.add('open'); }
 $('tableBtn').addEventListener('click', openTable);
@@ -1375,6 +1673,7 @@ $('tableClose').addEventListener('click', ()=>$('table').classList.remove('open'
 
 /* ---------------- the morning ---------------- */
 function startMorning(){
+  ensureAudio(); // the Watch tap is the gesture the chorus was waiting for
   const ds=todayStr();
   morning={ dateStr:ds, visits:DCCore.dealMorning(DCCore.seedForDate(ds), { month:new Date().getMonth()+1, table:save.table, weather:wxNow.id }), t:0, spawned:0, seen:new Set(), newLogs:0 };
   birds=[];
@@ -1423,8 +1722,18 @@ function freeSpot(zone){
 }
 function spawnBird(visit, ambient){
   const sp=visit.sp;
-  const zone=visit.zone || sp.zone;
-  const si=freeSpot(zone); if(si<0) return false;
+  let zone=visit.zone || sp.zone;
+  // THE BATH: some ground birds choose the water instead — render-side only,
+  // the core never knows; never when the bath is away or frozen over
+  if(zone==='ground' && save.table && save.table.bath && typeof wxNow!=='undefined' && wxNow.id!=='snow'
+     && BATH_EAGER[sp.id] && Math.random()<BATH_EAGER[sp.id] && freeSpot('bath')>=0) zone='bath';
+  let si;
+  if(zone==='bath'){ // bathers pick their place: the keen splashers take the water, the rest take the rim
+    const takenB=new Set(birds.filter(x=>x.spot && x.phase!=='out').map(x=>x.spotKey));
+    const keen=sp.id==='robin'||sp.id==='mockingbird'||sp.id==='grackle';
+    si=[0,1,2].filter(i=>!takenB.has('bath:'+i)).sort((a,b)=> keen ? (b===2)-(a===2) : (a===2)-(b===2))[0];
+    if(si===undefined) return false;
+  } else { si=freeSpot(zone); if(si<0) return false; }
   const spot=LAY.spots[zone][si];
   const fromLeft = spot.x < W*0.5 ? (Math.random()<0.7) : (Math.random()<0.3);
   const b={ sp, visit, spot, spotKey:zone+':'+si, zone, cling:zone==='cling'||zone==='suet',
@@ -1449,9 +1758,11 @@ function spawnBird(visit, ambient){
     tailT:1.5+Math.random()*3, tailFlickT:-1, tailFlickDur:0.22, tailFlickAmp:0.28, tailFlickDir:-1, tailFanSpike:0, flickDouble:false,
     crestT:0, crestRaise:0, ruffle:0, wingStretch:0, wingFlash:0, scratch:0, carrySeed:0,
     pumpT:5+Math.random()*6, pumpU:-1, pumpN:0, flashT:8+Math.random()*8, wingFlashT:-1, perchX:0, bowT:-1,
+    bathT:0.4, bathPh:'', bathCycles:0, bathRole:null, wetT:0,
     snatchT:0, snatchDone:false, grabT:0, workPh:0, workT:0, workCycles:0, workRate:4,
     logged: !!save.journal[sp.id], ambient: !!ambient, branchPhase:false, regular:false, art:null };
   b.sx=b.x; b.sy=b.y; b.fx=b.x; b.fy=b.y; b.pxPrev=b.x; b.pyPrev=b.y;
+  if(zone==='bath'){ b.bathRole = si===2 ? 'pool' : 'rim'; if(si===2) b.dir = Math.random()<0.5 ? 1 : -1; }
   // flight time comes from the distance and the bird's cruise speed, not a flat band
   { const dist0=Math.hypot(spot.x-b.sx, spot.y-b.sy);
     b.flyDur = sp.behavior==='hover' ? 0.5
@@ -1466,6 +1777,7 @@ function spawnBird(visit, ambient){
     else if(Math.random()<0.5) b.regular=true;
     if(b.regular){ b.art=Object.assign({}, sp.art, reg.mark); save.regulars[sp.id].visits++; persist(); }
   }
+  if(b.regular) maybeFledgling(b); // in season, a regular may bring her young
   // spawn-time cache: silhouette + shaded palette + feather offsets, computed
   // once so drawBird does no shade()/RNG work in the frame loop
   { const a0=b.art||sp.art;
@@ -1478,7 +1790,7 @@ function spawnBird(visit, ambient){
   if(!ambient){
     const j=save.journal[sp.id];
     if(j){ j.visits++; } morning.seen.add(sp.id);
-    if(Math.random()<0.4) chirp(sp.freq, sp.id==='dove'?1:2);
+    if(sp.id==='bluejay') b.approachT=b.flyDur*0.5; // Sergeant announces himself on the way in
   }
   return true;
 }
@@ -1601,6 +1913,53 @@ function hopStep(b, dt){ // sparrows / wren / buntings: ballistic hops (§b3.3/b
     const gx=LAY.fx; b.x=Math.max(gx-150*S, Math.min(gx+150*S, b.x));
     if(b.sp.id==='junco'||b.sp.id==='wren') fireFlick(b);
     if(b.hopsLeft<=0) endBout(b); }
+}
+/* ---------------- the bath ----------------
+   Rim birds drink; pool birds bathe. Drinking is a dip and a tilt-back —
+   except the dove, who immerses and sucks, no tilt. They really do. */
+const BATH_EAGER={ robin:0.55, mockingbird:0.5, dove:0.4, grackle:0.4, bluejay:0.3, junco:0.35, sparrow:0.35, whitethroated:0.35, harris:0.3, cardinal:0.25, flicker:0.2, housefinch:0.2 };
+const splashFx=[], bathRipples=[]; let lastFxT=0;
+function drawBathFx(){
+  const dt=Math.min(0.05, Math.max(0, perfT-lastFxT)); lastFxT=perfT;
+  const bp=LAY.spots.bath[2], rimY=bp.y-3*S;
+  for(let i=bathRipples.length-1;i>=0;i--){ const r=bathRipples[i]; r.r+=dt*22; r.a-=dt*0.8;
+    if(r.a<=0){ bathRipples.splice(i,1); continue; }
+    ctx.strokeStyle='rgba(255,255,255,'+(0.45*r.a)+')'; ctx.lineWidth=1*S;
+    ctx.beginPath(); ctx.ellipse(r.x, rimY+1*S, r.r*S, r.r*0.28*S, 0, 0, 7); ctx.stroke(); }
+  for(let i=splashFx.length-1;i>=0;i--){ const p=splashFx[i]; p.life-=dt;
+    if(p.life<=0){ splashFx.splice(i,1); continue; }
+    p.vy+=340*S*dt; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    ctx.fillStyle='rgba(215,235,248,'+Math.min(0.9, p.life*2.4)+')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+}
+function splash(x, y, n){ for(let i=0;i<n && splashFx.length<90;i++){
+    const a=Math.random()*Math.PI - Math.PI, sp=(14+Math.random()*30)*S;
+    splashFx.push({ x, y, vx:Math.cos(a)*sp*0.7, vy:-(26+Math.random()*38)*S, r:(0.8+Math.random()*1.1)*S, life:0.4+Math.random()*0.25 }); }
+  bathRipples.push({ x, r:3, a:1 }); if(bathRipples.length>7) bathRipples.shift(); }
+function runBath(b, dt){ // owns a bath bird's idle life; always busy
+  b.bathT-=dt;
+  const dove=b.sp.id==='dove';
+  if(b.bathRole==='pool'){
+    if(b.bathPh==='splash'){ // duck and flutter — the great splash
+      b.flap=Math.sin(perfT*42)*0.34;
+      b.y += Math.sin(Math.min(1, 1-b.bathT/0.55)*Math.PI)*2.2*S;
+      if(b.bathT<=0){ b.bathCycles++; splash(b.x, b.y-2*S, 7);
+        if(b.bathCycles>=3){ b.bathPh='shake'; b.bathT=0.7; b.ruffle=1; splash(b.x, b.y-3*S, 10); b.wetT=30; }
+        else { b.bathPh='dip'; b.bathT=0.5+Math.random()*0.4; } } }
+    else if(b.bathPh==='shake'){ b.flap=0; if(b.bathT<=0){ b.bathPh='look'; b.bathT=0.8+Math.random()*1.2; b.bathCycles=0; } }
+    else if(b.bathPh==='dip'){ b.peck=Math.sin(Math.min(1, 1-b.bathT/0.5)*Math.PI)*0.4;
+      if(b.bathT<=0){ b.bathPh='splash'; b.bathT=0.55; splash(b.x, b.y-1*S, 5); } }
+    else { b.peck=0; b.flap=0; if(b.bathT<=0){ b.bathPh='dip'; b.bathT=0.5; } }
+  } else { // rim: drink — dip, then tilt the head back to swallow
+    if(b.bathPh==='dip'){ b.headPitchT=dove?0.5:0.55;
+      if(b.bathT<=0){ if(dove){ b.bathPh='sip'; b.bathT=0.9; } else { b.bathPh='tilt'; b.bathT=0.65; } } }
+    else if(b.bathPh==='tilt'){ b.headPitchT=-0.52;
+      if(b.bathT<=0){ b.bathCycles++; b.bathPh='look'; b.bathT=0.7+Math.random()*1.1; b.headPitchT=0; } }
+    else if(b.bathPh==='sip'){ b.headPitchT=0.5; // the dove drinks on, bill down, never tilts
+      if(b.bathT<=0){ b.bathCycles++; b.bathPh='look'; b.bathT=0.8+Math.random(); b.headPitchT=0; } }
+    else { b.headPitchT=0; if(b.bathT<=0){ b.bathPh='dip'; b.bathT=dove?1.0:0.45; } }
+  }
+  return true;
 }
 function updateGround(b, dt){
   if(b.gaitKind===0){ runPeck(b, dt, 1); return; } // no gait (flicker): probe in place
@@ -1740,8 +2099,105 @@ function updateTailEvents(b, dt){ // §b4: event-layer tail signatures over the 
   const sig=TAIL_SIG[id];
   if(sig && !b.cling){ b.tailT-=dt; if(b.tailT<=0){ fireFlick(b); b.tailT=sig.gap[0]+Math.random()*(sig.gap[1]-sig.gap[0]); } }
 }
+/* ===== THE HOVER (Step 5): the hummingbird's whole visit is one held breath —
+   stage beside the bottle, dart in, drink with its tail fanned and pumping,
+   back out, hold again; sometimes zip to the other side and start over.
+   It never lands, so none of the perch machinery applies: this is its own. */
+function hovAnchor(b){ const s=LAY.spots.nectar[b.dir>0?0:1]; return { x:s.x, y:s.y }; }
+function sipPoint(b){ const px=W*0.83 + (b.dir>0? -6:6)*S, py=H*0.415+27*S;
+  return { x:px - b.dir*13*S, y:py + 11*S }; }
+function hovDart(b, x, y, dur, after){ b.hovFx=b.x; b.hovFy=b.y; b.hovTx=x; b.hovTy=y;
+  b.hovDur2=dur; b.hovT=0; b.hovPh='dart'; b.hovAfter=after; }
+function updateHover(b, dt, t){
+  b.flap=Math.sin(perfT*80)*0.5; b.flapBlur=0.85;
+  const pTgt = b.hovPh==='sip' ? 0.20 : 0; // it levels a little to drink; the shape's tilt does the rest
+  b.pitch += (pTgt-(b.pitch||0))*Math.min(1, dt*9);
+  b.tailFan = b.hovPh==='sip' ? 0.55 : 0.3;
+  b.tailPump = b.hovPh==='sip' ? Math.sin(perfT*9+b.seed)*0.2 : 0;
+  if(b.hovPh==='dart'){ b.hovT+=dt;
+    const k=Math.min(1, b.hovT/b.hovDur2), e=1-Math.pow(1-k,3);
+    b.x=b.hovFx+(b.hovTx-b.hovFx)*e; b.y=b.hovFy+(b.hovTy-b.hovFy)*e;
+    if(k>=1){ b.hovPh=b.hovAfter; b.hovT=0;
+      b.hovDur = b.hovPh==='sip' ? 0.9+Math.random()*1.1 : (b.hovShort? 0.3+Math.random()*0.5 : 0.4+Math.random()*0.9);
+      b.hovShort=false; }
+    return; }
+  b.hovT+=dt;
+  const a = b.hovPh==='sip' ? sipPoint(b) : hovAnchor(b);
+  b.x=a.x + (Math.sin(perfT*13.7+b.seed)*0.8 + Math.sin(perfT*7.3+b.seed*2)*0.6)*S;
+  b.y=a.y + (Math.sin(perfT*11.3+b.seed)*0.9 + Math.sin(perfT*5.1+b.seed*3)*0.5)*S;
+  if(b.hovT>=b.hovDur){
+    if(b.hovPh==='sip'){ const an=hovAnchor(b); hovDart(b, an.x, an.y, 0.13, 'stage'); }
+    else { if(t>b.leaveAt){ beginOut(b); return; }
+      if(Math.random()<0.3){ b.dir=-b.dir; b.hovShort=true; const an=hovAnchor(b); hovDart(b, an.x, an.y, 0.22, 'stage'); }
+      else { const s2=sipPoint(b); hovDart(b, s2.x, s2.y, 0.15, 'sip'); } } }
+}
+/* ===== FLEDGLING SEASON: in the nesting months the regulars stop being
+   portraits and become families. A juvenile is browner, smaller, short-tailed
+   and all fluff; it shadows its parent, begs with fluttering wings, and now
+   and then flutters up to be fed beak-to-beak. It is ambient — the journal
+   never counts a child as a sighting. Month-true, like everything here. */
+const JUV={
+  cardinal:{ months:[5,6,7,8,9], art:{ body:'#8A7160', belly:'#C9BBA8', wing:'#6D5847', cap:null, crest:1, tail:1.0, beak:'#4A3A30', mask:'#5A4A42' } },
+  bluejay:{ months:[6,7,8], art:{ body:'#8FA6B8', belly:'#E8E4DA', wing:'#5F7FA0', cap:null, crest:1, tail:1.0, beak:'#3A3F45', mask:null } },
+  chickadee:{ months:[5,6,7], art:{ body:'#A8B4BC', belly:'#F2EFE6', wing:'#74848E', cap:'#4A4442', crest:0, tail:0.75, beak:'#4A4442', mask:null } },
+  dove:{ months:[4,5,6,7,8,9,10], art:{ body:'#C4B2A2', belly:'#E2D5C6', wing:'#9A8474', cap:null, crest:0, tail:1.2, beak:'#6D5847', mask:null } },
+};
+let juvMonthPin=-1;
+function maybeFledgling(parent){
+  const j=JUV[parent.sp.id]; if(!j) return;
+  const month = juvMonthPin>=0 ? juvMonthPin : new Date().getMonth()+1;
+  if(!j.months.includes(month) || Math.random()>=0.6) return;
+  spawnJuvenile(parent, j);
+}
+function spawnJuvenile(parent, j){
+  const sp=parent.sp;
+  if(!spawnBird({ sp, at:perfT, stay:9999, zone:parent.zone }, true)) return;
+  const b=birds[birds.length-1];
+  b.juvenile=true; b.ambient=true; b.parentRef=parent; b.sizeMul=0.8;
+  b.art=Object.assign({}, sp.art, j.art);
+  b._pal={ hi:shade(b.art.body,1.13), mid:b.art.body, lo:shade(b.art.body,0.88),
+    bHi:shade(b.art.belly,1.06), bLo:shade(b.art.belly,0.90),
+    wingDk:shade(b.art.wing,0.62), wingMd:shade(b.art.wing,0.85), sc:shade(b.art.body,0.78) };
+  b._sh=Object.assign({}, b._sh, { tailL:(b._sh.tailL||0.8)*0.55 });
+  const ground = parent.zone==='ground';
+  b.spot={ x:parent.spot.x + (ground? 15*S : -parent.dir*4*S), y:parent.spot.y + (ground? 2*S : 17*S), dir:parent.dir, zone:parent.zone };
+  b.spotKey='juv:'+sp.id; b.zone=parent.zone;
+  b.juvPh='wait'; b.juvT=1.5+Math.random()*2.5; b.begging=false; b.followT=-1;
+}
+function updateJuvenile(b, dt){
+  const p=b.parentRef;
+  if(!p || p.phase==='done'){ if(b.phase==='idle') beginOut(b); return true; }
+  if(p.phase==='out'){ if(b.followT<0) b.followT=0.45; b.followT-=dt;
+    if(b.followT<=0 && b.phase==='idle') beginOut(b); return true; }
+  b.dir = p.x>=b.x? 1 : -1;
+  b.juvT-=dt;
+  if(b.juvPh==='wait'){ b.begging=false; b.flap=0; b.headPitch=0;
+    if(b.juvT<=0){ b.juvPh='beg'; b.juvT=0.8;
+      if(Math.random()<0.5) playSyllables(b.sp, [T(1.18,0.05,0.04,0.5,{f1m:0.95}), T(1.22,0.05,0,0.5,{f1m:0.95})], (b.x/W-0.5)*1.3, 0.16); } }
+  else if(b.juvPh==='beg'){ b.begging=true;
+    b.flap=Math.sin(perfT*46)*0.30; b.headPitch=-0.38;
+    if(b.juvT<=0){ b.begging=false; b.flap=0; b.headPitch=0;
+      if(Math.random()<0.45 && p.phase==='idle'){ // flutter up to the parent to be fed
+        b.juvFx=b.x; b.juvFy=b.y; b.juvTx=p.x - p.dir*11*S; b.juvTy=p.y+1*S;
+        b.juvPh='toParent'; b.juvT=0.26; }
+      else { b.juvPh='wait'; b.juvT=2.5+Math.random()*3.5; } } }
+  else if(b.juvPh==='toParent'){ const k=Math.min(1, 1-b.juvT/0.26), e=k*k*(3-2*k);
+    b.x=b.juvFx+(b.juvTx-b.juvFx)*e; b.y=b.juvFy+(b.juvTy-b.juvFy)*e;
+    b.flap=Math.sin(perfT*46)*0.3;
+    if(b.juvT<=0){ b.juvPh='feed'; b.juvT=0.55; } }
+  else if(b.juvPh==='feed'){ b.flap=0; b.x=b.juvTx; b.y=b.juvTy; b.headPitch=0.25; p.headPitch=0.38; // beak to beak
+    if(b.juvT<=0){ p.headPitch=0; b.headPitch=0;
+      b.juvFx=b.x; b.juvFy=b.y; b.juvTx=b.spot.x; b.juvTy=b.spot.y; b.juvPh='back'; b.juvT=0.26; } }
+  else if(b.juvPh==='back'){ const k=Math.min(1, 1-b.juvT/0.26), e=k*k*(3-2*k);
+    b.x=b.juvFx+(b.juvTx-b.juvFx)*e; b.y=b.juvFy+(b.juvTy-b.juvFy)*e;
+    b.flap=Math.sin(perfT*46)*0.3;
+    if(b.juvT<=0){ b.flap=0; b.juvPh='wait'; b.juvT=2.5+Math.random()*3.5; } }
+  return true;
+}
 function beginOut(b){ // every polite departure starts with the crouch (movement.md §b2.3)
   b.phase='out'; b.phaseT=0; b.seg=0; b.sx=b.x; b.sy=b.y;
+  if(b.sp.id==='dove') playSyllables(b.sp, [Nz(1.4,0.07,0.05,0.7,0.7), Nz(1.4,0.09,0,0.7,0.7)], (b.x/W-0.5)*1.3, 0.35); // the dove's wing-clap
+  else if(Math.random()<0.18) chipNote(b);
   if(!b.exitDir) b.exitDir = b.x < W/2 ? -1 : 1;
 }
 function updateBirds(dt){
@@ -1750,14 +2206,18 @@ function updateBirds(dt){
     b.phaseT += dt;
     if(b.startle>0) b.startle=Math.max(0, b.startle-dt*2.5);
     if(b.phase==='in'){
-      if(b.sp.behavior==='hover'){ // legacy hop — the hover rebuild is its own step
-        const k=Math.min(1, b.phaseT/b.flyDur), e=1-Math.pow(1-k,2), u=1-e;
-        const cx=(b.sx+b.spot.x)/2, cy=Math.min(b.sy,b.spot.y)-70*S;
+      if(b.sp.behavior==='hover'){ // THE HOVER ARRIVAL: a fast run straight at the
+        // feeder, then a hard brake into the hover — a hummingbird stops the
+        // way other birds land, except the perch is a point in the air
+        const k=Math.min(1, b.phaseT/b.flyDur), e=1-Math.pow(1-k,3), u=1-e;
+        const cx=b.sx+(b.spot.x-b.sx)*0.35, cy=Math.min(b.sy,b.spot.y)-52*S;
         b.x=u*u*b.sx + 2*u*e*cx + e*e*b.spot.x;
         b.y=u*u*b.sy + 2*u*e*cy + e*e*b.spot.y;
-        b.flap=Math.sin(perfT*62)*0.55;
+        b.flap=Math.sin(perfT*80)*0.5; b.flapBlur=0.3+0.6*k;
+        b.pitch=0.55*(1-k); // level and quick on the run in, steepening as it brakes
         b.dir = b.spot.x>=b.sx ? 1 : -1;
-        if(k>=1){ b.phase='idle'; b.phaseT=0; b.flap=0; b.x=b.spot.x; b.y=b.spot.y; b.dir=b.spot.dir; }
+        if(k>=1){ b.phase='idle'; b.phaseT=0; b.x=b.spot.x; b.y=b.spot.y; b.dir=b.spot.dir;
+          b.hovPh='stage'; b.hovT=0; b.hovDur=0.3+Math.random()*0.4; onLand(b); }
       } else {
         // FLIGHT CORE (movement.md §b1/§b2.1): gait envelope → smootherstep
         // cruise to 62% → flare segment → contact hands off to the settle spring
@@ -1798,7 +2258,7 @@ function updateBirds(dt){
         b.dir = b.spot.x>=b.sx ? 1 : -1;
         if(k>=1){ // CONTACT — settle, don't snap
           b.phase='idle'; b.phaseT=0; b.flap=0; b.flapBlur=0; b.x=b.spot.x; b.y=b.spot.y;
-          b.dir=b.spot.dir; b.legReach=0; b.tailFan=0;
+          b.dir=b.spot.dir; b.legReach=0; b.tailFan=0; onLand(b);
           b.settleY=0; b.settleV=(2.0*b.sp.size+1.2)*S*(6.28318/(0.16+0.10*b.sp.size)); // v = dip × ω, so the dip lands at spec size
           b.pitch = Math.max(b.pitch, 0.35); // keep the spring's arrival pitch; the idle spring decays it
           if(b.sp.behavior==='grab' && b.spot.zone==='tube'){ // §b5.2: the snatch clock starts at touchdown
@@ -1812,15 +2272,10 @@ function updateBirds(dt){
         }
       }
     } else if(b.phase==='idle'){
-      if(b.sp.behavior==='hover'){ // the hummingbird never lands: it hangs in the air and burns
-        b.flap=Math.sin(perfT*62)*0.55;
-        b.y=b.spot.y + Math.sin(perfT*7+b.seed)*2.4*S;
-        b.x=b.spot.x + Math.sin(perfT*3.1+b.seed)*1.6*S;
-        if(t > b.leaveAt){ b.phase='out'; b.phaseT=0; b.sx=b.x; b.sy=b.y; }
-        continue;
-      }
+      if(b.sp.behavior==='hover'){ updateHover(b, dt, t); continue; }
       // SETTLE SPRING (movement.md §b2.2): runs every idle frame; the pitch
       // spring decays the flare overshoot and echoes the bounce
+      if(b.wetT>0) b.wetT=Math.max(0, b.wetT-dt); // a bathed bird dries off over half a minute
       if(b.settleV!==0 || b.settleY!==0) settleStep(b, dt);
       if(!(b.sp.id==='nuthatch' && b.cling)) // the nuthatch's cling updater owns its pitch (head-down creep)
         springPitch(b, b.settleY*0.012 + (wxNow.id==='wind' ? Math.sin(perfT*1.7+b.seed)*0.02 : 0), dt, 40, 1.0);
@@ -1829,10 +2284,12 @@ function updateBirds(dt){
       if(b.flushDelay>0){ b.flushDelay-=dt; if(b.flushDelay<=0) beginOut(b); }
       if(b.phase==='idle'){ // STEP 4: the behaviour updaters own the bird from here
         let busy=false;
-        if(b.carrySeed && b.zone==='branch') busy=runBranchWork(b, dt);
+        if(b.juvenile) busy=updateJuvenile(b, dt);
+        else if(b.carrySeed && b.zone==='branch') busy=runBranchWork(b, dt);
         else if(b.sp.behavior==='grab' && b.zone==='tube') busy=runSnatch(b, dt);
         if(!busy){
-          if(b.cling || b.zone==='suet') updateCling(b, dt);
+          if(b.zone==='bath') busy=runBath(b, dt);
+          else if(b.cling || b.zone==='suet') updateCling(b, dt);
           else if(b.zone==='ground') updateGround(b, dt);
           else updatePerchFeed(b, dt);
         }
@@ -1842,12 +2299,15 @@ function updateBirds(dt){
         if(t > b.leaveAt && b.phase==='idle') beginOut(b);
       }
     } else if(b.phase==='out'){
-      if(b.sp.behavior==='hover'){ // legacy drift — the hover rebuild is its own step
-        const k=Math.min(1, b.phaseT/(b.outDur||0.35)), e=k*k;
-        b.x = b.sx + (b.sx < W/2 ? -1 : 1) * e * 240*S;
-        b.y = b.sy - e*150*S - k*30*S;
-        b.flap=Math.sin(perfT*62)*0.55;
-        if(k>=1) b.phase='done';
+      if(b.sp.behavior==='hover'){ // THE ROCKET EXIT: back out of the feeder,
+        // then one straight accelerating line away — the fastest thing in the yard
+        b.flap=Math.sin(perfT*80)*0.5; b.flapBlur=0.7;
+        if(b.seg===0){ const k=Math.min(1, b.phaseT/0.12), e=1-Math.pow(1-k,2);
+          b.x=b.sx - b.dir*e*26*S; b.y=b.sy - e*4*S;
+          if(k>=1){ b.seg=1; b.phaseT=0; b.sx=b.x; b.sy=b.y; b.rv=460*S; } }
+        else { b.rv += 5200*S*dt; b.x += (b.exitDir||1)*b.rv*dt; b.y -= 0.38*b.rv*dt;
+          b.pitch += (0.62-(b.pitch||0))*Math.min(1, dt*7); // level out for the run
+          if(b.x<-70*S || b.x>W+70*S || b.y<-70*S) b.phase='done'; }
       } else if(b.seg===0){ // CROUCH — the body loads before it launches (§b2.3)
         const cd = b.startle? 0.06 : 0.10+0.06*b.sp.size;
         b.crouch = Math.min(1, b.phaseT/cd);
@@ -1887,7 +2347,7 @@ function logBird(b){
       toastEl.querySelector('.tline').textContent=reg.note;
       toastEl.classList.add('show');
       clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'), 3600);
-      chirp(b.sp.freq, 2);
+      chipNote(b);
     }
     return;
   }
@@ -1895,7 +2355,7 @@ function logBird(b){
   save.journal[b.sp.id]={ first: morning? morning.dateStr : todayStr(), visits:1 };
   if(morning) morning.newLogs++;
   persist(); refreshCounts();
-  showToast(b.sp, true); chirp(b.sp.freq, 3);
+  showToast(b.sp, true); birdCall(b, 'log');
   tapBounce(b);
 }
 cv.addEventListener('pointerdown', e=>{
@@ -1920,6 +2380,7 @@ function frame(ts){
   if(screen==='morning') updateMorning(sdt);
   if(screen==='title' && perfT-lastAmbient>5.5 && birds.length<2){ lastAmbient=perfT; spawnAmbient(); }
   updateBirds(sdt);
+  updateSound(sdt);
   ctx.clearRect(0,0,W,H);
   drawScene(now);
   const drawOrder=birds.slice().sort((a,b)=>a.y-b.y);
@@ -1936,6 +2397,7 @@ function frame(ts){
     }
     drawBird(b, now);
   }
+  drawBathFx();
   // the weather, falling
   if(wxNow.id==='rain'){ ctx.strokeStyle='rgba(198,214,236,0.34)'; ctx.lineWidth=1.2*S; ctx.lineCap='round';
     for(let i=0;i<56;i++){ const px=(i*97.31)%W, py=(i*57.77 + now*540)%H;
@@ -1959,12 +2421,20 @@ $('datelineB').textContent=prettyDate(new Date());
 resize(); refreshCounts();
 requestAnimationFrame(frame);
 window.__DC={ core:DCCore, save:()=>save, start:startMorning,
-  state:()=>({ screen, birds:birds.length, birdIds:birds.map(b=>b.sp.id), logged:Object.keys(save.journal).length, table:Object.assign({}, save.table), regulars:Object.keys(save.regulars), weather:wxNow.id, streak:save.streak.count, bestStreak:save.streak.best }),
+  state:()=>({ screen, birds:birds.length, birdIds:birds.map(b=>b.sp.id), logged:Object.keys(save.journal).length, heard:Object.keys(save.heard).length, table:Object.assign({}, save.table), regulars:Object.keys(save.regulars), weather:wxNow.id, streak:save.streak.count, bestStreak:save.streak.best }),
   birds:()=>birds, tapBird:i=>{ const b=birds[i]; if(b) logBird(b); },
   debug:{ get timeScale(){ return timeScale; }, set timeScale(v){ timeScale=v; },
     spawn:(id, zone)=>{ const sp=DCCore.BY_ID[id]; if(!sp) return false; return spawnBird({ sp, at:perfT, stay:9999, zone:zone||sp.zone }, true); },
+    spawnVisit:(id, zone)=>{ const sp=DCCore.BY_ID[id]; if(!sp || !morning) return false; return spawnBird({ sp, at:morning.t, stay:9999, zone:zone||sp.zone }, false); },
     setWx:id=>{ if(DCCore.WEATHERS[id]){ wxNow=DCCore.WEATHERS[id]; refreshCounts(); } },
     dawn:k=>{ dawnPin=k; }, dawnK:()=>dawnKNow,
+    juvPin:m=>{ juvMonthPin=m; },
+    bathFx:()=>({ drops:splashFx.length, ripples:bathRipples.length }),
+    sound:()=>({ on:save.sound, ctx:AC?AC.state:'none', calls:sndStats.calls, last:sndStats.last,
+      master:master?+master.gain.value.toFixed(2):null,
+      rain:bedRain?+bedRain.gain.value.toFixed(3):null, leaves:bedLeaves?+bedLeaves.gain.value.toFixed(3):null,
+      hum:humNodes?+humNodes.g.gain.value.toFixed(3):0 }),
+    motif:id=>{ const sp=DCCore.BY_ID[id]; if(sp) playMotif(sp, 0, 0.6); },
     clear:()=>{ birds=[]; } } };
 </script>
 </body>
