@@ -53,6 +53,16 @@
     border:1px solid rgba(232,182,76,.55); border-radius:6px; padding:13px 17px 12px;
     opacity:0; pointer-events:none; transition:opacity .35s ease, transform .35s ease; }
   #toast.show { opacity:1; transform:translate(-50%, 0); }
+  /* ---------- the stay card (the long morning) ---------- */
+  #stay { left:50%; transform:translate(-50%, 24px); bottom:calc(env(safe-area-inset-bottom, 0px) + 46px);
+    width:min(88vw, 420px); background:linear-gradient(180deg, rgba(30,26,16,.92), rgba(24,20,12,.95));
+    border:1px solid rgba(232,182,76,.55); border-radius:6px; padding:14px 17px 13px;
+    opacity:0; pointer-events:none; transition:opacity .5s ease, transform .5s ease; }
+  #stay.show { opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  #stay .shead { font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#a8c686; margin-bottom:2px; }
+  #stay .sline { font-style:italic; font-size:15px; line-height:1.45; color:#efe3c2; }
+  #stay .sbtns { display:flex; gap:10px; margin-top:11px; }
+  #stay .sbtns .btn { flex:1; margin-top:0; }
   #toast .tname { font-size:18.5px; color:#f6c453; letter-spacing:.02em; }
   #toast .tdot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:9px;
     box-shadow:0 0 0 1.5px rgba(246,236,212,.55), 0 0 0 3px rgba(90,72,40,.35); vertical-align:1px; }
@@ -148,6 +158,7 @@
   </div>
 </div>
 
+<div class="ui" id="stay"><div class="shead">The yard goes quiet</div><div class="sline">The first rush is over. The shy ones only come once it is quiet — and only if someone is still sitting here.</div><div class="sbtns"><button class="btn" id="stayBtn">Stay a little longer</button><button class="btn ghost" id="stayDoneBtn">That's the morning</button></div></div>
 <div class="ui" id="toast"><div class="tnew">New in your journal</div><div class="tname"><span class="tdot"></span><span class="tnameText"></span></div><div class="tline"></div></div>
 
 <div class="ui panel" id="journal">
@@ -233,10 +244,12 @@ function drawScene(t){
     ctx.closePath(); };
   const SKY={ clear:['#1F2A49','#71577A','#D98A68','#E8823C'], wind:['#1F2A49','#71577A','#D98A68','#E8823C'],
     grey:['#39415A','#5E5A6E','#8E939C','#B4B8BC'], rain:['#323A4E','#525A6C','#7C8288','#A8ACB0'],
-    snow:['#46536E','#75809A','#B3AC9C','#CFC8B2'] };
+    snow:['#46536E','#75809A','#B3AC9C','#CFC8B2'],
+    fog:['#454E63','#6B6E7C','#9BA0A4','#C2C4C2'] };
   const SKY2={ clear:['#3D5A8A','#7E93B8','#E8A06E','#FDEBC0'], wind:['#3D5A8A','#7E93B8','#E8A06E','#FDEBC0'],
     grey:['#4A546E','#767C8C','#A2A8AE','#C4C8CC'], rain:['#3E4A60','#626C7E','#9298A0','#B0B4B8'],
-    snow:['#54637E','#8592AC','#C2BCAE','#DDD6C2'] };
+    snow:['#54637E','#8592AC','#C2BCAE','#DDD6C2'],
+    fog:['#5E6E86','#8E9AAC','#C4C8C6','#E4E6E0'] };
   const mixH=(h1,h2,k)=>{ const a=parseInt(h1.slice(1),16), b=parseInt(h2.slice(1),16);
     const r=((a>>16)+(((b>>16)-(a>>16))*k))|0, g=(((a>>8)&255)+((((b>>8)&255)-((a>>8)&255))*k))|0, bl=((a&255)+(((b&255)-(a&255))*k))|0;
     return 'rgb('+r+','+g+','+bl+')'; };
@@ -244,7 +257,7 @@ function drawScene(t){
   const sky=ctx.createLinearGradient(0,0,0,LAY.gy);
   sky.addColorStop(0,sk[0]); sky.addColorStop(0.45,sk[1]); sky.addColorStop(0.78,sk[2]); sky.addColorStop(1,sk[3]);
   ctx.fillStyle=sky; ctx.fillRect(0,0,W,LAY.gy+2);
-  const sunA=Math.min(1, ({ clear:0.85, wind:0.7, snow:0.3, grey:0, rain:0 }[wxid]) * (1+0.18*dawnK));
+  const sunA=Math.min(1, ({ clear:0.85, wind:0.7, snow:0.3, grey:0, rain:0, fog:0 }[wxid]) * (1+0.18*dawnK));
   if(wxid==='clear'||wxid==='wind'){ const sr=mulberry(5); ctx.fillStyle='#FFF6E0';
     for(let i=0;i<16;i++){ const sx=sr()*W, sy=sr()*LAY.gy*0.34;
       ctx.globalAlpha=Math.max(0, 0.20*(1-sy/(LAY.gy*0.38)))*(0.7+0.3*Math.sin(t*1.3+i*2.1))*(1-dawnK*0.9); // the stars give up as it dawns
@@ -306,9 +319,11 @@ function drawScene(t){
     ctx.lineTo(W+24,LAY.gy+2); ctx.closePath(); ctx.fill(); };
   treeLine(17,'rgba(70,84,94,0.5)',12,26); treeLine(23,'#3D4A52',9,20);
   const LAWN={ clear:['#44592F','#374D27','#2C4220'], wind:['#44592F','#374D27','#2C4220'],
-    grey:['#43582C','#394C24','#2F421E'], rain:['#3C5026','#32461F','#2A3E1C'], snow:['#D9E0DC','#C9D4CC','#B8C6BA'] };
+    grey:['#43582C','#394C24','#2F421E'], rain:['#3C5026','#32461F','#2A3E1C'], snow:['#D9E0DC','#C9D4CC','#B8C6BA'],
+    fog:['#425434','#37482A','#2C3E22'] };
   const LAWN2={ clear:['#6E8C48','#55763A','#446231'], wind:['#6E8C48','#55763A','#446231'],
-    grey:['#5F7340','#4E6234','#40542C'], rain:['#55703A','#47622F','#3A5528'], snow:['#E3E8E0','#D3DBD2','#C3CFC2'] };
+    grey:['#5F7340','#4E6234','#40542C'], rain:['#55703A','#47622F','#3A5528'], snow:['#E3E8E0','#D3DBD2','#C3CFC2'],
+    fog:['#5C6E42','#4C5E36','#3E502C'] };
   // (Team Light 1) the ground dawns too: at first light the lawn is lit by
   // skylight alone — a stop darker, desaturated, blue-shifted — and light
   // and saturation arrive WITH dawnK, not before it
@@ -427,7 +442,7 @@ function drawScene(t){
   { // DEPTH (Look Pass 5): air between here and the fence — a cool haze veil
     // over the far plane (treeline, fence, the lawn's far strip), fading out
     // before the mid-plane. Distance goes lighter, bluer, quieter.
-    const hz={ clear:['172,180,208',0.14], wind:['172,180,208',0.14], grey:['160,166,180',0.22], rain:['148,160,178',0.26], snow:['206,214,226',0.18] }[wxid];
+    const hz={ clear:['172,180,208',0.14], wind:['172,180,208',0.14], grey:['160,166,180',0.22], rain:['148,160,178',0.26], snow:['206,214,226',0.18], fog:['168,176,190',0.30] }[wxid];
     const hzA=hz[1]*(1-0.25*dawnK); // the haze thins a little as the sun climbs
     const hg=ctx.createLinearGradient(0,fyTop-16*S,0,LAY.gy+5*S);
     hg.addColorStop(0,'rgba('+hz[0]+','+hzA+')'); hg.addColorStop(0.75,'rgba('+hz[0]+','+(hzA*0.55)+')'); hg.addColorStop(1,'rgba('+hz[0]+',0)');
@@ -480,10 +495,12 @@ function drawScene(t){
       k? ctx.lineTo(cx2+8.5*S,cy2) : ctx.moveTo(cx2+8.5*S,cy2); } ctx.stroke(); }
   const CAN0={ clear:['#22371F','#2F4A33','#3E6043','#5C814E'], wind:['#22371F','#2F4A33','#3E6043','#5C814E'],
     grey:['#20301E','#2C422C','#38523A','#4E6C46'], rain:['#1E2F1C','#2A422A','#355034','#48663F'],
-    snow:['#243620','#31492F','#405C3C','#58744C'] }[wxid];
+    snow:['#243620','#31492F','#405C3C','#58744C'],
+    fog:['#26332A','#33452F','#40543C','#5A7050'] }[wxid];
   const CAN2={ clear:['#2C4630','#3A5C3E','#4C7250','#6C925C'], wind:['#2C4630','#3A5C3E','#4C7250','#6C925C'],
     grey:['#2A3E2C','#38523A','#44603F','#5C7C50'], rain:['#283D2A','#364E33','#415C3D','#527049'],
-    snow:['#2E4434','#3D5A3C','#4E6E4A','#68845A'] }[wxid];
+    snow:['#2E4434','#3D5A3C','#4E6E4A','#68845A'],
+    fog:['#2E4034','#3C5540','#4C6A4C','#68845E'] }[wxid];
   const CAN=CAN0.map((c,i)=>mixH(c,CAN2[i],dawnK));
   const CL=[[0.10,0.26,66],[0.20,0.21,52],[0.03,0.20,46],[0.16,0.31,48],[0.26,0.28,38],[0.13,0.165,40],[0.235,0.165,29]];
   ctx.fillStyle=CAN[0]; // (Scene 3) ONE TREE: the union silhouette in the
@@ -965,7 +982,7 @@ function lightAt(x, y){ // ONE LIGHT (Realism 2): every bird stands somewhere
   // in the yard's single morning — cool shade under the tree, warm sun on
   // the open lawn. Sampled from the same shapes the scene paints.
   const wxid=(typeof wxNow!=='undefined' && wxNow.id) || 'clear';
-  const sunF={ clear:1, wind:0.85, snow:0.4, grey:0.15, rain:0.1 }[wxid];
+  const sunF={ clear:1, wind:0.85, snow:0.4, grey:0.15, rain:0.1, fog:0.06 }[wxid];
   const gy=LAY.gy, lh=H-gy, dk=(0.15+0.85*dawnKNow)*sunF; // (Team Light 8) the floor drops: first-light birds sit as dim as their yard
   const ell=(cx,cy,rx,ry)=>{ const dx=(x-cx)/rx, dy=(y-cy)/ry, d=dx*dx+dy*dy; return d<1 ? 1-d : 0; };
   let shadeK=Math.max(ell(W*0.10, gy+30*S, W*0.19, 30*S)*0.85, ell(W*0.02, gy+lh*0.74, W*0.38, lh*0.30)*0.8);
@@ -990,15 +1007,22 @@ function drawCastShadows(){ // a perched bird throws a real shadow on the lawn:
     ctx.beginPath(); ctx.ellipse(tx, ty, L2*(0.55+soft2*0.3), L2*0.16, -0.08, 0, 7); ctx.fill();
   }
 }
+const FOG_FLAT={ body:'#8d99a6', belly:'#99a5b1', wing:'#7b8694', beak:'#59636e', cap:null, mask:null, brow:null, breast:null, wingPatch:null };
+function fogArtFor(b, art){ // FOG (Weather Mornings): until it sings, a bird is
+  // only its outline — birders call it GISS, the shape of the thing; the
+  // colours (and the name) arrive with the song.
+  if(b.fogShape && !b.sang) return Object.assign({}, art, FOG_FLAT);
+  return art;
+}
 function drawBird(b, t){
-  const sp=b.sp, a=b.art||sp.art, d=DETAIL[sp.id]||{}, L=46*S*sp.size*(b.sizeMul||1), dir=b.dir;
+  const sp=b.sp, a=fogArtFor(b, b.art||sp.art), d=DETAIL[sp.id]||{}, L=46*S*sp.size*(b.sizeMul||1), dir=b.dir;
   const x=b.x, y=b.y - (b.hop||0);
   ctx.save(); ctx.translate(x,y); ctx.scale(dir,1);
   if(b.ruffle) ctx.scale(1, 1+0.05*Math.sin(b.ruffle*Math.PI)); // feather ruffle puff (§b6)
   if(b.phase!=='in' && b.phase!=='out' && sp.behavior!=='hover'){
     // the contact shadow deepens with the sun, fades under cloud (Look Pass 1)
     const wxSh=(typeof wxNow!=='undefined' && wxNow.id) || 'clear';
-    const shA={ clear:0.30, wind:0.27, snow:0.16, grey:0.13, rain:0.11 }[wxSh];
+    const shA={ clear:0.30, wind:0.27, snow:0.16, grey:0.13, rain:0.11, fog:0.09 }[wxSh];
     const scB = wxSh==='snow' ? '96,116,156' : shadowCol();
     if((b.zone==='ground'||b.zone==='bath') && b.phase==='idle'){ // (3D-5) dawn throws
       // long shadows — a low sun stretches every ground bird's shadow west
@@ -1011,11 +1035,13 @@ function drawBird(b, t){
   const flap=(b.flap||0) + ((b.ruffle||0)>0 ? Math.sin(perfT*138)*0.08*b.ruffle : 0); // ruffle shiver
   const wxidB=(typeof wxNow!=='undefined' && wxNow.id) || 'clear';
   const fluff = (wxidB==='snow' ? 1.14 : wxidB==='rain' ? 1.05 : 1) * (1-0.08*(b.startle||0)) * (1-0.07*Math.min(1,(b.wetT||0)/3)) * (b.juvenile?1.13:1);   // birds puff against the cold; a startle slicks them (R8); a bath slicks them too; a fledgling is all fluff
-  const rimA = { clear:0.55, wind:0.45, snow:0.30, grey:0.16, rain:0.12 }[wxidB] * (0.75+0.35*dawnKNow); // the rim strengthens as it dawns
+  const rimA = { clear:0.55, wind:0.45, snow:0.30, grey:0.16, rain:0.12, fog:0.07 }[wxidB] * (0.75+0.35*dawnKNow); // the rim strengthens as it dawns
   // posture — species tilt × zone override, rotated about the FOOT ANCHOR so
   // the feet stay planted on the perch (team package R1: one rotation channel)
   const sh=b._sh||SHAPE_DEFAULT;
-  const pal=b._pal||{ hi:shade(a.body,1.13), mid:a.body, lo:shade(a.body,0.88), bHi:shade(a.belly,1.06), bLo:shade(a.belly,0.90), wingDk:shade(a.wing,0.62), wingMd:shade(a.wing,0.85), sc:shade(a.body,0.78) };
+  const pal=(b.fogShape && !b.sang) // an unnamed fog shape ignores the cached palette — it has no colours yet
+    ? { hi:shade(a.body,1.13), mid:a.body, lo:shade(a.body,0.88), bHi:shade(a.belly,1.06), bLo:shade(a.belly,0.90), wingDk:shade(a.wing,0.62), wingMd:shade(a.wing,0.85), sc:shade(a.body,0.78) }
+    : (b._pal||{ hi:shade(a.body,1.13), mid:a.body, lo:shade(a.body,0.88), bHi:shade(a.belly,1.06), bLo:shade(a.belly,0.90), wingDk:shade(a.wing,0.62), wingMd:shade(a.wing,0.85), sc:shade(a.body,0.78) });
   if(!b._fx){ b._fx=[]; for(let i=0;i<12;i++) b._fx.push(0.5); }
   let tilt=sh.tilt;
   if(b.cling) tilt = sh.tiltCling!=null ? sh.tiltCling : Math.min(sh.tilt, -0.95);
@@ -1126,13 +1152,13 @@ function drawBird(b, t){
     const belG=ctx.createLinearGradient(0,bRy*0.45,0,bRy); // the underside drops into shade — and dawn shade is blue, not brown
     belG.addColorStop(0,'rgba(24,28,52,0)'); belG.addColorStop(1,'rgba(24,28,52,0.15)');
     ctx.fillStyle=belG; ctx.fillRect(-bRx,bRy*0.45,bRx*2,bRy*0.6);
-    const sunM={ clear:0.13, wind:0.11, snow:0.07, grey:0.05, rain:0.04 }[wxidB]*(0.8+0.3*dawnKNow);
+    const sunM={ clear:0.13, wind:0.11, snow:0.07, grey:0.05, rain:0.04, fog:0.02 }[wxidB]*(0.8+0.3*dawnKNow);
     const brG=ctx.createRadialGradient(L*sh.headX*0.75, L*0.0, 2, L*sh.headX*0.75, L*0.0, L*0.52); // dawn light pooled on the breast
     brG.addColorStop(0,'rgba(255,238,205,'+sunM+')'); brG.addColorStop(1,'rgba(255,238,205,0)');
     ctx.fillStyle=brG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2);
     // THE DOME (3D-1): one soft vault of light over the whole body, high toward
     // the sun — the teardrop stops reading flat and starts reading round
-    const domeA={ clear:0.11, wind:0.095, snow:0.06, grey:0.045, rain:0.035 }[wxidB]*(0.75+0.45*dawnKNow);
+    const domeA={ clear:0.11, wind:0.095, snow:0.06, grey:0.045, rain:0.035, fog:0.02 }[wxidB]*(0.75+0.45*dawnKNow);
     const domeG=ctx.createRadialGradient(-bRx*0.12,-bRy*0.62, bRx*0.10, -bRx*0.12,-bRy*0.62, bRx*1.5);
     domeG.addColorStop(0,'rgba(255,242,216,'+domeA+')'); domeG.addColorStop(0.55,'rgba(255,242,216,'+(domeA*0.4)+')'); domeG.addColorStop(1,'rgba(255,242,216,0)');
     ctx.fillStyle=domeG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2);
@@ -1423,7 +1449,7 @@ function drawGlass(t){
     ctx.fillStyle=rg; ctx.fillRect(fw, fw, W-2*fw, H-2*fw);
   }
   // condensation: cold mornings fog the edges; the middle clears as it dawns
-  const fogBase = wxidG==='snow' ? 1 : wxidG==='rain' ? 0.35 : wxidG==='grey' ? 0.22 : 0;
+  const fogBase = wxidG==='snow' ? 1 : wxidG==='rain' ? 0.35 : wxidG==='grey' ? 0.22 : wxidG==='fog' ? 0.3 : 0; // a fog morning mists the pane too
   if(fogBase>0){
     const fogK = fogBase * Math.max(0.12, 1.15-dawnKNow*1.05); // never quite all gone on a snowy morning
     const fogD = (46*fogK+8)*S, fogA = 0.34*fogK;
@@ -1627,10 +1653,10 @@ const DCCore = (() => {
     { id:'whitethroated', name:'White-throated Sparrow', zone:'ground', behavior:'walk', weight:6, stay:[7,12], size:0.78, months:[10,11,12,1,2,3,4], req:'ground',
       line:'Scratches backwards in the leaf litter with both feet, like a tiny horse pawing the ground.', hint:'Under the shrub edge, in the scattered seed, all winter.', freq:2500,
       art:{ body:'#8A7160', belly:'#D9CFC2', wing:'#6D5847', cap:'#3A3230', crest:0, tail:0.85, beak:'#5A5A5E', mask:null, brow:'#F2C230' } },
-    { id:'harris', name:"Harris's Sparrow", zone:'ground', behavior:'walk', weight:2, stay:[6,10], size:0.86, months:[11,12,1,2,3,4], req:'ground',
+    { id:'harris', shy:true, name:"Harris's Sparrow", zone:'ground', behavior:'walk', weight:2, stay:[6,10], size:0.86, months:[11,12,1,2,3,4], req:'ground',
       line:'Birders drive hours hoping for this one. It winters right here, on the plains, at feeders like yours.', hint:'Black face, pink bill — the connoisseur\u2019s winter sparrow.', freq:2200,
       art:{ body:'#A08B7D', belly:'#F5F0E6', wing:'#6D5847', cap:'#4A3A30', crest:0, tail:0.9, beak:'#E88AA0', mask:null } },
-    { id:'flicker', name:'Northern Flicker', zone:'ground', behavior:'peck', weight:3, stay:[6,10], size:1.24, months:null, req:null, altZone:'suet',
+    { id:'flicker', shy:true, name:'Northern Flicker', zone:'ground', behavior:'peck', weight:3, stay:[6,10], size:1.24, months:null, req:null, altZone:'suet',
       line:'A woodpecker that eats ants off the lawn. Gold under the wings when it finally flies.', hint:'Big and spotted, hopping the lawn like it owns a metal detector.', freq:1400,
       art:{ body:'#B09A80', belly:'#E4D6C0', wing:'#6D5847', cap:null, crest:0, tail:0.95, beak:'#3A3F45', mask:null, breast:'#2B2320' } },
     { id:'goldfinch', name:'American Goldfinch', zone:'nyjer', behavior:'peck', weight:8, stay:[6,11], size:0.60, req:'nyjer',
@@ -1642,19 +1668,19 @@ const DCCore = (() => {
     { id:'hummingbird', name:'Ruby-throated Hummingbird', zone:'nectar', behavior:'hover', weight:6, stay:[4,7], size:0.42, months:[4,5,6,7,8,9,10], req:'nectar',
       line:'Three grams of bird, burning like a furnace. It will guard the nectar feeder from birds ten times its size.', hint:'A green spark at the nectar, spring through fall. It never lands.', freq:4200,
       art:{ body:'#3E9B4F', belly:'#C9CFC2', wing:'#2B6E3A', cap:'#C22F2F', crest:0, tail:0.7, beak:'#2B2320', mask:null } },
-    { id:'oriole', name:'Baltimore Oriole', zone:'nectar', behavior:'peck', weight:3, stay:[5,9], size:0.86, months:[4,5,6,7,8,9], req:'nectar',
+    { id:'oriole', shy:true, name:'Baltimore Oriole', zone:'nectar', behavior:'peck', weight:3, stay:[5,9], size:0.86, months:[4,5,6,7,8,9], req:'nectar',
       line:'Flame-orange and black, with a song like a flute played by someone in a hurry to be happy.', hint:'At the nectar in spring and summer, if you are lucky.', freq:2000,
       art:{ body:'#23272E', belly:'#F08A1D', wing:'#23272E', cap:'#23272E', crest:0, tail:1.0, beak:'#546E7E', mask:null, wingPatch:null } },
-    { id:'painted', name:'Painted Bunting', zone:'ground', behavior:'walk', weight:2, stay:[4,7], size:0.62, months:[5,6,7,8,9], req:'ground',
+    { id:'painted', shy:true, name:'Painted Bunting', zone:'ground', behavior:'walk', weight:2, stay:[4,7], size:0.62, months:[5,6,7,8,9], req:'ground',
       line:'Red, blue and green on one small bird — it looks like a child coloured it in. It stays seconds. Remember it all year.', hint:'Summer only. Low cover, scattered millet, and luck.', freq:2600,
       art:{ body:'#2B5EA7', belly:'#C22F2F', wing:'#4E7A35', cap:'#C22F2F', crest:0, tail:0.85, beak:'#3A3230', mask:null } },
-    { id:'indigo', name:'Indigo Bunting', zone:'ground', behavior:'walk', weight:4, stay:[5,9], size:0.62, months:[4,5,6,7,8,9,10], req:'ground',
+    { id:'indigo', shy:true, name:'Indigo Bunting', zone:'ground', behavior:'walk', weight:4, stay:[5,9], size:0.62, months:[4,5,6,7,8,9,10], req:'ground',
       line:'Blue all through, bluer than the sky at noon. The female is plain brown and fools everybody.', hint:'A scrap of noon sky, down in the summer millet.', freq:2400,
       art:{ body:'#2B5EA7', belly:'#3E7CC4', wing:'#232A38', cap:null, crest:0, tail:0.85, beak:'#B9C0C7', mask:null } },
-    { id:'waxwing', name:'Cedar Waxwing', zone:'shrub', behavior:'peck', weight:3, stay:[6,10], size:0.76, months:[10,11,12,1,2,3,4,5], req:null, flock:3,
+    { id:'waxwing', shy:true, name:'Cedar Waxwing', zone:'shrub', behavior:'peck', weight:3, stay:[6,10], size:0.76, months:[10,11,12,1,2,3,4,5], req:null, flock:3,
       line:'They travel in silk-smooth flocks and pass berries beak to beak down the line, like a bucket brigade.', hint:'The shrub, in a gang, when the berries are on.', freq:3600,
       art:{ body:'#B09A80', belly:'#EBDFA6', wing:'#6D5847', cap:'#8A7160', crest:1, tail:0.85, beak:'#2B2320', mask:'#2B2320' } },
-    { id:'bluebird', name:'Eastern Bluebird', zone:'branch', behavior:'watch', weight:4, stay:[6,10], size:0.84, months:null, req:null,
+    { id:'bluebird', shy:true, name:'Eastern Bluebird', zone:'branch', behavior:'watch', weight:4, stay:[6,10], size:0.84, months:null, req:null,
       line:"Oklahoma's blue flash. Shy at feeders, but a regular in an open yard.", hint:'Sits up on the branch and surveys the yard.', freq:2100,
       art:{ body:'#3E7CC4', belly:'#F2E8DC', wing:'#2B5EA7', cap:null, crest:0, tail:0.85, beak:'#2B2320', mask:null, breast:'#D97B3F' } },
     { id:'mockingbird', name:'Northern Mockingbird', zone:'fence', behavior:'watch', weight:4, stay:[8,13], size:1.05, months:null, req:null,
@@ -1683,6 +1709,7 @@ const DCCore = (() => {
   const WEATHERS = {
     clear:{ id:'clear', name:'Clear and still', line:'A bright morning — everyone is out.' },
     grey:{ id:'grey', name:'Grey and quiet', line:'A soft grey morning. The yard takes its time.' },
+    fog:{ id:'fog', name:'Fog', line:'Fog this morning — the yard is shapes and songs. Today you bird by ear.' },
     rain:{ id:'rain', name:'Rain', line:'Rain this morning — fewer visitors, and the ones who come, stay.' },
     snow:{ id:'snow', name:'Snow', line:'Snow on the ground — the yard feeds hard today.' },
     wind:{ id:'wind', name:'Wind', line:'A restless wind — the little ones keep low.' },
@@ -1693,9 +1720,10 @@ const DCCore = (() => {
     const snowP = (month===12||month===1||month===2) ? 0.20 : (month===11||month===3) ? 0.07 : 0;
     if(r < snowP) return WEATHERS.snow;
     const q = (r - snowP) / (1 - snowP || 1);
-    if(q < 0.48) return WEATHERS.clear;
-    if(q < 0.65) return WEATHERS.grey;
-    if(q < 0.83) return WEATHERS.rain;
+    if(q < 0.46) return WEATHERS.clear;
+    if(q < 0.60) return WEATHERS.grey;
+    if(q < 0.72) return WEATHERS.fog;
+    if(q < 0.86) return WEATHERS.rain;
     return WEATHERS.wind;
   }
   function dealMorning(seed, opts){
@@ -1706,8 +1734,10 @@ const DCCore = (() => {
     const rng = mulberry32(seed);
     const siskinYear = rng() < 0.4;
     const wMul = sp => wx==='snow' ? ((sp.zone==='ground'||sp.req==='suet'||sp.altZone==='suet') ? 1.5 : 1)
-      : wx==='wind' ? (sp.size < 0.65 ? 0.55 : 1) : 1;
-    const stayMul = wx==='rain' ? 1.3 : wx==='wind' ? 0.8 : wx==='grey' ? 1.1 : 1;
+      : wx==='wind' ? (sp.size < 0.65 ? 0.55 : 1)
+      : wx==='rain' ? (sp.id==='robin' ? 1.9 : sp.id==='flicker' ? 1.4 : 1) // rain brings the worms up, and the lawn hunters down
+      : 1;
+    const stayMul = wx==='rain' ? 1.3 : wx==='wind' ? 0.8 : wx==='grey' ? 1.1 : wx==='fog' ? 1.15 : 1;
     const cap = wx==='rain' ? 10 : 15;
     const visits = [];
     const first = BY_ID.cardinal;
@@ -1719,9 +1749,10 @@ const DCCore = (() => {
       const busy = new Set(active.map(v=>v.sp.id));
       const pool = SPECIES.filter(sp => !busy.has(sp.id) && eligible(sp, month, table) && (!sp.irruptive || siskinYear));
       if(!pool.length) break;
-      let tot = 0; for(const sp of pool){ tot += sp.weight * (sp.boost && table[sp.boost] ? 2.2 : 1) * wMul(sp); }
+      const wOf = sp => sp.weight * (sp.boost && table[sp.boost] ? 2.2 : 1) * wMul(sp) * (sp.shy ? 0.45 : 1); // the shy ones rarely brave a busy yard
+      let tot = 0; for(const sp of pool){ tot += wOf(sp); }
       let r = rng()*tot, pick = pool[0];
-      for(const sp of pool){ r -= sp.weight * (sp.boost && table[sp.boost] ? 2.2 : 1) * wMul(sp); if(r <= 0){ pick = sp; break; } }
+      for(const sp of pool){ r -= wOf(sp); if(r <= 0){ pick = sp; break; } }
       const stay = (pick.stay[0] + rng()*(pick.stay[1]-pick.stay[0])) * stayMul;
       visits.push({ sp:pick, at:t, stay, zone:zoneFor(pick, table), flock: wx==='rain' ? 1 : (pick.flock||1) });
       t += (2.2 + rng()*4.6) * (wx==='rain' ? 1.35 : 1);
@@ -1729,7 +1760,39 @@ const DCCore = (() => {
     visits.sort((a,b)=>a.at-b.at);
     return visits;
   }
-  return { SPECIES, BY_ID, STATIONS, REGULARS, WEATHERS, MORNING_LEN, ALL_TABLE, dealMorning, weatherFor, eligible, inSeason, zoneFor, seedForDate, mulberry32, hashStr };
+  /* THE LONG MORNING: past the first rush the yard empties — and if you
+     are still sitting there, the shy ones come. A separate deal from a
+     derived seed, so the morning itself never changes: a lull first
+     (patience, made literal), then a few shy visits, spaced wide and
+     staying long. The hardest birds stop being luck and start being
+     the price of staying. */
+  function dealLong(seed, opts){
+    opts = opts || {};
+    const month = opts.month || 1;
+    const table = opts.table || ALL_TABLE;
+    const wx = opts.weather || 'clear';
+    const rng = mulberry32((seed ^ 0x85ebca6b) >>> 0);
+    const stayMul = (wx==='rain' ? 1.3 : wx==='wind' ? 0.8 : wx==='grey' ? 1.1 : wx==='fog' ? 1.15 : 1) * 1.35;
+    const pool = SPECIES.filter(sp => sp.shy && eligible(sp, month, table));
+    if(!pool.length) return [];
+    const want = Math.min(pool.length, 2 + Math.floor(rng()*3)); // two to four visits
+    const visits = [];
+    const used = new Set();
+    let t = 7 + rng()*3; // the lull — nothing comes, and that is the point
+    for(let i=0;i<want;i++){
+      const cands = pool.filter(sp => !used.has(sp.id));
+      if(!cands.length) break;
+      let tot = 0; for(const sp of cands) tot += sp.weight;
+      let r = rng()*tot, pick = cands[0];
+      for(const sp of cands){ r -= sp.weight; if(r <= 0){ pick = sp; break; } }
+      used.add(pick.id);
+      const stay = (pick.stay[0] + rng()*(pick.stay[1]-pick.stay[0])) * stayMul;
+      visits.push({ sp:pick, at:t, stay, zone:zoneFor(pick, table), flock: wx==='rain' ? 1 : (pick.flock||1), long:true });
+      t += stay*0.55 + 6 + rng()*5;
+    }
+    return visits;
+  }
+  return { SPECIES, BY_ID, STATIONS, REGULARS, WEATHERS, MORNING_LEN, ALL_TABLE, dealMorning, dealLong, weatherFor, eligible, inSeason, zoneFor, seedForDate, mulberry32, hashStr };
 })();
 /*CORE-END*/
 
@@ -1874,6 +1937,7 @@ function heardMark(sp){ // a song clearly heard is a record too — birders keep
   if(save && !save.journal[sp.id] && !save.heard[sp.id]){ save.heard[sp.id]=todayStr(); persist(); } }
 function birdCall(b, kind){
   const level={ arrive:0.5, idle:0.44, log:0.7, chip:0.4 }[kind]||0.45;
+  b.sang=true; // in fog, this is the moment a shape becomes a bird
   heardMark(b.sp);
   playMotif(b.sp, (b.x/W-0.5)*1.3, b.ambient? level*0.65 : level); }
 function chipNote(b){ playSyllables(b.sp, [T(1.02,0.06,0,0.8,{f1m:0.9})], (b.x/W-0.5)*1.3, 0.4); }
@@ -2099,7 +2163,7 @@ $('tableClose').addEventListener('click', ()=>$('table').classList.remove('open'
 function startMorning(){
   ensureAudio(); // the Watch tap is the gesture the chorus was waiting for
   const ds=todayStr();
-  morning={ dateStr:ds, visits:DCCore.dealMorning(DCCore.seedForDate(ds), { month:new Date().getMonth()+1, table:save.table, weather:wxNow.id }), t:0, spawned:0, seen:new Set(), newLogs:0 };
+  morning={ dateStr:ds, visits:DCCore.dealMorning(DCCore.seedForDate(ds), { month:new Date().getMonth()+1, table:save.table, weather:wxNow.id }), t:0, spawned:0, seen:new Set(), newLogs:0, long:false, stayDecided:false, awaitingStay:false };
   birds=[];
   save.watched[ds]=true;
   if(save.streak.last!==ds){
@@ -2114,6 +2178,7 @@ function startMorning(){
   $('datelineB').textContent=prettyDate(new Date());
 }
 function endMorning(){
+  const stayedLong = !!(morning && morning.long);
   persist();
   screen='over';
   const list=$('overList'); list.innerHTML='';
@@ -2130,7 +2195,8 @@ function endMorning(){
     : 'No new birds today — but the regulars were out.';
   $('overSmall').textContent = (loggedCount()>=DCCore.SPECIES.length ? 'Every species in the book. This yard has shown you everything it has — for now.'
     : (DCCore.SPECIES.length-loggedCount())+' still hiding. Another morning, another chance.')
-    + (save.streak.count>=2 ? ' That is '+save.streak.count+' mornings in a row — the yard knows you now.' : '');
+    + (save.streak.count>=2 ? ' That is '+save.streak.count+' mornings in a row — the yard knows you now.' : '')
+    + (stayedLong ? ' You stayed for the quiet ones.' : '');
   $('over').classList.add('open');
   morning=null;
 }
@@ -2184,6 +2250,7 @@ function spawnBird(visit, ambient){
     pumpT:5+Math.random()*6, pumpU:-1, pumpN:0, flashT:8+Math.random()*8, wingFlashT:-1, perchX:0, bowT:-1,
     bathT:0.4, bathPh:'', bathCycles:0, bathRole:null, wetT:0,
     snatchT:0, snatchDone:false, grabT:0, workPh:0, workT:0, workCycles:0, workRate:4,
+    fogShape: (typeof wxNow!=='undefined' && wxNow.id==='fog'), sang:false,
     logged: !!save.journal[sp.id], ambient: !!ambient, branchPhase:false, regular:false, art:null };
   b.sx=b.x; b.sy=b.y; b.fx=b.x; b.fy=b.y; b.pxPrev=b.x; b.pyPrev=b.y;
   if(zone==='bath'){ b.bathRole = si===2 ? 'pool' : 'rim'; if(si===2) b.dir = Math.random()<0.5 ? 1 : -1; }
@@ -2227,6 +2294,7 @@ function spawnBird(visit, ambient){
   return true;
 }
 function updateMorning(dt){
+  if(morning.awaitingStay) return; // the yard holds its breath while you decide
   morning.t += dt;
   while(morning.spawned < morning.visits.length && morning.visits[morning.spawned].at <= morning.t){
     const v=morning.visits[morning.spawned];
@@ -2236,8 +2304,22 @@ function updateMorning(dt){
     else break;
   }
   const last=morning.visits[morning.visits.length-1];
-  if(morning.t > last.at + last.stay + 2.0 && birds.length===0) endMorning();
+  if(morning.t > last.at + last.stay + 2.0 && birds.length===0){
+    if(!morning.long && !morning.stayDecided){ morning.awaitingStay=true; $('stay').classList.add('show'); }
+    else endMorning();
+  }
 }
+$('stayBtn').addEventListener('click', ()=>{
+  $('stay').classList.remove('show');
+  morning.stayDecided=true; morning.awaitingStay=false;
+  const lv=DCCore.dealLong(DCCore.seedForDate(morning.dateStr), { month:new Date().getMonth()+1, table:save.table, weather:wxNow.id });
+  if(!lv.length){ endMorning(); return; }
+  morning.long=true; morning.visits=lv; morning.t=0; morning.spawned=0;
+});
+$('stayDoneBtn').addEventListener('click', ()=>{
+  $('stay').classList.remove('show');
+  morning.stayDecided=true; morning.awaitingStay=false; endMorning();
+});
 function spawnAmbient(){
   const pool=DCCore.SPECIES;
   const sp=pool[Math.floor(Math.random()*pool.length)];
@@ -2821,6 +2903,16 @@ function tapBounce(b){ // §b7: the tap hop moves to the settle spring + a look-
   b.settleV = -3.4*S*(6.28318/(0.16+0.10*b.sp.size)); b.microForce='lookup'; }
 function logBird(b){
   if(b.ambient) { tapBounce(b); return; }
+  if(b.fogShape && !b.sang){ // a shape in the fog — seen, but not yet known
+    tapBounce(b); chipNote(b);
+    toastEl.querySelector('.tnew').textContent='In the fog';
+    toastEl.querySelector('.tnameText').textContent='A shape, nothing more — yet';
+    toastEl.querySelector('.tdot').style.background='#8d99a6';
+    toastEl.querySelector('.tline').textContent='Fog birds are named by ear. Wait until it sings, then tap.';
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'), 3200);
+    return;
+  }
   if(b.logged){
     tapBounce(b);
     if(b.regular){ const reg=DCCore.REGULARS[b.sp.id];
@@ -2889,6 +2981,12 @@ function frame(ts){
   if(wxNow.id==='snow'){ ctx.fillStyle='rgba(250,250,248,0.85)';
     for(let i=0;i<44;i++){ const px=(i*83.71 + Math.sin(now*0.8+i)*9*S)%W, py=(i*61.37 + now*34)%H;
       ctx.beginPath(); ctx.arc(px,py,(1.3+(i%3)*0.7)*S,0,7); ctx.fill(); } }
+  if(wxNow.id==='fog'){ // two slow banks of mist, and the whole yard half-erased
+    ctx.fillStyle='rgba(222,229,236,0.10)'; ctx.fillRect(0,0,W,H);
+    for(let i=0;i<2;i++){ const fy=H*(0.34+i*0.26)+Math.sin(now*0.11+i*2.1)*6*S, fx=((now*7*(i+1))%(W+260))-130;
+      const fg=ctx.createRadialGradient(fx,fy,10,fx,fy,W*0.55);
+      fg.addColorStop(0,'rgba(226,232,238,0.20)'); fg.addColorStop(1,'rgba(226,232,238,0)');
+      ctx.fillStyle=fg; ctx.fillRect(0,0,W,H); } }
   // a breath of depth at the edges, and one leaf riding the wind
   const vg=ctx.createRadialGradient(W/2,H*0.46,H*0.34,W/2,H*0.5,H*0.80);
   vg.addColorStop(0,'rgba(12,10,18,0)'); vg.addColorStop(1,'rgba(12,10,18,0.20)');
