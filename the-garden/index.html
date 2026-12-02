@@ -213,6 +213,39 @@
     box-shadow:0 1px 3px rgba(0,0,0,.4);
   }
   .drop { position:absolute; top:6px; right:12px; font-size:13px; }
+  /* Mechanics Pass 2: a bloom standing next to another bloom wears
+     one small bee — the pair the bees may work tonight. One glyph
+     per bloom however many partners it has, normal mode only, in
+     the same corner language as the water drop. */
+  .pot .beeMark { position:absolute; top:3px; right:31px; font-size:12.5px; z-index:2;
+    filter:drop-shadow(0 1px 1px rgba(30,17,6,.55)); }
+  /* Let It Seed (Mechanics Pass 1): a bloom's third fate rides on the
+     pot itself as a small tag — the same corner language as the pick
+     number and the water drop. Cream paper to offer it; deep green,
+     the game's ink, once the bloom is spoken for. */
+  .pot .seedTag {
+    position:absolute; top:2px; left:2px; z-index:3; white-space:nowrap;
+    font-size:9.5px; letter-spacing:.02em; padding:3px 7px; border-radius:999px;
+    background:linear-gradient(180deg,#fffaf0,#f3e2b0); color:#5a4020;
+    border:1px solid rgba(185,138,62,.85); box-shadow:0 1px 3px rgba(0,0,0,.35);
+  }
+  .pot .seedTag.on {
+    background:linear-gradient(180deg,#4d6b43,#38512f); color:#f7e3b0; border-color:#d9ab5e;
+  }
+  /* Pinch or Branch (Mechanics Pass 3): a bud wears its choice as
+     two small tags in the same corner — cream to offer, deep green
+     once chosen. Bud stage only, normal mode only. */
+  .pot .budTags { position:absolute; top:2px; left:2px; z-index:3; display:flex; gap:4px; }
+  .pot .budTag {
+    white-space:nowrap; font-size:9.5px; letter-spacing:.02em; padding:3px 7px; border-radius:999px;
+    background:linear-gradient(180deg,#fffaf0,#f3e2b0); color:#5a4020;
+    border:1px solid rgba(185,138,62,.85); box-shadow:0 1px 3px rgba(0,0,0,.35);
+  }
+  .pot .budTag.on {
+    background:linear-gradient(180deg,#4d6b43,#38512f); color:#f7e3b0; border-color:#d9ab5e;
+  }
+  .pot .pickn.wide { width:auto; padding:0 6px; border-radius:999px; font-size:10.5px; }
+  .pot.toseed .label { filter:saturate(.5); }
   /* ---------- controls ---------- */
   #controls {
     position:relative; z-index:6; background:#2e2118; padding:10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -989,6 +1022,12 @@
     padding:10px 18px;
     font-family:var(--serif); font-style:italic; font-size:14px; letter-spacing:.01em;
     box-shadow:0 8px 22px rgba(12,18,6,.5), inset 0 1px 0 rgba(240,255,225,.25);
+  }
+  /* a plaque with room to breathe: a sentence too long for one line
+     wraps to two, centred — it is never cut off mid-word */
+  #toast.wrap {
+    white-space:normal; max-width:88vw; border-radius:14px;
+    text-align:center; line-height:1.45; text-overflow:clip;
   }
   /* --- disabled primaries: a muted green, chosen — not a grey fade --- */
   #crossGo:disabled, #fulfilGo:disabled, #nextBtn:disabled {
@@ -1980,36 +2019,116 @@ const TGCore = (() => {
     return pot.variety && VARIETIES[pot.variety] ? VARIETIES[pot.variety].value
                                                  : valueFor(pot.colour, pot.shape, pot.pattern);
   }
+  // What a bloom fetches when SOLD (harvest). A grand bloom sells
+  // for GRAND_MULT of its plain value — the multiplier lives here,
+  // on the sale, and nowhere else: inside a bouquet a grand bloom
+  // contributes its plain value to the sum like any other stem, and
+  // its grandeur speaks through the preference credit instead (see
+  // orderPayout). Letting the multiplier into the bouquet sum as
+  // well compounded it through the payout's ×2 and the bonus, and
+  // the balance sim showed pinch swamping every other posture.
+  function saleValue(pot) {
+    const base = potValue(pot);
+    return pot.grand ? Math.round(base * GRAND_MULT) : base;
+  }
+
+  /* ---------- pinch or branch (Mechanics Pass 3) ---------- */
+  // At the bud stage the gardener makes one quiet choice per plant:
+  // PINCH it and it pours everything into a single GRAND bloom —
+  // drawn larger, worth GRAND_MULT when sold, and counting double
+  // toward a bouquet's preference credit; or LET IT BRANCH and it
+  // blooms with TWO ordinary blooms instead of one. No choice is
+  // also fine: an untouched bud blooms as it always has. The choice
+  // is a posture, never a test.
+  // The plant model, kept as small as it honestly can be: the plant
+  // stays ONE plant (one watering, one droop, one frost fate) with
+  // three optional fields — posture ('pinch' | 'branch', bud stage
+  // only, changeable until it blooms), blooms (how many bloom units
+  // stand on it at BLOOM: 2 for a branched plant, 1 otherwise), and
+  // grand (its single bloom is a grand one). Every bloom-touching
+  // system — harvest, cross, orders, Let It Seed, the bees — works
+  // in bloom UNITS through the helpers below, so a branched plant's
+  // two blooms can be sold, crossed, picked and seeded one at a
+  // time while its other bloom stays standing.
+  const GRAND_MULT = 1.8;   // a grand bloom's worth, against its plain value
+  function bloomUnits(pot) { // bloom units standing (0 unless in bloom)
+    if (!pot || pot.stage !== BLOOM) return 0;
+    return pot.blooms === 2 ? 2 : 1;
+  }
+  function seedMarks(pot) { // of the standing units, how many are marked to seed
+    return Math.max(0, Math.min(pot && pot.seedMarks | 0, bloomUnits(pot)));
+  }
+  function freeBlooms(pot) { // standing units not spoken for by a seed mark
+    return bloomUnits(pot) - seedMarks(pot);
+  }
+  // Take one bloom unit off a plant (a sale, a cross, a bouquet
+  // stem). The plant stands until its last unit goes.
+  function consumeBloom(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || p.stage !== BLOOM) return false;
+    const left = bloomUnits(p) - 1;
+    if (left <= 0) state.pots[potIdx] = null;
+    else { p.blooms = left; if (seedMarks(p) > left) { p.seedMarks = left; p.toSeed = left > 0; } }
+    return true;
+  }
+  // The bud-stage choice itself: bud stage only, freely changeable
+  // (including back to no choice) until the plant blooms — then the
+  // shape is fixed, because setPosture refuses a bloom.
+  function setPosture(state, potIdx, posture) {
+    const p = state.pots[potIdx];
+    if (!p || p.stage !== 2) return false;
+    if (posture !== null && posture !== 'pinch' && posture !== 'branch') return false;
+    p.posture = posture;
+    return true;
+  }
   // THE payout helper — the single source of truth for bouquet money,
   // used by fulfilOrder, the UI preview and the tests alike.
-  //   base  = 2 × (sum of the picked blooms' plain sale values)
+  //   base  = 2 × (sum of the picked blooms' plain values — a grand
+  //           bloom counts its plain value here; its multiplier is
+  //           a sale price, not a bouquet price, see saleValue)
   //   bonus = +50% of base, rounded to whole coins, when the bouquet
   //           carries the loved colour AND the loved shape (one bloom
   //           may satisfy both). A bloom in the disliked colour earns
   //           no preference credit at all — it cannot supply either
   //           half of the bonus — but it still counts toward the 3.
+  // Picks are bloom UNITS, named by their pot: an ordinary pot may
+  // be picked once; a branched pot (Mechanics Pass 3) may be picked
+  // twice, once per standing bloom — and never more times than it
+  // has unmarked blooms standing.
+  // A GRAND bloom counts double toward the preference credit, in
+  // one sentence: a grand bloom that carries the loved colour OR
+  // the loved shape earns the preference bonus on its own — one
+  // grand favourite weighs as much as the colour and the shape
+  // together. (The disliked-colour rule still stands over it: a
+  // grand bloom in the disliked colour earns no credit at all.)
   function orderPayout(state, orderIdx, potIdxs) {
     const order = state.orders && state.orders[orderIdx];
     if (!order || !Array.isArray(potIdxs) || potIdxs.length !== order.count) return null;
-    if (new Set(potIdxs).size !== potIdxs.length) return null;
-    const def = VILLAGERS[order.villager];
-    let sum = 0, hasColour = false, hasShape = false, disliked = false, hasPattern = false;
+    const picked = {};
     for (const i of potIdxs) {
       const p = state.pots[i];
       if (!p || p.stage !== BLOOM) return null;
+      picked[i] = (picked[i] || 0) + 1;
+      if (picked[i] > freeBlooms(p)) return null; // more stems than the plant has to give (marked ones are spoken for)
+    }
+    const def = VILLAGERS[order.villager];
+    let sum = 0, hasColour = false, hasShape = false, disliked = false, hasPattern = false, grandHit = false;
+    for (const i of potIdxs) {
+      const p = state.pots[i];
       sum += potValue(p);
       if (p.pattern) hasPattern = true;
       if (p.colour === def.dislike) { disliked = true; continue; } // counts, but no credit
       if (p.colour === def.colour) hasColour = true;
       if (p.shape === def.shape) hasShape = true;
+      if (p.grand && (p.colour === def.colour || p.shape === def.shape)) grandHit = true; // counts double
     }
     const base = 2 * sum;
-    const bonusHit = hasColour && hasShape;
+    const bonusHit = (hasColour && hasShape) || grandHit;
     const bonus = bonusHit ? Math.round(base * 0.5) : 0;
     // a set-piece order carries a flat thank-you (order.bonus) that
     // rides THIS path — the helper stays the single source of truth
     const pieceBonus = order.bonus | 0;
-    return { base, bonus, pieceBonus, total: base + bonus + pieceBonus, bonusHit, disliked, hasPattern, sum };
+    return { base, bonus, pieceBonus, total: base + bonus + pieceBonus, bonusHit, grandHit, disliked, hasPattern, sum };
   }
   function fulfilOrder(state, orderIdx, potIdxs) {
     const pay = orderPayout(state, orderIdx, potIdxs);
@@ -2017,7 +2136,12 @@ const TGCore = (() => {
     const order = state.orders[orderIdx];
     const def = VILLAGERS[order.villager];
     const rec = state.villagers[order.villager];
-    for (const i of potIdxs) state.pots[i] = null; // the blooms are given away
+    // the blooms are given away — one unit per pick, so a branched
+    // plant picked twice gives both its blooms and is spent, and
+    // picked once it stands with the other bloom still on it
+    const given = {};
+    for (const i of potIdxs) given[i] = (given[i] || 0) + 1;
+    for (const i of Object.keys(given)) for (let k = 0; k < given[i]; k++) consumeBloom(state, +i);
     state.coins += pay.total;
     state.orders.splice(orderIdx, 1);
     if (order.piece) markPieceDone(state, order.piece, order.pieceYear || yearOf(state.date)); // this year's piece is spent
@@ -2165,7 +2289,13 @@ const TGCore = (() => {
   }
 
   // pot: { variety, colour, shape, pattern, parents, ancestryPattern, ancestryAge,
-  //        stage:0..3, watered:bool, dry:int missed mornings }
+  //        stage:0..3, watered:bool, dry:int missed mornings,
+  //        toSeed:bool (optional) — any bloom marked to go to seed tonight,
+  //        seedMarks:int (optional, Pass 3) — how many of its blooms are marked,
+  //        posture:'pinch'|'branch'|null (optional, Pass 3) — the bud-stage choice,
+  //        blooms:int (optional, Pass 3) — bloom units standing at BLOOM (2 if branched),
+  //        grand:bool (optional, Pass 3) — its single bloom is a grand one,
+  //        viaBees:bool (optional) — grown from a seed the bees crossed }
   function plant(state, potIdx, varietyId) {
     const v = VARIETIES[varietyId];
     if (!v || potIdx < 0 || potIdx >= potCount(state)) return false;
@@ -2183,7 +2313,8 @@ const TGCore = (() => {
     const seed = state.satchel.splice(satchelIdx, 1)[0];
     state.pots[potIdx] = { variety: null, colour: seed.colour, shape: seed.shape, pattern: seed.pattern || null,
       parents: seed.parents || null, ancestryPattern: seed.ancestryPattern || null,
-      ancestryAge: seed.ancestryAge || 0, stage: 0, watered: false, dry: 0 };
+      ancestryAge: seed.ancestryAge || 0, stage: 0, watered: false, dry: 0,
+      viaBees: !!seed.viaBees }; // a bee-made seed keeps its maker (Mechanics Pass 2)
     return true;
   }
 
@@ -2284,19 +2415,93 @@ const TGCore = (() => {
     return seed;
   }
 
-  // Cross two BLOOMING pots. Both blooms are consumed; 1 seed always
-  // lands in the satchel — 2 on a rainy morning, the second a fully
+  // Cross two BLOOMING pots. One bloom from each parent goes into
+  // the cross (Mechanics Pass 3: a branched parent gives one of its
+  // two and stands with the other); a parent whose every bloom is
+  // marked to seed is spoken for and refuses. 1 seed always lands
+  // in the satchel — 2 on a rainy morning, the second a fully
   // independent roll from the same parents (never a fake duplicate).
   function cross(state, idxA, idxB) {
     const A = state.pots[idxA], B = state.pots[idxB];
     if (!A || !B || idxA === idxB) return null;
     if (A.stage !== BLOOM || B.stage !== BLOOM) return null;
+    if (freeBlooms(A) < 1 || freeBlooms(B) < 1) return null; // every bloom marked — spoken for
     const first = rollSeed(state, A, B);
-    state.pots[idxA] = null;
-    state.pots[idxB] = null;
+    consumeBloom(state, idxA);
+    consumeBloom(state, idxB);
     state.satchel.push(first);
     if (weatherToday(state) === 'rain') state.satchel.push(rollSeed(state, A, B));
     return first;
+  }
+
+  /* ---------- the bees (Mechanics Pass 2) ---------- */
+  // When two blooms stand in NEIGHBOURING pots through the night,
+  // the bees may cross them: a gift seed in the satchel by morning,
+  // made by rollSeed itself — the same genetics, the same pity
+  // memory as a cross the gardener chose — and the blooms are still
+  // standing afterwards, because the bees take nothing.
+  // Neighbouring is the bench as the gardener sees it: each bench is
+  // a plot three pots wide and two deep (pots 0-5 on the first
+  // bench, 6-11 on the second), and neighbours share a side within
+  // the same bench — left/right along a row, or directly above and
+  // below. A row's end and the next row's start (pots 2 and 3) meet
+  // only at a corner and do not count; neither do pots on different
+  // benches, which are separate pieces of furniture. A bloom marked
+  // "going to seed" is spoken for (Pass 1) and is no partner.
+  // The intended rate is one morning in three per eligible pair.
+  // The constant reads 0.32 because the roll is only ever read on
+  // flying mornings — a date-selected subset of the hash stream —
+  // and measured over 10,000+ such mornings the realised rate lands
+  // at 0.30 (the raw stream over all dates measures 0.32).
+  const BEE_CHANCE = 0.32;  // per eligible pair, per flying morning
+  const BEE_CAP = 1;        // gift seeds per morning, however busy the bench
+  function beeNeighboursOf(i) {
+    const bench = Math.floor(i / POT_COUNT) * POT_COUNT;
+    const local = i - bench, col = local % 3, row = Math.floor(local / 3);
+    const out = [];
+    if (col > 0) out.push(i - 1);
+    if (col < 2) out.push(i + 1);
+    if (row > 0) out.push(i - 3);
+    if (row < 1) out.push(i + 3);
+    return out;
+  }
+  // The pairs the bees could work tonight, in pot order: both pots
+  // in bloom, neither marked to seed. A pure read of the bench — the
+  // UI asks the same question to show which blooms wear a bee.
+  function beePairs(state) {
+    const pairs = [];
+    const n = potCount(state);
+    for (let i = 0; i < n; i++) {
+      const p = state.pots[i];
+      // a plant partners through any unmarked bloom standing on it —
+      // a branched plant (Pass 3) is still ONE neighbour: pairs are
+      // between pots, so its second bloom makes no extra pairs, and
+      // the morning's cap is untouched
+      if (!p || p.stage !== BLOOM || freeBlooms(p) < 1) continue;
+      for (const j of beeNeighboursOf(i)) {
+        if (j <= i || j >= n) continue;
+        const q = state.pots[j];
+        if (q && q.stage === BLOOM && freeBlooms(q) >= 1) pairs.push([i, j]);
+      }
+    }
+    return pairs;
+  }
+  function beePartners(state) {
+    const out = new Set();
+    for (const pr of beePairs(state)) { out.add(pr[0]); out.add(pr[1]); }
+    return out;
+  }
+  // Bees fly on a dry, unfrozen morning: clear, grey or heat. Rain
+  // keeps them home and frost keeps them in the hive — and because
+  // the forecast always comes true, the gardener can know tonight
+  // whether tomorrow belongs to the bees.
+  function beesFly(weather) { return weather === 'clear' || weather === 'grey' || weather === 'heat'; }
+  // One pair's luck: a pure function of the morning's date and the
+  // two pots — the same determinism as the weather itself, which is
+  // also read off the date alone. Same garden, same morning, same
+  // bees, however often the morning is replayed.
+  function beeRoll(date, i, j) {
+    return mulberry32(hashStr('tg-bees-' + date + '-' + i + '-' + j))() < BEE_CHANCE;
   }
 
   function pityTotal(state) { return Object.values(state.pity || {}).reduce((a, b) => a + b, 0); }
@@ -2308,10 +2513,69 @@ const TGCore = (() => {
   function nextMorning(state) {
     const changed = [];
     const nipped = [];
+    const seeded = [];
     state.lastDiscoveries = [];
     state.date = addDaysISO(state.date, 1);
     state.dayIndex = (state.dayIndex | 0) + 1;
     const weather = weatherToday(state);
+    // Let It Seed (Mechanics Pass 1): a bloom marked "going to seed"
+    // finishes in the night — the plant is spent and two seeds of its
+    // own variety land in the satchel, whatever the weather: rain does
+    // not double them (two is the number), frost cannot harm them
+    // (nothing dies here), and no watering is asked — a mature bloom
+    // setting seed needs nothing more from the gardener. This resolves
+    // BEFORE the growth loop, so the emptied pot takes no part in the
+    // morning. The seeds are made by rollSeed's self-cross path — an
+    // exact copy, pattern and wonder included — with the parentage
+    // then written truthfully: no cross ever happened. And seeding is
+    // not a cross: the clone path never moves the pity stacks.
+    for (let i = 0; i < potCount(state); i++) {
+      const p = state.pots[i];
+      if (!p) continue;
+      // the mark is per BLOOM (Pass 3): a branched plant may send
+      // one bloom to seed and keep the other standing — the marked
+      // units resolve, the rest of the plant takes part in the
+      // morning as usual
+      const marks = p.stage === BLOOM ? seedMarks(p) : 0;
+      if (!marks) { if (p.toSeed) { p.toSeed = false; p.seedMarks = 0; } continue; } // a mark only ever lives on a bloom
+      const name = potName(p);
+      for (let m = 0; m < marks; m++) {
+        for (let k = 0; k < 2; k++) {
+          const sd = rollSeed(state, p, p);
+          sd.parents = [name, 'gone to seed'];
+          state.satchel.push(sd);
+        }
+        seeded.push(name); // once per bloom gone to seed — the plaque counts two seeds apiece
+      }
+      p.seedMarks = 0; p.toSeed = false;
+      const left = bloomUnits(p) - marks;
+      if (left <= 0) state.pots[i] = null;
+      else p.blooms = left;
+    }
+    // The bees (Mechanics Pass 2): the pairs are read here — after
+    // the seeding resolution has spent the marked blooms, and before
+    // the growth loop opens anything new, because a flower that only
+    // blooms this morning was not standing for the bees in the
+    // night. On a flying morning the first lucky pair, in pot order,
+    // is crossed by rollSeed itself, so the genetics, the pattern
+    // inheritance and the pity bookkeeping are a cross's own; the
+    // blooms are not consumed, and the seed carries viaBees so every
+    // surface can say who did the crossing. At most BEE_CAP gift
+    // seeds a morning, however many pairs the bench holds.
+    let bees = null;
+    if (beesFly(weather)) {
+      const pairs = beePairs(state);
+      for (let k = 0; k < pairs.length; k++) {
+        const i = pairs[k][0], j = pairs[k][1];
+        if (!beeRoll(state.date, i, j)) continue;
+        const sd = rollSeed(state, state.pots[i], state.pots[j]);
+        sd.viaBees = true;
+        state.satchel.push(sd);
+        bees = { a: potName(state.pots[i]), b: potName(state.pots[j]),
+                 seed: varietyName(sd.colour, sd.shape, sd.pattern) };
+        break; // BEE_CAP is 1: the first lucky pair is the morning's gift
+      }
+    }
     const auto = autoWatered(state, weather); // rain / self-watering / gutter
     const cloche = ownsUpgrade(state, 'cloche');
     for (let i = 0; i < potCount(state); i++) {
@@ -2320,11 +2584,20 @@ const TGCore = (() => {
       if (p.watered || auto.has(i)) {
         if (p.stage < BLOOM) {
           p.stage++; changed.push(i);
-          if (p.stage === BLOOM) { // discovery counts at first BLOOM
+          if (p.stage === BLOOM) {
+            // Pinch or Branch (Mechanics Pass 3): the bud-stage
+            // choice takes its shape as the plant opens — two
+            // ordinary blooms, or one grand one. An untouched bud
+            // blooms as it always has: one ordinary bloom.
+            p.blooms = p.posture === 'branch' ? 2 : 1;
+            p.grand = p.posture === 'pinch';
+            p.seedMarks = 0; p.toSeed = false;
+            // discovery counts at first BLOOM
             const key = potKey(p);
             if (!state.journal[key]) {
               const entry = { key, name: potName(p), colour: p.colour, shape: p.shape,
                 pattern: p.pattern || null, parents: p.parents || null, morning: state.morning + 1 };
+              if (p.viaBees) entry.viaBees = true; // the bees made this one (Mechanics Pass 2)
               state.journal[key] = entry;
               state.lastDiscoveries.push(entry);
             }
@@ -2346,7 +2619,7 @@ const TGCore = (() => {
         p.stage--; nipped.push(i);
       }
     }
-    state.lastMorning = { weather, nipped, date: state.date };
+    state.lastMorning = { weather, nipped, date: state.date, seeded, bees };
     state.morning++;
     // Seasonal set-pieces ride this same morning (Improvement 4).
     // The heatwave needs no arrival — its effect is a pure function
@@ -2372,13 +2645,46 @@ const TGCore = (() => {
     return changed;
   }
 
+  /* ---------- let it seed (Mechanics Pass 1) ---------- */
+  // A bloom's third fate, beside selling it and crossing it: mark it
+  // "going to seed" and the next morning takes it — the pot empties
+  // and two seeds of its own variety land in the satchel (resolved in
+  // nextMorning above). The mark is saved with the garden, reversible
+  // all day, and while it stands the bloom is spoken for — harvest,
+  // cross and orderPayout all refuse it.
+  // Mechanics Pass 3 makes the mark PER BLOOM: a branched plant has
+  // two blooms, and one may go to seed while the other is sold. The
+  // count lives in seedMarks; toSeed stays as the plant's "any bloom
+  // marked" flag, which is what the bench draws and what a Pass 1
+  // save knows. markToSeed marks one more bloom, unmarkToSeed takes
+  // one mark back — on an ordinary one-bloom plant that is exactly
+  // the Pass 1 behaviour.
+  function markToSeed(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || p.stage !== BLOOM) return false;
+    if (seedMarks(p) >= bloomUnits(p)) return false; // every bloom already spoken for
+    p.seedMarks = seedMarks(p) + 1;
+    p.toSeed = true;
+    return true;
+  }
+  function unmarkToSeed(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || seedMarks(p) < 1) return false;
+    p.seedMarks = seedMarks(p) - 1;
+    p.toSeed = p.seedMarks > 0;
+    return true;
+  }
+
+  // Harvest sells ONE bloom — a branched plant gives its first and
+  // stands with the second (Pass 3); a grand bloom sells at its
+  // grand value, through saleValue.
   function harvest(state, potIdx) {
     const p = state.pots[potIdx];
-    if (!p || p.stage !== BLOOM) return 0;
-    const pay = potValue(p);
+    if (!p || p.stage !== BLOOM || freeBlooms(p) < 1) return 0; // every bloom marked — spoken for
+    const pay = saleValue(p);
     state.coins += pay;
     state.harvested++;
-    state.pots[potIdx] = null;
+    consumeBloom(state, potIdx);
     return pay;
   }
 
@@ -2450,6 +2756,19 @@ const TGCore = (() => {
         p.pattern = p.pattern || null; p.parents = p.parents || null;
         p.ancestryPattern = p.ancestryPattern || null; p.ancestryAge = p.ancestryAge | 0;
         p.watered = !!p.watered; p.dry = p.dry | 0;
+        p.toSeed = !!p.toSeed; // Mechanics Pass 1: an older save simply has nothing marked
+        p.viaBees = !!p.viaBees; // Mechanics Pass 2: an older save simply has no bee-made plants
+        // Mechanics Pass 3: the bud-stage choice and its shape. An
+        // older save has none of it — untouched posture, one bloom,
+        // nothing grand. A pre-Pass-3 save's marked bloom (toSeed,
+        // no seedMarks) becomes exactly one mark, as it always was.
+        p.posture = (p.posture === 'pinch' || p.posture === 'branch') ? p.posture : null;
+        p.grand = !!p.grand;
+        p.blooms = p.blooms === 2 ? 2 : 1;
+        p.seedMarks = typeof p.seedMarks === 'number'
+          ? Math.max(0, Math.min(p.seedMarks | 0, p.stage === BLOOM ? p.blooms : 0))
+          : (p.toSeed && p.stage === BLOOM ? 1 : 0);
+        p.toSeed = p.seedMarks > 0;
       }
       if (!Array.isArray(s.satchel)) s.satchel = [];
       s.satchel = s.satchel.filter(sd => sd && COLOURS[sd.colour] && SHAPES.includes(sd.shape));
@@ -2512,7 +2831,9 @@ const TGCore = (() => {
            PATTERN_MUTATION, SHIFT_MUTATION, PATTERN_INHERIT, ECHO_CHANCE,
            blendColour, shiftColour, varietyName, varietyKey, valueFor,
            mulberry32, newGame, plant, plantSatchel, water, waterAll, isDrooping,
-           cross, pityTotal, nextMorning, harvest, journalCount,
+           cross, pityTotal, nextMorning, harvest, journalCount, markToSeed, unmarkToSeed,
+           GRAND_MULT, setPosture, bloomUnits, seedMarks, freeBlooms, saleValue,
+           BEE_CHANCE, BEE_CAP, beePairs, beePartners, beesFly,
            VILLAGERS, VILLAGER_IDS, ORDER_COUNT, MAX_WAITING, colourName,
            arriveOrder, orderPayout, fulfilOrder, declineOrder, revealedTastes, potValue,
            DEFAULT_START_DATE, FROST_GRACE_DAYS, HEAT_SHIFT_MUTATION, WEATHERS, WEATHER_WEIGHTS,
@@ -2794,13 +3115,73 @@ function plantSVG(pot, i) {
     return '<svg width="66" height="72" viewBox="0 0 66 72"><ellipse cx="26" cy="65" rx="4.4" ry="2.8" fill="#6b4423"/><ellipse cx="41" cy="66" rx="3.8" ry="2.4" fill="#7d5230"/><ellipse cx="24.6" cy="64.2" rx="1.5" ry=".85" fill="rgba(255,240,200,.55)"/><ellipse cx="39.8" cy="65.2" rx="1.2" ry=".7" fill="rgba(255,240,200,.45)"/></svg>';
   if (pot.stage === 1)
     return '<svg width="66" height="72" viewBox="0 0 66 72"><path d="M33 70 C 33 61, 33 55, 33 48" stroke="#4a7a33" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 50 Q 19 48, 15 38 Q 30 39, 33 48 Z" fill="#6fa34c"/><path d="M33 49 Q 24.5 47.5, 19.5 41.5 Q 29 42, 33 47.5 Z" fill="rgba(30,60,18,.28)"/><path d="M33 50 Q 47 48, 51 38 Q 36 39, 33 48 Z" fill="#5d9440"/><path d="M33 49 Q 41.5 47.5, 46.5 41.5 Q 37 42, 33 47.5 Z" fill="rgba(255,255,230,.22)"/></svg>';
-  if (pot.stage === 2)
+  if (pot.stage === 2) {
+    // Pinch or Branch (Mechanics Pass 3): the bud wears its choice —
+    // a pinched bud is drawn in at the tip with a crease where the
+    // fingers were; a branching bud forks into two tips.
+    // (both variant buds are drawn a few units lower than the
+    // untouched bud, so their telling features — the pinch crease,
+    // the forked tips — clear the tag row that overlays the top)
+    if (pot.posture === 'pinch')
+      return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 +
+        '<path d="M33 19 C 40 26, 41 34, 33 43 C 25 34, 26 26, 33 19 Z" fill="' + c.hex + '" opacity="0.75"/>' +
+        '<path d="M33 19 C 35.4 27, 35.4 34, 33 43 C 30.6 34, 30.6 27, 33 19 Z" fill="' + c.deep + '" opacity="0.5"/>' +
+        '<path d="M27.5 21.5 Q 33 18.5, 38.5 21.5" stroke="#2e2118" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.65"/>' +
+        '<path d="M29 20.2 C 27.4 26.5, 27.2 32.5, 29 38 C 27.4 32, 27.4 26, 29 20.2 Z" fill="rgba(255,255,255,.35)"/></svg>';
+    if (pot.posture === 'branch')
+      return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 +
+        '<path d="M33 41 C 30 35, 27 31, 24.5 26.5 M33 41 C 36 35, 39 31, 41.5 26.5" stroke="#4a7a33" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+        '<path d="M24.5 11 C 30.5 17.5, 31 25, 24.5 30.5 C 18 25, 18.5 17.5, 24.5 11 Z" fill="' + c.hex + '" opacity="0.75"/>' +
+        '<path d="M24.5 11 C 26.8 18, 26.8 24, 24.5 30.5 C 22.2 24, 22.2 18, 24.5 11 Z" fill="' + c.deep + '" opacity="0.5"/>' +
+        '<path d="M41.5 11 C 47.5 17.5, 48 25, 41.5 30.5 C 35 25, 35.5 17.5, 41.5 11 Z" fill="' + c.hex + '" opacity="0.75"/>' +
+        '<path d="M41.5 11 C 43.8 18, 43.8 24, 41.5 30.5 C 39.2 24, 39.2 18, 41.5 11 Z" fill="' + c.deep + '" opacity="0.5"/></svg>';
     return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 +
       '<path d="M33 9 C 42 18, 43 28, 33 36 C 23 28, 24 18, 33 9 Z" fill="' + c.hex + '" opacity="0.75"/>' +
       '<path d="M33 9 C 36 19, 36 27, 33 36 C 30 27, 30 19, 33 9 Z" fill="' + c.deep + '" opacity="0.5"/>' +
       '<path d="M28.6 13.5 C 26 20, 25.8 26.5, 28.2 32.5 C 26.2 26, 26.2 19.5, 28.6 13.5 Z" fill="rgba(255,255,255,.35)"/></svg>';
+  }
+  // Bloom stage. A branched plant forks into two ordinary heads; a
+  // pinched plant opens one grand head, half again as wide; an
+  // untouched plant blooms as it always has. A head marked to seed
+  // dries under its parchment wash with pods rising — per head, so
+  // one of a branched pair can go to seed while the other stands.
+  const units = TGCore.bloomUnits(pot), marks = TGCore.seedMarks(pot);
+  const driedPods = (cx, cy, r) =>
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r * 1.12).toFixed(1) + '" fill="#c9a86a" opacity="0.38"/>' +
+    '<g fill="#8a6420" stroke="#54331a" stroke-width="0.9">' +
+    '<ellipse cx="' + (cx - r * 0.4).toFixed(1) + '" cy="' + (cy - r * 0.72).toFixed(1) + '" rx="' + (r * 0.18).toFixed(1) + '" ry="' + (r * 0.3).toFixed(1) + '" transform="rotate(-20 ' + (cx - r * 0.4).toFixed(1) + ' ' + (cy - r * 0.72).toFixed(1) + ')"/>' +
+    '<ellipse cx="' + cx + '" cy="' + (cy - r * 0.88).toFixed(1) + '" rx="' + (r * 0.18).toFixed(1) + '" ry="' + (r * 0.32).toFixed(1) + '"/>' +
+    '<ellipse cx="' + (cx + r * 0.4).toFixed(1) + '" cy="' + (cy - r * 0.72).toFixed(1) + '" rx="' + (r * 0.18).toFixed(1) + '" ry="' + (r * 0.3).toFixed(1) + '" transform="rotate(20 ' + (cx + r * 0.4).toFixed(1) + ' ' + (cy - r * 0.72).toFixed(1) + ')"/></g>';
+  if (units === 2) {
+    const fork = '<path d="M33 70 C 31 56, 25 46, 21.5 37 M33 70 C 35 56, 41 46, 44.5 37" stroke="#4a7a33" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M31.8 69 C 30 56, 24 46.5, 20.4 38" stroke="rgba(255,255,220,.35)" stroke-width="1" fill="none" stroke-linecap="round"/>';
+    const headAt = (cx, uid, marked) => {
+      const h = '<g transform="translate(' + cx + ' 25)">' + bloomHead(pot.colour, pot.shape, pot.pattern, 13, uid) + '</g>';
+      return marked ? '<g opacity="0.72">' + h + '</g>' + driedPods(cx, 25, 13) : h;
+    };
+    return '<svg width="66" height="72" viewBox="0 0 66 72">' + fork + leaf + leaf2 +
+      headAt(21, 'p' + i + 'a', marks > 0) + headAt(45, 'p' + i + 'b', marks > 1) + '</svg>';
+  }
+  if (pot.grand) {
+    const gstem = stem.replace('stroke-width="3.5"', 'stroke-width="4.6"');
+    const ghead = '<g transform="translate(33 21)">' + bloomHead(pot.colour, pot.shape, pot.pattern, 24.5, 'p' + i) + '</g>';
+    if (!marks) return '<svg width="66" height="72" viewBox="0 0 66 72">' + gstem + leaf + leaf2 + ghead + '</svg>';
+    return '<svg width="66" height="72" viewBox="0 0 66 72">' + gstem + leaf + leaf2 +
+      '<g opacity="0.72">' + ghead + '</g>' + driedPods(33, 21, 24.5) + '</svg>';
+  }
+  const head = '<g transform="translate(33 22)">' + bloomHead(pot.colour, pot.shape, pot.pattern, 17.5, 'p' + i) + '</g>';
+  if (!pot.toSeed)
+    return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 + head + '</svg>';
+  // going to seed: the petals dry under a parchment wash and a seed
+  // head rises over them — three brown pods where the heart was
   return '<svg width="66" height="72" viewBox="0 0 66 72">' + stem + leaf + leaf2 +
-    '<g transform="translate(33 22)">' + bloomHead(pot.colour, pot.shape, pot.pattern, 17.5, 'p' + i) + '</g></svg>';
+    '<g opacity="0.72">' + head + '</g>' +
+    '<circle cx="33" cy="22" r="19.5" fill="#c9a86a" opacity="0.38"/>' +
+    '<g fill="#8a6420" stroke="#54331a" stroke-width="0.9">' +
+    '<ellipse cx="26" cy="9.5" rx="3.1" ry="5.2" transform="rotate(-20 26 9.5)"/>' +
+    '<ellipse cx="33" cy="6.8" rx="3.2" ry="5.6"/>' +
+    '<ellipse cx="40" cy="9.5" rx="3.1" ry="5.2" transform="rotate(20 40 9.5)"/></g>' +
+    '<path d="M31 3.4 C 31.4 2.2, 32.2 1.4, 33 1 M36.8 3.8 C 37.4 2.6, 38.4 1.8, 39.6 1.6" stroke="#d9b96a" stroke-width="1" fill="none" stroke-linecap="round"/></svg>';
 }
 
 /* ---- render ---- */
@@ -2811,9 +3192,9 @@ const WEATHER_ICON = { clear: '☀️', grey: '☁️', rain: '🌧️', heat: '
 const FORECAST_LINE = {
   clear: 'Tomorrow looks clear and bright.',
   grey: 'Tomorrow will be grey and quiet.',
-  rain: 'Tomorrow smells of rain — the whole bench will be watered, and crosses will give two seeds.',
+  rain: 'Tomorrow smells of rain — the whole bench will be watered, and crosses will give two seeds. The bees will stay home in the wet.',
   heat: 'Tomorrow will be hot — water well, and crosses may turn strange colours.',
-  frost: 'Frost tomorrow — tender sprouts will be nipped back a stage.',
+  frost: 'Frost tomorrow — tender sprouts will be nipped back a stage, and the bees will keep to the hive.',
 };
 function render() {
   const weather = TGCore.weatherToday(state);
@@ -2869,15 +3250,21 @@ function render() {
     document.getElementById('fulfilGo').disabled = fulfilPicks.length !== ord.count;
   }
   renderOrders();
+  // The bees (Mechanics Pass 2): in normal mode, a bloom with a
+  // neighbouring bloom wears a bee — the pair the bees may work
+  // tonight. In the picking modes other signals rule, so none show.
+  const beeSet = (!crossMode && !fulfilMode) ? TGCore.beePartners(state) : new Set();
   document.getElementById('benchHint').style.display = state.pots.every(p => !p) ? '' : 'none';
   potsEl.innerHTML = '';
   pots2El.innerHTML = '';
   document.getElementById('bench2').classList.toggle('owned', TGCore.ownsUpgrade(state, 'bench2'));
   state.pots.forEach((pot, i) => {
     const b = document.createElement('button');
-    let cls = 'pot' + (state.glazeOn ? ' glazed' : '') + (pot && pot.watered ? ' watered' : '') + (pot && TGCore.isDrooping(pot) ? ' droop' : '') + (pot && pot.stage === TGCore.BLOOM ? ' bloom' : '');
-    if ((crossMode || fulfilMode) && pot && pot.stage === TGCore.BLOOM) cls += ' pickable';
-    const pickIdx = (crossMode ? crossPicks : fulfilPicks).indexOf(i);
+    let cls = 'pot' + (state.glazeOn ? ' glazed' : '') + (pot && pot.watered ? ' watered' : '') + (pot && TGCore.isDrooping(pot) ? ' droop' : '') + (pot && pot.stage === TGCore.BLOOM ? ' bloom' : '') + (pot && pot.toSeed ? ' toseed' : '');
+    if ((crossMode || fulfilMode) && pot && pot.stage === TGCore.BLOOM && TGCore.freeBlooms(pot) >= 1) cls += ' pickable';
+    const picksArr = crossMode ? crossPicks : fulfilPicks;
+    const pickIdxs = []; picksArr.forEach((x, k) => { if (x === i) pickIdxs.push(k); });
+    const pickIdx = pickIdxs.length ? pickIdxs[0] : -1;
     if (pickIdx >= 0) cls += ' picked';
     b.className = cls;
     b.dataset.pot = i;
@@ -2886,20 +3273,39 @@ function render() {
     } else {
       const name = TGCore.varietyName(pot.colour, pot.shape, pot.pattern);
       const stageName = TGCore.STAGES[pot.stage];
+      const units = TGCore.bloomUnits(pot), marks = TGCore.seedMarks(pot), free = TGCore.freeBlooms(pot);
       let hint;
-      if (fulfilMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'in the bouquet' : 'tap to pick for the bouquet') : stageName + ' — only blooms can be picked';
+      if (marks > 0 && free < 1) hint = (fulfilMode || crossMode) ? 'going to seed — spoken for tonight' : 'going to seed tonight';
+      else if (fulfilMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'in the bouquet' : 'tap to pick for the bouquet') : stageName + ' — only blooms can be picked';
       else if (crossMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'chosen for the cross' : 'tap to choose for the cross') : stageName + ' — blooms can be crossed';
-      else if (pot.stage === TGCore.BLOOM) hint = 'tap to harvest · +' + TGCore.valueFor(pot.colour, pot.shape, pot.pattern) + '🪙';
+      else if (pot.stage === TGCore.BLOOM) hint = (marks > 0 ? 'one bloom going to seed tonight · ' : '') +
+        (units === 2 ? 'tap to harvest one · +' + TGCore.saleValue(pot) + '🪙' : 'tap to harvest · +' + TGCore.saleValue(pot) + '🪙');
       else if (pot.watered) hint = 'watered ✓ growing tonight';
+      else if (pot.stage === 2) hint = pot.posture === 'pinch' ? 'pinched — one grand bloom coming'
+        : pot.posture === 'branch' ? 'branching — two blooms coming' : 'a bud — pinch it, or let it branch';
       else if (TGCore.isDrooping(pot)) hint = 'thirsty — tap to water';
       else hint = 'tap to water';
+      const seedTagText = marks === 0 ? 'let it seed'
+        : marks < units ? '✓ one to seed · seed both'
+        : units === 2 ? '✓ both to seed · undo' : '✓ to seed · undo';
       b.innerHTML = '<div class="plant">' + plantSVG(pot, i) + '</div>' +
-        (pickIdx >= 0 ? '<div class="pickn">' + (pickIdx + 1) + '</div>' : '') +
+        (pickIdx >= 0 ? '<div class="pickn' + (pickIdxs.length > 1 ? ' wide' : '') + '">' + pickIdxs.map(k => k + 1).join('·') + '</div>' : '') +
         (pot.watered ? '<div class="drop">💧</div>' : '') +
+        (beeSet.has(i) ? '<div class="beeMark">🐝</div>' : '') +
+        (pot.stage === TGCore.BLOOM && !crossMode && !fulfilMode
+          ? '<span class="seedTag' + (marks > 0 ? ' on' : '') + '">' + seedTagText + '</span>' : '') +
+        (pot.stage === 2 && !crossMode && !fulfilMode
+          ? '<span class="budTags"><span class="budTag' + (pot.posture === 'pinch' ? ' on' : '') + '" data-posture="pinch">pinch</span>' +
+            '<span class="budTag' + (pot.posture === 'branch' ? ' on' : '') + '" data-posture="branch">branch</span></span>' : '') +
         '<div class="soil"></div><div class="clay"></div><div class="saucer"></div>' +
-        '<div class="label">' + name + ' · ' + stageName + '</div><div class="hint">' + hint + '</div>';
+        '<div class="label">' + name + ' · ' + stageName + (pot.grand ? ' · grand' : '') + (units === 2 ? ' · ×2' : '') + '</div><div class="hint">' + hint + '</div>';
     }
-    b.addEventListener('click', () => onPot(i));
+    b.addEventListener('click', e => {
+      if (e.target && e.target.closest && e.target.closest('.seedTag')) { toggleToSeed(i); return; }
+      const bt = e.target && e.target.closest && e.target.closest('.budTag');
+      if (bt) { togglePosture(i, bt.dataset.posture); return; }
+      onPot(i);
+    });
     (i < TGCore.POT_COUNT ? potsEl : pots2El).appendChild(b);
   });
   fitBench();
@@ -3213,16 +3619,17 @@ document.getElementById('villageCancel').addEventListener('click', closeVillage)
 document.getElementById('village').addEventListener('click', e => { if (e.target.id === 'village') closeVillage(); });
 
 let toastTimer = null;
-function toast(msg) {
+function toast(msg, wrap) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+  t.classList.toggle('wrap', !!wrap); // a wrapped plaque gives a long sentence two lines instead of an ellipsis
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), wrap ? 3300 : 2100);
 }
 
 function celebrate(entry) {
   document.getElementById('stampName').textContent = entry.name;
   document.getElementById('stampLine').textContent = entry.parents
-    ? 'from ' + entry.parents[0] + ' × ' + entry.parents[1] + ' · morning ' + entry.morning
+    ? 'from ' + entry.parents[0] + ' × ' + entry.parents[1] + (entry.viaBees ? ' · by the bees' : '') + ' · morning ' + entry.morning
     : 'a first bloom · morning ' + entry.morning;
   const el = document.getElementById('celebrate');
   el.classList.add('show');
@@ -3230,23 +3637,64 @@ function celebrate(entry) {
   setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+/* Let It Seed (Mechanics Pass 1): the tag on a bloom's pot toggles
+   the mark. Same day only — once the morning turns, the deed is done.
+   Mechanics Pass 3: the mark is per bloom — on a branched plant the
+   tag first marks one bloom, then offers the other; once every
+   bloom is marked, the tag takes all the marks back. */
+function toggleToSeed(i) {
+  const pot = state.pots[i];
+  if (!pot || pot.stage !== TGCore.BLOOM) return;
+  const units = TGCore.bloomUnits(pot), marks = TGCore.seedMarks(pot);
+  if (marks < units) {
+    if (TGCore.markToSeed(state, i)) {
+      sfxPop();
+      toast(units === 2 && marks === 0 ? 'One bloom will go to seed tonight — the other stays yours.'
+        : units === 2 ? 'Both blooms will go to seed tonight — four seeds by morning.'
+        : 'It will go to seed tonight — two seeds by morning.');
+    }
+  } else {
+    while (TGCore.unmarkToSeed(state, i)) { /* take every mark back */ }
+    toast('Kept — it stays a bloom after all.');
+  }
+  save(); render();
+}
+
+/* Pinch or Branch (Mechanics Pass 3): the bud's two tags. Tapping
+   the chosen one again takes the choice back — a gardener may
+   reconsider any time before the bloom opens. */
+function togglePosture(i, posture) {
+  const pot = state.pots[i];
+  if (!pot || pot.stage !== 2) return;
+  if (pot.posture === posture) {
+    if (TGCore.setPosture(state, i, null)) toast('Left to grow as it will.');
+  } else if (TGCore.setPosture(state, i, posture)) {
+    sfxPop();
+    toast(posture === 'pinch' ? 'Pinched — it will pour itself into one grand bloom.'
+                               : 'Left to branch — two blooms when it opens.');
+  }
+  save(); render();
+}
+
 function onPot(i) {
   const pot = state.pots[i];
   if (fulfilMode) {
     if (!pot) { toast('Empty — a bouquet needs open blooms.'); return; }
     if (pot.stage !== TGCore.BLOOM) { toast('Only open blooms can be picked.'); return; }
-    const at = fulfilPicks.indexOf(i);
-    if (at >= 0) fulfilPicks.splice(at, 1);
-    else {
-      const ord = state.orders[fulfilOrderIdx];
-      if (ord && fulfilPicks.length >= ord.count) fulfilPicks.shift();
-      fulfilPicks.push(i); sfxPop();
-    }
+    if (TGCore.freeBlooms(pot) < 1) { toast('That one is going to seed — it is spoken for tonight.'); return; }
+    // a branched plant can be picked twice — once per bloom standing
+    // (Mechanics Pass 3); tapping beyond that takes a pick back
+    const ord = state.orders[fulfilOrderIdx];
+    const occ = fulfilPicks.filter(x => x === i).length;
+    if (occ < TGCore.freeBlooms(pot) && (!ord || fulfilPicks.length < ord.count)) { fulfilPicks.push(i); sfxPop(); }
+    else if (occ > 0) fulfilPicks.splice(fulfilPicks.indexOf(i), 1);
+    else if (ord && fulfilPicks.length >= ord.count) { fulfilPicks.shift(); fulfilPicks.push(i); sfxPop(); }
     render();
     return;
   }
   if (crossMode) {
     if (!pot) { toast('Empty — a cross needs two blooms.'); return; }
+    if (pot.stage === TGCore.BLOOM && TGCore.freeBlooms(pot) < 1) { toast('That one is going to seed — it cannot be crossed tonight.'); return; }
     if (pot.stage !== TGCore.BLOOM) { toast('Only open blooms can be crossed.'); return; }
     const at = crossPicks.indexOf(i);
     if (at >= 0) crossPicks.splice(at, 1);
@@ -3258,6 +3706,7 @@ function onPot(i) {
   if (pot.stage === TGCore.BLOOM) {
     const pay = TGCore.harvest(state, i);
     if (pay > 0) { sfxPop(); toast('Harvested · +' + pay + ' 🪙'); }
+    else if (pot.toSeed) toast('Going to seed — by morning it will be two seeds in the satchel.');
   } else if (TGCore.water(state, i)) {
     sfxWater(); toast(TGCore.isDrooping(pot) ? 'Watered — it will perk up by morning.' : 'Watered.');
   }
@@ -3317,7 +3766,7 @@ function openPicker(i) {
     row.dataset.satchel = si;
     const name = TGCore.varietyName(seed.colour, seed.shape, seed.pattern);
     row.innerHTML = '<span class="sw">' + flowerSwatch(seed.colour, seed.shape, seed.pattern, 't' + si) + '</span>' +
-      '<span><b>' + name + '</b><span>from ' + (seed.parents ? seed.parents.join(' × ') : 'a cross') + '</span></span>' +
+      '<span><b>' + name + '</b><span>from ' + (seed.parents ? seed.parents.join(' × ') : 'a cross') + (seed.viaBees ? ' · by the bees' : '') + '</span></span>' +
       '<span class="cost">free</span>';
     row.addEventListener('click', () => {
       if (TGCore.plantSatchel(state, pickerPot, si)) { sfxWater(); toast(name + ' planted from the satchel.'); }
@@ -3377,11 +3826,11 @@ function openJournal() {
   jr.innerHTML = rare.map(e =>
     '<div class="jrow link" data-key="' + e.key + '"><span><svg width="34" height="34" viewBox="-20 -20 40 40">' + bloomHead(e.colour, e.shape, e.pattern, 14, 'r' + e.key.replace(/\|/g, '')) + '</svg></span>' +
     '<span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape + (e.pattern ? ' · ' + e.pattern : '') +
-    (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
+    (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] + (e.viaBees ? ' · by the bees' : '') : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
   const all = Object.values(state.journal).filter(e => !e.pattern && !TGCore.COLOURS[e.colour].wonder && !e.starter);
   jr.innerHTML += all.map(e =>
     '<div class="jrow link" data-key="' + e.key + '"><span><b>' + e.name + '</b><span>' + e.colour + ' · ' + e.shape +
-    (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
+    (e.parents ? ' — from ' + e.parents[0] + ' × ' + e.parents[1] + (e.viaBees ? ' · by the bees' : '') : '') + ' · first bloomed morning ' + e.morning + '</span></span></div>').join('');
   if (!rare.length && !all.length) jr.innerHTML = '<p class="emptyNote">Nothing patterned yet — cross two blooms, and now and then a seed surprises you.</p>';
   jr.querySelectorAll('.jrow.link').forEach(r => r.addEventListener('click', () => openVariety(r.dataset.key)));
   const memNote = document.getElementById('jMemoryNote');
@@ -3433,7 +3882,7 @@ function lineageOf(entry) {
     expanded.add(e.key);
     walk(byName[e.parents[0]]);
     walk(byName[e.parents[1]]);
-    steps.push({ child: e.name, a: e.parents[0], b: e.parents[1] });
+    steps.push({ child: e.name, a: e.parents[0], b: e.parents[1], bees: !!e.viaBees });
   })(entry);
   // a recorded parent whose own entry is missing still ends a line
   for (const s of steps) for (const n of [s.a, s.b]) {
@@ -3474,14 +3923,15 @@ function openVariety(key) {
     const rootsText = L.roots.length > 2
       ? L.roots.slice(0, -1).join(', ') + ' and ' + L.roots[L.roots.length - 1]
       : L.roots.join(' and ');
-    gen.textContent = 'Its parents: ' + e.parents[0] + ' × ' + e.parents[1] + '. A ' + ordinal(L.generation) +
+    gen.textContent = 'Its parents: ' + e.parents[0] + ' × ' + e.parents[1] +
+      (e.viaBees ? ' — crossed by the bees in the night' : '') + '. A ' + ordinal(L.generation) +
       '-generation flower — its line runs back to ' + rootsText + '.';
     head.style.display = '';
     const MAX_STEPS = 10;
     let html = '';
     if (L.steps.length > MAX_STEPS) html += '<p class="linDeep">…and ' + (L.steps.length - MAX_STEPS) + ' more crosses deeper back, before these.</p>';
     html += L.steps.slice(-MAX_STEPS).map((s, i, arr) =>
-      '<div class="linStep">' + s.a + ' × ' + s.b + ' → ' + (i === arr.length - 1 ? '<b>' + s.child + '</b>' : s.child) + '</div>').join('');
+      '<div class="linStep">' + s.a + ' × ' + s.b + ' → ' + (i === arr.length - 1 ? '<b>' + s.child + '</b>' : s.child) + (s.bees ? ' · by the bees' : '') + '</div>').join('');
     lin.innerHTML = html;
   }
   const orders = document.getElementById('varietyOrders');
@@ -3538,6 +3988,23 @@ document.getElementById('nextBtn').addEventListener('click', () => {
     : lm.heatwave ? 'The heatwave is here — crosses run hot all week.'
     : null;
   if (pieceToast) setTimeout(() => toast(pieceToast), 2400);
+  // A bloom that went to seed gets its own word too (Mechanics
+  // Pass 1), on its own plaque for the same reason — the morning
+  // toast is one line and a sentence appended to it would clip.
+  const seedToast = !lm.seeded || !lm.seeded.length ? null
+    : lm.seeded.length === 1 ? 'The ' + lm.seeded[0] + ' went to seed — two seeds in the satchel.'
+    : lm.seeded.length === 2 ? 'The ' + lm.seeded[0] + ' and the ' + lm.seeded[1] + ' went to seed — four seeds in the satchel.'
+    : lm.seeded.length + ' blooms went to seed — ' + (lm.seeded.length * 2) + ' seeds in the satchel.';
+  if (seedToast) setTimeout(() => toast(seedToast, true), pieceToast ? 4800 : 2400);
+  // A bee gift gets its own word last (Mechanics Pass 2), on a
+  // wrapping plaque for the same reason as the seeding news: the
+  // sentence names two parents and a child, and appended to the
+  // one-line morning toast it would clip.
+  const beeToast = lm.bees ? 'The bees crossed ' + lm.bees.a + ' × ' + lm.bees.b +
+    ' in the night — ' + (/^[AEIOU]/.test(lm.bees.seed) ? 'an ' : 'a ') + lm.bees.seed +
+    ' seed is in the satchel.' : null;
+  if (beeToast) setTimeout(() => toast(beeToast, true),
+    2400 + (pieceToast ? 2400 : 0) + (seedToast ? 2400 : 0));
 });
 /* ---- shop ---- */
 function openShop() {
