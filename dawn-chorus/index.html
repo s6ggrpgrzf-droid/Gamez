@@ -225,7 +225,10 @@ function drawScene(t){
     const glow=ctx.createRadialGradient(gx,gy2,4,gx,gy2,H*0.42);
     glow.addColorStop(0,'rgba(255,214,140,'+sunA+')'); glow.addColorStop(0.25,'rgba(255,190,120,'+(sunA*0.4)+')'); glow.addColorStop(1,'rgba(255,190,120,0)');
     ctx.fillStyle=glow; ctx.fillRect(0,0,W,LAY.gy+2);
-    ctx.globalAlpha=sunA/0.85; ctx.fillStyle='#FFE3AC'; ctx.beginPath(); ctx.arc(gx,gy2,13*S,0,7); ctx.fill(); ctx.globalAlpha=1; }
+    ctx.globalAlpha=sunA/0.85; ctx.fillStyle='#FFE3AC'; ctx.beginPath(); ctx.arc(gx,gy2,13*S,0,7); ctx.fill(); ctx.globalAlpha=1;
+    const flG=ctx.createLinearGradient(gx-W*0.42,0,gx+W*0.42,0); // a breath of flare along the sun's line
+    flG.addColorStop(0,'rgba(255,205,130,0)'); flG.addColorStop(0.5,'rgba(255,205,130,'+(0.13*sunA/0.85)+')'); flG.addColorStop(1,'rgba(255,205,130,0)');
+    ctx.fillStyle=flG; ctx.fillRect(gx-W*0.42, gy2-2.2*S, W*0.84, 4.4*S); }
   const cloud=(cx,cy,cs,base)=>{ for(const [ox,oy,r,a] of [[0,0,1,0.20],[-0.55,0.16,0.62,0.15],[0.55,0.14,0.66,0.15],[0.1,-0.3,0.55,0.12]]){
       ctx.fillStyle='rgba('+base+','+a+')'; ctx.beginPath(); ctx.ellipse(cx+ox*74*S*cs, cy+oy*26*S*cs, 74*S*cs*r, 15*S*cs*r, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle='rgba(255,235,210,0.08)'; ctx.beginPath(); ctx.ellipse(cx-8*S*cs, cy-7*S*cs, 52*S*cs, 9*S*cs, 0, 0, 7); ctx.fill(); };
@@ -248,6 +251,15 @@ function drawScene(t){
     const patch=ctx.createRadialGradient(gx,gy3,4,gx,gy3,W*(0.55+0.13*dawnK)); // the sun patch spreads as the sun climbs
     patch.addColorStop(0,'rgba(255,216,140,'+(0.20*sunA/0.85)+')'); patch.addColorStop(1,'rgba(255,216,140,0)');
     ctx.fillStyle=patch; ctx.fillRect(0,LAY.gy,W,H-LAY.gy); }
+  if(sunA>0 && wxid!=='snow'){ // FIRST LIGHT ON THE NEAR GROUND (visual pass):
+    // the same low sun that domes the birds rakes the near lawn — warm wash
+    // from the right, and the tree's long shadow lying soft across the grass
+    const rk=ctx.createLinearGradient(W,LAY.gy,W*0.25,H);
+    rk.addColorStop(0,'rgba(255,214,140,'+(0.10*(sunA/0.85)*(0.6+0.4*dawnK))+')'); rk.addColorStop(1,'rgba(255,214,140,0)');
+    ctx.fillStyle=rk; ctx.fillRect(0,LAY.gy,W,H-LAY.gy);
+    for(const [gs,ga] of [[1,0.35],[0.72,0.6],[0.45,1]]){
+      ctx.fillStyle='rgba(16,24,10,'+(0.13*ga*(sunA/0.85))+')';
+      ctx.beginPath(); ctx.ellipse(-W*0.06, LAY.gy+(H-LAY.gy)*0.74, W*0.40*gs, (H-LAY.gy)*0.30*gs, -0.30, 0, 7); ctx.fill(); } }
   { // THE FALL ZONE: the ground under the feeder, worn by a season of birds —
     // bare earth in three tones, spilled husks, scratch arcs, and volunteers
     const fzK = wxid==='snow' ? 0.22 : 1; // snow mostly covers it
@@ -282,6 +294,13 @@ function drawScene(t){
       ctx.fillRect(dx, dy, 1.5*S, 1.5*S); }
     ctx.fillStyle='rgba(110,130,170,0.06)';
     for(const [px,pr] of [[0.22,44],[0.55,60],[0.85,40]]){ ctx.beginPath(); ctx.ellipse(W*px, LAY.gy+(H-LAY.gy)*0.55, pr*S, 8*S, 0, 0, 7); ctx.fill(); } }
+  if((wxid==='clear'||wxid==='wind') && sunA>0){ // dew on the near grass: the
+    // lowest light catches a hundred tiny lenses, each winking as you look
+    const sr=mulberry(127);
+    for(let i=0;i<46;i++){ const dx=W*0.04+sr()*W*0.92, dy=LAY.gy+(H-LAY.gy)*(0.45+sr()*0.52);
+      const tw=0.5+0.5*Math.sin(t*1.8+i*2.39);
+      ctx.fillStyle='rgba(255,244,214,'+((0.10+0.30*tw)*(sunA/0.85)*(0.4+0.6*dawnK))+')';
+      ctx.beginPath(); ctx.arc(dx, dy, (0.8+sr()*0.7)*S, 0, 7); ctx.fill(); } }
   if(sunA>0){ // ONE SUN (Look Pass 1): the sun is low on the right, so every cast
     // shadow in the yard falls down-left at the same angle, shaped by what casts it
     const shCol = wxid==='snow' ? '96,116,156' : '18,26,10', shK = (wxid==='snow' ? 1.5 : 1)*(sunA/0.85);
@@ -337,6 +356,11 @@ function drawScene(t){
       const lean = wxid==='wind' ? 4.5*S+Math.sin(t*2.2+tx*0.05)*2.4*S : Math.sin(t*0.9+tx*0.08)*0.8*S;
       ctx.strokeStyle = wxid==='snow' ? 'rgba(110,122,100,0.55)' : 'rgba(26,44,16,0.5)'; ctx.lineWidth=1.3*S;
       for(const dx of [-2.2,0,2.2]){ ctx.beginPath(); ctx.moveTo(tx+dx*S,ty); ctx.quadraticCurveTo(tx+dx*S+lean*0.4, ty-th*0.6, tx+dx*S+lean, ty-th); ctx.stroke(); } }
+    { const sr3=mulberry(131); // the nearest grass, big and soft at the sill —
+      // the viewer's own side of the yard, a breath out of the dawn's focus
+      ctx.strokeStyle = wxid==='snow' ? 'rgba(96,110,88,0.6)' : 'rgba(18,34,10,0.55)'; ctx.lineWidth=1.8*S;
+      for(let i=0;i<7;i++){ const tx2=sr3()*W, ty2=H-2*S-sr3()*10*S, th2=(13+sr3()*8)*S, ln=(sr3()-0.5)*5*S;
+        for(const dx of [-3,0,3]){ ctx.beginPath(); ctx.moveTo(tx2+dx*S,ty2); ctx.quadraticCurveTo(tx2+dx*S+ln*0.4, ty2-th2*0.6, tx2+dx*S+ln, ty2-th2); ctx.stroke(); } } }
     const mon=new Date().getMonth();
     if(mon>=9 && wxid!=='snow'){ const cols=['#A8642C','#B57A33','#8A4A26','#C09A4A'];
       for(let i=0;i<15;i++){ const lx=sr()*W, ly=LAY.gy+10*S+sr()*(H-LAY.gy-18*S);
@@ -647,6 +671,13 @@ function shade(hex, f){
   else { r*=f; g*=f; bl*=f; }
   return 'rgb('+(r|0)+','+(g|0)+','+(bl|0)+')';
 }
+function varyHex(hex, f){ // shade()'s math, but returns a hex string — for art
+  // that must stay hex because other code shades it again downstream
+  const n=parseInt(hex.slice(1),16); let r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  if(f>=1){ r+=(255-r)*(f-1); g+=(255-g)*(f-1); b+=(255-b)*(f-1); } else { r*=f; g*=f; b*=f; }
+  const h=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+  return '#'+h(r)+h(g)+h(b);
+}
 /* Tail: shape-keyed path from the body rear. Root at (-bRx*0.90, -0.02L);
    pitch rotates it against the body axis. Marks that live on tails (white
    outer-feather tips, the waxwing's gold band) are tip geometry, not stripes.
@@ -701,6 +732,12 @@ function drawTail(L, sh, a, d, pitch, wag, fan){
 /* Bill: two mandibles; the CULMEN (top edge) carries the family shape —
    cone = straight, coneCurve = finch hump, downcurve = wren/flicker arc,
    needle = constant-thickness, chisel = straight + flat tip. */
+function hexMix(c1, c2, k){ const p=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+  const A=p(c1), B=p(c2); return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')+')'; }
+function gorgetK(b, peckEff){ // (3D-3) the gorget only burns when the head faces
+  // the light — square on and unbowed; the rest of the time it is dark wine
+  return Math.max(0, Math.min(1, 0.85 - Math.abs(b.headYaw||0)*1.15 - Math.abs(peckEff)*0.45 + 0.15*Math.sin(perfT*0.6+(b.seed||0)) )); }
+function gorgetNow(b, peckEff){ return hexMix('#40101A', '#F03A24', gorgetK(b, peckEff)); }
 function drawBill(hx, hy, headR, L, sh, d, a, id){
   const bl=L*(d.beakLen||0.16), bh=L*(d.beakH||0.09);
   const bx=hx+headR*0.78, by=hy-bh*0.55;
@@ -718,6 +755,8 @@ function drawBill(hx, hy, headR, L, sh, d, a, id){
   if(bh > L*0.03){ ctx.fillStyle='rgba(255,255,255,0.20)'; ctx.beginPath(); // culmen light (a needle bill is all edge)
     ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx+bl*0.55, by+curve, bx+bl, by+bh*0.52);
     ctx.lineTo(bx+bl*0.9, by+bh*0.40); ctx.quadraticCurveTo(bx+bl*0.5, by+curve+bh*0.18, bx, by+bh*0.16); ctx.closePath(); ctx.fill(); }
+  if(bh > L*0.03){ ctx.strokeStyle='rgba(255,252,244,0.38)'; ctx.lineWidth=0.8*S; ctx.lineCap='round'; // (3D-4) the gloss line: horn shines along its ridge
+    ctx.beginPath(); ctx.moveTo(bx+bl*0.06, by+bh*0.10); ctx.quadraticCurveTo(bx+bl*0.55, by+curve+bh*0.06, bx+bl*0.94, by+bh*0.46); ctx.stroke(); }
   ctx.strokeStyle='rgba(30,20,14,0.45)'; ctx.lineWidth=1*S; ctx.beginPath(); // gape line
   ctx.moveTo(bx-1*S, by+bh*0.52); ctx.quadraticCurveTo(bx+bl*0.5, by+bh*0.58, bx+bl*0.97, by+bh*0.55); ctx.stroke();
 }
@@ -734,6 +773,10 @@ function drawBird(b, t){
     // the contact shadow deepens with the sun, fades under cloud (Look Pass 1)
     const wxSh=(typeof wxNow!=='undefined' && wxNow.id) || 'clear';
     const shA={ clear:0.30, wind:0.27, snow:0.16, grey:0.13, rain:0.11 }[wxSh];
+    if((b.zone==='ground'||b.zone==='bath') && b.phase==='idle'){ // (3D-5) dawn throws
+      // long shadows — a low sun stretches every ground bird's shadow west
+      ctx.fillStyle='rgba(20,30,12,'+(shA*0.5)+')';
+      ctx.beginPath(); ctx.ellipse(-dir*L*0.40, 3.6*S, L*0.66, 2.6*S, -0.10*dir, 0, 7); ctx.fill(); }
     ctx.fillStyle='rgba(20,30,12,'+shA+')';
     ctx.beginPath(); ctx.ellipse(0, 3*S, L*0.42, 3.4*S, 0, 0, 7); ctx.fill();
   }
@@ -805,6 +848,17 @@ function drawBird(b, t){
   // mantle saddle — the back, between neck and wing (the Downy's white stripe lives here)
   ctx.fillStyle=shade(a.wing,1.06); ctx.globalAlpha=0.55; ctx.beginPath();
   ctx.ellipse(-bRx*0.18, -bRy*0.52, bRx*0.62, bRy*0.52, -0.12, 0, 7); ctx.fill(); ctx.globalAlpha=1;
+  // IMBRICATION (3D-2): rows of overlapping feathers across the whole body —
+  // each row's edge throws a hairline of shade and catches a hairline of light,
+  // the way real plumage stacks. Sleek birds wear it faint, dense birds strong.
+  { const imbA = sh.tex==='sleek' ? 0.05 : sh.tex==='scallop' ? 0.08 : 0.11;
+    ctx.lineWidth=1*S;
+    for(let r=0;r<5;r++){ const ry=-bRy*0.52 + r*bRy*0.27;
+      for(let i=-2;i<3;i++){ const cx=i*bRx*0.34 + (r%2)*bRx*0.17 + (b._fx[(r*3+((i+2)%3))%12]-0.5)*L*0.03;
+        ctx.strokeStyle='rgba(24,18,12,'+imbA+')';
+        ctx.beginPath(); ctx.arc(cx, ry, bRx*0.17, Math.PI*0.12, Math.PI*0.88); ctx.stroke();
+        ctx.strokeStyle='rgba(255,248,228,'+(imbA*0.55)+')';
+        ctx.beginPath(); ctx.arc(cx, ry-1.1*S, bRx*0.17, Math.PI*0.12, Math.PI*0.88); ctx.stroke(); } } }
   // feather scallops that follow the body curve — scallop-textured species only
   if(sh.tex==='scallop'){ ctx.strokeStyle=pal.sc; ctx.globalAlpha = fluff>1 ? 0.30 : 0.16; ctx.lineWidth=1.1*S;
     for(let rI=0;rI<3;rI++) for(let i=0;i<4;i++){
@@ -835,15 +889,32 @@ function drawBird(b, t){
   // PLUMAGE MODELING: light and shade living on the feather surface, so the
   // body reads as a rounded form, not a flat cut-out. All soft, all low.
   { const backG=ctx.createLinearGradient(0,-bRy,0,-bRy*0.15); // the back falls away from the light
-    backG.addColorStop(0,'rgba(22,14,9,0.15)'); backG.addColorStop(1,'rgba(22,14,9,0)');
+    backG.addColorStop(0,'rgba(24,28,52,0.16)'); backG.addColorStop(1,'rgba(24,28,52,0)');
     ctx.fillStyle=backG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*0.9);
-    const belG=ctx.createLinearGradient(0,bRy*0.45,0,bRy); // the underside drops into shade
-    belG.addColorStop(0,'rgba(22,14,9,0)'); belG.addColorStop(1,'rgba(22,14,9,0.13)');
+    const belG=ctx.createLinearGradient(0,bRy*0.45,0,bRy); // the underside drops into shade — and dawn shade is blue, not brown
+    belG.addColorStop(0,'rgba(24,28,52,0)'); belG.addColorStop(1,'rgba(24,28,52,0.15)');
     ctx.fillStyle=belG; ctx.fillRect(-bRx,bRy*0.45,bRx*2,bRy*0.6);
     const sunM={ clear:0.13, wind:0.11, snow:0.07, grey:0.05, rain:0.04 }[wxidB]*(0.8+0.3*dawnKNow);
     const brG=ctx.createRadialGradient(L*sh.headX*0.75, L*0.0, 2, L*sh.headX*0.75, L*0.0, L*0.52); // dawn light pooled on the breast
     brG.addColorStop(0,'rgba(255,238,205,'+sunM+')'); brG.addColorStop(1,'rgba(255,238,205,0)');
-    ctx.fillStyle=brG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2); }
+    ctx.fillStyle=brG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2);
+    // THE DOME (3D-1): one soft vault of light over the whole body, high toward
+    // the sun — the teardrop stops reading flat and starts reading round
+    const domeA={ clear:0.11, wind:0.095, snow:0.06, grey:0.045, rain:0.035 }[wxidB]*(0.75+0.45*dawnKNow);
+    const domeG=ctx.createRadialGradient(-bRx*0.12,-bRy*0.62, bRx*0.10, -bRx*0.12,-bRy*0.62, bRx*1.5);
+    domeG.addColorStop(0,'rgba(255,242,216,'+domeA+')'); domeG.addColorStop(0.55,'rgba(255,242,216,'+(domeA*0.4)+')'); domeG.addColorStop(1,'rgba(255,242,216,0)');
+    ctx.fillStyle=domeG; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2);
+    // and the ground answers back: a breath of warm bounce along the belly's edge
+    const bnG=ctx.createLinearGradient(0,bRy*0.55,0,bRy*1.02);
+    bnG.addColorStop(0,'rgba(255,186,110,0)'); bnG.addColorStop(1,'rgba(255,186,110,'+(0.05+0.03*dawnKNow)+')');
+    ctx.fillStyle=bnG; ctx.fillRect(-bRx,bRy*0.55,bRx*2,bRy*0.5);
+    if(b._tint){ ctx.fillStyle = b._tint>0 ? 'rgba(255,176,92,'+b._tint+')' : 'rgba(120,150,255,'+(-b._tint)+')';
+      ctx.fillRect(-bRx,-bRy,bRx*2,bRy*2); } }
+  if(sp.id==='grackle'){ // (3D-3) the sheen is not just on the head: oiled silk all over
+    const ik2=Math.max(0, Math.min(1, 0.5 + (b.headYaw||0)*0.5 + peckEff*0.4));
+    const gc1=[0x46,0x53,0x8C], gc2=[0x2F,0x8C,0x6E];
+    ctx.fillStyle='rgba('+gc1.map((v,i)=>Math.round(v+(gc2[i]-v)*ik2)).join(',')+',0.16)';
+    ctx.beginPath(); ctx.ellipse(-bRx*0.10,-bRy*0.30,bRx*0.85,bRy*0.62,-0.10,0,7); ctx.fill(); }
   { const eK=(EDGE[sp.id]!=null?EDGE[sp.id]:0.35); // feather edging on the mantle:
     ctx.strokeStyle='rgba(255,246,225,'+(0.11*eK)+')'; ctx.lineWidth=1*S; // pale tips in brick rows
     for(let r=0;r<3;r++){ const ey=-bRy*0.62+r*bRy*0.34;
@@ -903,6 +974,11 @@ function drawBird(b, t){
   if(d.bigWingSpots){ ctx.fillStyle='rgba(24,20,18,0.88)';
     for(const [ox,oy] of [[-0.02,-0.30],[0.16,-0.10],[-0.14,-0.02]]){ ctx.beginPath(); ctx.ellipse(ox*wl*1.4,oy*wh*2, L*0.055,L*0.038,0.3,0,7); ctx.fill(); } }
   ctx.restore();
+  if(sp.id==='bluejay'){ // (3D-3) structural blue: the covert cap flashes as the head turns
+    const shA2=0.05+0.10*Math.abs(Math.sin((b.headYaw||0)*1.5 + (b.pitch||0)*2 + b.seed));
+    const jg=ctx.createLinearGradient(0,-wh,0,wh);
+    jg.addColorStop(0,'rgba(196,228,255,'+shA2+')'); jg.addColorStop(1,'rgba(196,228,255,0)');
+    ctx.fillStyle=jg; ctx.beginPath(); ctx.ellipse(wl*0.10,-wh*0.28,wl*0.52,wh*0.62,0.18,0,7); ctx.fill(); }
   if(d.wingEdge){ ctx.strokeStyle=d.wingEdge; ctx.lineWidth=2.2*S; ctx.beginPath();
     ctx.moveTo(-wl*0.62, wh*0.52); ctx.quadraticCurveTo(-wl*0.05, wh*0.86, wl*0.34, wh*0.30); ctx.stroke(); }
   if(d.shoulder){ ctx.fillStyle=d.shoulder; ctx.beginPath(); ctx.ellipse(wl*0.34,-wh*0.62,wl*0.20,wh*0.30,0.25,0,7); ctx.fill(); }
@@ -954,7 +1030,10 @@ function drawBird(b, t){
     ctx.strokeStyle='#FAFAFA'; ctx.lineWidth=L*0.045;
     ctx.beginPath(); ctx.moveTo(hx-L*0.15,hy-L*0.095); ctx.lineTo(hx+L*0.15,hy-L*0.115); ctx.stroke(); }
   if(d.collar){ ctx.fillStyle=d.collar; ctx.beginPath(); ctx.ellipse(hx+L*0.09,hy+L*0.165,L*0.10,L*0.055,0,0,7); ctx.fill(); }
-  if(d.throat){ ctx.fillStyle=d.throat; ctx.beginPath(); ctx.ellipse(hx+L*0.095,hy+L*0.125,L*0.088,L*0.068,0,0,7); ctx.fill(); }
+  if(d.throat){ ctx.fillStyle = sp.id==='hummingbird' ? gorgetNow(b, peckEff) : d.throat;
+    ctx.beginPath(); ctx.ellipse(hx+L*0.095,hy+L*0.125,L*0.088,L*0.068,0,0,7); ctx.fill();
+    if(sp.id==='hummingbird' && gorgetK(b, peckEff)>0.72){ ctx.fillStyle='rgba(255,130,80,'+((gorgetK(b,peckEff)-0.72)*1.6)+')';
+      ctx.beginPath(); ctx.ellipse(hx+L*0.105,hy+L*0.115,L*0.045,L*0.034,0,0,7); ctx.fill(); } }
   if(a.brow){ ctx.strokeStyle=a.brow; ctx.lineWidth=2.2*S; ctx.beginPath(); ctx.arc(hx,hy-L*0.015,headR*0.75,Math.PI*1.15,Math.PI*1.75); ctx.stroke(); }
   if(d.necklace){ ctx.strokeStyle=d.necklace; ctx.lineWidth=1.8*S; ctx.beginPath(); ctx.arc(hx-L*0.01,hy+L*0.02,headR*0.925,Math.PI*0.30,Math.PI*0.78); ctx.stroke(); }
   if(a.mask){ ctx.fillStyle=a.mask; ctx.beginPath(); ctx.arc(hx+L*0.075,hy+L*0.045,headR*0.525*(d.maskScale||1),0,7); ctx.fill(); }
@@ -979,12 +1058,19 @@ function drawBird(b, t){
   { // the socket: a soft shadow hollow the eye sits IN, not on (Bird-look 3)
     ctx.fillStyle='rgba(30,20,14,0.20)'; ctx.beginPath();
     ctx.ellipse(eyeX-eR*0.12, eyeY+eR*0.20, eR*1.28, eR*1.14, 0, 0, 7); ctx.fill(); }
-  ctx.fillStyle=d.eye||'#241610'; ctx.beginPath(); ctx.ellipse(eyeX,eyeY,eR,eR*blink,0,0,7); ctx.fill(); // the iris — warm brown, not black
+  { const iris=d.eye||'#241610'; // (3D-4) the iris lit from above — a dome, not a disc
+    const ig=ctx.createRadialGradient(eyeX-eR*0.35, eyeY-eR*0.45, eR*0.15, eyeX, eyeY, eR*1.05);
+    ig.addColorStop(0, shade(iris,1.3)); ig.addColorStop(0.6, iris); ig.addColorStop(1, shade(iris,0.72));
+    ctx.fillStyle=ig; ctx.beginPath(); ctx.ellipse(eyeX,eyeY,eR,eR*blink,0,0,7); ctx.fill(); }
   if(blink>0.5){ ctx.fillStyle='#0B0806'; ctx.beginPath(); // the pupil, set in the iris
     ctx.ellipse(eyeX,eyeY,eR*0.58,eR*0.58*blink,0,0,7); ctx.fill(); }
   if(blink>0.5){ ctx.strokeStyle='rgba(255,255,255,0.38)'; ctx.lineWidth=Math.max(0.6, eR*0.16); // the corneal arc
     ctx.beginPath(); ctx.arc(eyeX, eyeY, eR*0.80, Math.PI*1.08, Math.PI*1.52); ctx.stroke(); }
   ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(eyeX-eR*0.35, eyeY-eR*0.45, Math.max(0.7, eR*0.36), 0, 7); ctx.fill();
+  if(blink>0.5){ ctx.fillStyle='rgba(186,214,236,0.28)'; ctx.beginPath(); // (3D-4) the sky, reflected low in the eye
+    ctx.ellipse(eyeX+eR*0.10, eyeY+eR*0.48, eR*0.52, eR*0.30, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle='rgba(24,14,8,0.30)'; ctx.lineWidth=Math.max(0.6, eR*0.14); // the lower lid's edge
+    ctx.beginPath(); ctx.arc(eyeX, eyeY, eR*1.02, Math.PI*0.22, Math.PI*0.78); ctx.stroke(); }
   ctx.restore(); // end of the head-life transform
   // dawn rim light on the body — clipped to the silhouette so the arc can
   // never float off the teardrop's edge and cross the neck
@@ -1004,6 +1090,13 @@ function drawBird(b, t){
     ctx.fillStyle='rgba(215,232,245,'+Math.min(0.10, b.wetT*0.014)+')'; ctx.fillRect(-bRx,-bRy,bRx*2,bRy*1.1); ctx.restore(); }
   if(b.zone==='bath' && b.bathRole==='pool'){ // the water line: a pool bird sits IN the bath
     ctx.fillStyle='rgba(168,200,216,0.6)'; ctx.beginPath(); ctx.ellipse(0, 1.2*S, L*0.46, 3.2*S, 0, 0, 7); ctx.fill(); }
+  { // DAWN AIR (3D-5): the farther a bird sits in the yard, the more morning
+    // stands between it and your eye — a breath of sky breathed into its colours
+    const depthK = b.zone==='branch' ? 0.55 : b.zone==='ground' ? 0.30 : b.zone==='bath' ? 0.22 : 0.07;
+    const hzA = depthK * 0.22 * (0.65+0.35*dawnKNow);
+    if(hzA>0.01 && sp.behavior!=='hover'){ const hzG=ctx.createRadialGradient(L*0.05,-L*0.05, L*0.1, L*0.05,-L*0.05, L*0.85);
+      hzG.addColorStop(0,'rgba(228,206,182,'+hzA+')'); hzG.addColorStop(1,'rgba(228,206,182,0)');
+      ctx.fillStyle=hzG; ctx.fillRect(-L*0.9,-L*0.95,L*1.9,L*1.9); } }
   ctx.restore();
 }
 
@@ -1782,10 +1875,18 @@ function spawnBird(visit, ambient){
   // once so drawBird does no shade()/RNG work in the frame loop
   { const a0=b.art||sp.art;
     b._sh=SHAPE[sp.id]||SHAPE_DEFAULT;
-    b._pal={ hi:shade(a0.body,1.13), mid:a0.body, lo:shade(a0.body,0.88),
-      bHi:shade(a0.belly,1.06), bLo:shade(a0.belly,0.90),
-      wingDk:shade(a0.wing,0.62), wingMd:shade(a0.wing,0.85), sc:shade(a0.body,0.78) };
-    const sr=mulberry((b.seed*7919)|0); b._fx=[]; for(let i=0;i<12;i++) b._fx.push(sr()); }
+    const sr=mulberry((b.seed*7919)|0); b._fx=[]; for(let i=0;i<12;i++) b._fx.push(sr());
+    // NO TWO ALIKE (3D-6): every individual varies inside its species' real
+    // range — one cardinal a breath deeper, one sparrow paler, sizes a touch
+    // apart — so a flock stops looking cloned. Seeded, so a bird is itself
+    // for its whole visit.
+    const vf=0.94+sr()*0.12, vf2=0.95+sr()*0.10, vf3=0.94+sr()*0.12;
+    b.art=Object.assign({}, a0, { body:varyHex(a0.body,vf), belly:varyHex(a0.belly,vf2), wing:varyHex(a0.wing,vf3) });
+    b._pal={ hi:shade(b.art.body,1.13), mid:b.art.body, lo:shade(b.art.body,0.88),
+      bHi:shade(b.art.belly,1.06), bLo:shade(b.art.belly,0.90),
+      wingDk:shade(b.art.wing,0.62), wingMd:shade(b.art.wing,0.85), sc:shade(b.art.body,0.78) };
+    b._tint=(sr()-0.5)*0.11;
+    b.sizeMul=(b.sizeMul||1)*(0.97+sr()*0.06); }
   birds.push(b);
   if(!ambient){
     const j=save.journal[sp.id];
