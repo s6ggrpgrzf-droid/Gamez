@@ -720,18 +720,118 @@
   /* --- title cover: the front door, once per session --- */
   #cover {
     position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
-    background:
-      radial-gradient(ellipse 90% 46% at 50% -8%, rgba(255,236,170,.30), rgba(255,236,170,0) 70%),
-      linear-gradient(168deg, #31482b 0%, #22371f 46%, #16220f 100%);
+    background:#16220f;
     color:#f7ecd2; cursor:pointer; opacity:1; transition:opacity .45s ease;
-    padding:26px;
+    padding:26px; overflow:hidden;
   }
   #cover::after {
     content:""; position:absolute; inset:14px; border:1px solid rgba(217,171,94,.45);
-    pointer-events:none;
+    pointer-events:none; z-index:4;
+  }
+  /* --- Menu Pass: the cover is the glasshouse door. The game's own
+     scene — sky, far garden, mullions, sheen, weather on the glass,
+     floor and bench — stands behind a deep-green veil; the title
+     composition sits on the glass. DOM/CSS/SVG only, no animation
+     loops. The scene wears the CURRENT morning's real weather and
+     season, set as data attributes from weatherToday/seasonForDate
+     by paintCover() at boot. --- */
+  .coverScene { position:absolute; inset:0; z-index:0; overflow:hidden;
+    background:linear-gradient(180deg, #ffe9b0 0%, #f7cf8b 26%, #cfe3ae 62%, #9dbb7d 100%); }
+  #cover[data-weather="grey"] .coverScene {
+    background:linear-gradient(180deg, #d8d5c4 0%, #c9c2a8 26%, #b3bf9d 62%, #8ba374 100%); }
+  #cover[data-weather="rain"] .coverScene {
+    background:linear-gradient(180deg, #aebdc9 0%, #93a7b5 26%, #8ba184 62%, #6f8a64 100%); }
+  #cover[data-weather="heat"] .coverScene {
+    background:linear-gradient(180deg, #ffedb5 0%, #f9d67c 26%, #d3e2a4 62%, #a3c178 100%); }
+  #cover[data-weather="frost"] .coverScene {
+    background:linear-gradient(180deg, #eef3f6 0%, #dfe7ea 26%, #c3d2c6 62%, #96ad8a 100%); }
+  /* --- Cover Depth Pass: the flat frontal grid is gone. The interior
+     is drawn as a one-point-perspective SPACE in a single SVG (.cv-space):
+     a frontal back wall, roof and side walls whose pane lines converge
+     on a vanishing point behind the bench, a floor receding to a lit
+     horizon, light shafts from the upper left landing on bench and
+     floor. Drawn depth only — planes, bevels, cast shadow, haze.
+     The far plane (.cv-back) stays softest and lightest, season-tinted
+     like #view; near planes carry the contrast. --- */
+  .cv-space { position:absolute; inset:0; width:100%; height:100%; z-index:0; display:block; }
+  #cover[data-season="Winter"] .cv-back { filter:saturate(.72) brightness(1.09); }
+  #cover[data-season="Autumn"] .cv-back { filter:saturate(1.12) brightness(1.05) hue-rotate(-9deg); }
+  #cover[data-season="Spring"] .cv-back { filter:saturate(1.08) brightness(1.08); }
+  #cover[data-season="Summer"] .cv-back { filter:saturate(1.15) brightness(1.05); }
+  /* --- the glass plane: the NEAREST surface, in front of the veil and
+     the interior, behind the title. The door's own mullions have
+     thickness — a lit edge, a wood body, a shaded edge on every bar —
+     and the weather sits on this glass, not in the room. --- */
+  .cv-glass { position:absolute; inset:0; z-index:1; pointer-events:none;
+    box-shadow:inset 0 0 90px rgba(18,28,10,.38), inset 0 0 18px rgba(18,28,10,.22); }
+  .cv-glass::before { /* bevelled door mullions + a fall of light */
+    content:""; position:absolute; inset:0; z-index:0;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 60px, rgba(255,233,178,.30) 60px 61px, rgba(112,76,40,.54) 61px 64px, rgba(38,22,9,.50) 64px 66px),
+      repeating-linear-gradient(0deg, transparent 0 116px, rgba(255,233,178,.26) 116px 117px, rgba(112,76,40,.50) 117px 120px, rgba(38,22,9,.46) 120px 122px),
+      linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 26%);
+  }
+  .cv-sheen { position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:
+      linear-gradient(112deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 18%, rgba(255,255,255,0) 34%, rgba(255,255,255,.10) 62%, rgba(255,255,255,0) 78%),
+      linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 22%); }
+  .cv-fx { position:absolute; inset:0; z-index:2; pointer-events:none; }
+  #cover[data-weather="rain"] .cv-fx {
+    background:
+      radial-gradient(circle 2.6px at 22% 38%, rgba(240,248,255,.75) 55%, rgba(240,248,255,.28) 78%, transparent),
+      radial-gradient(circle 2.2px at 68% 52%, rgba(240,248,255,.65) 55%, rgba(240,248,255,.22) 78%, transparent),
+      radial-gradient(circle 3px at 84% 30%, rgba(240,248,255,.7) 55%, rgba(240,248,255,.25) 78%, transparent),
+      radial-gradient(circle 2px at 40% 66%, rgba(240,248,255,.6) 55%, rgba(240,248,255,.2) 78%, transparent),
+      radial-gradient(circle 1.6px at 12% 22%, rgba(235,246,255,.55) 98%, transparent),
+      radial-gradient(circle 1.3px at 31% 12%, rgba(235,246,255,.45) 98%, transparent),
+      radial-gradient(circle 1.8px at 47% 30%, rgba(235,246,255,.5) 98%, transparent),
+      radial-gradient(circle 1.2px at 63% 16%, rgba(235,246,255,.45) 98%, transparent),
+      radial-gradient(circle 1.5px at 78% 26%, rgba(235,246,255,.5) 98%, transparent),
+      radial-gradient(circle 1.3px at 90% 10%, rgba(235,246,255,.45) 98%, transparent),
+      radial-gradient(circle 1.4px at 8% 58%, rgba(235,246,255,.5) 98%, transparent),
+      radial-gradient(circle 1.2px at 55% 82%, rgba(235,246,255,.45) 98%, transparent),
+      radial-gradient(circle 1.5px at 93% 64%, rgba(235,246,255,.5) 98%, transparent),
+      repeating-linear-gradient(100deg, transparent 0 15px, rgba(228,242,255,.30) 15px 16.5px, transparent 16.5px 33px); }
+  #cover[data-weather="heat"] .cv-fx {
+    background:radial-gradient(ellipse 58% 36% at 82% 2%, rgba(255,252,225,.55), rgba(255,252,225,0) 70%); }
+  #cover[data-weather="grey"] .cv-fx {
+    background:linear-gradient(180deg, rgba(215,215,205,.14), rgba(215,215,205,0) 42%); }
+  #cover[data-weather="frost"] .cv-fx {
+    background:
+      radial-gradient(ellipse 42% 30% at 0% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 42% 30% at 100% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 46% 26% at 0% 100%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 46% 26% at 100% 100%, rgba(255,255,255,.45), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 30% 18% at 50% 0%, rgba(255,255,255,.4), rgba(255,255,255,0) 70%),
+      radial-gradient(ellipse 130% 130% at 50% 50%, rgba(255,255,255,0) 64%, rgba(255,255,255,.30) 88%, rgba(255,255,255,.52) 100%); }
+  .cv-bench { position:absolute; left:4%; right:4%; bottom:6.5%; z-index:2; }
+  /* Cover Depth Pass: the veil is rebalanced so the depth can be SEEN.
+     A soft dark pool sits behind the title block (centre) — feathered,
+     never visible as an element — the top stays deep for the mark, and
+     the gradient clears toward the bench and floor where the drawn
+     perspective lives. The title's legibility is carried by the pool
+     plus its own text-shadow, exactly as before. */
+  .coverVeil { position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:
+      radial-gradient(ellipse 76% 36% at 50% 47%, rgba(16,26,11,.85) 0%, rgba(16,26,11,.48) 55%, rgba(16,26,11,0) 78%),
+      linear-gradient(180deg, rgba(26,41,20,.84) 0%, rgba(23,38,18,.76) 30%, rgba(19,32,14,.60) 58%, rgba(15,26,11,.50) 78%, rgba(13,22,9,.58) 100%); }
+  .coverBloom { margin:0 auto 12px; width:64px; height:74px; }
+  .coverBloom svg { width:64px; height:74px; overflow:visible; display:block; margin:0 auto; }
+  .coverGreet { font-family:var(--serif); font-style:italic; font-size:13.5px; line-height:1.45;
+    color:rgba(247,236,210,.88); margin:-16px 0 16px; text-shadow:0 1px 6px rgba(0,0,0,.4); }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .coverTitle { font-size:26px; }
+    .coverMark { margin-bottom:8px; }
+    .coverBloom { width:46px; height:54px; margin-bottom:6px; }
+    .coverBloom svg { width:46px; height:54px; }
+    .coverSub { margin-bottom:20px; }
+    .coverGreet { margin:-8px 0 10px; }
+    #coverBtn { padding:10px 30px; }
+    .coverHint { margin-top:10px; }
+    .cv-bench { bottom:1%; left:50%; right:auto; width:400px; transform:translateX(-50%); }
   }
   #cover.gone { opacity:0; pointer-events:none; }
-  .coverInner { text-align:center; max-width:320px; position:relative; z-index:1; }
+  .coverInner { text-align:center; max-width:320px; position:relative; z-index:2; }
   .coverMark { font-size:19px; color:#d9ab5e; letter-spacing:.6em; text-indent:.6em; margin-bottom:16px; }
   .coverTitle {
     font-family:var(--serif); font-size:35px; font-weight:normal; text-transform:uppercase;
@@ -1268,11 +1368,215 @@
 <div id="toast"></div>
 
 <div id="cover" role="button" aria-label="Enter the garden">
+  <div class="coverScene" aria-hidden="true">
+    <svg class="cv-space" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="cvRoofG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff4c8" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#fff4c8" stop-opacity=".16"/>
+        </linearGradient>
+        <linearGradient id="cvWallLG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#d6be8c" stop-opacity=".42"/>
+          <stop offset="1" stop-color="#a08c5f" stop-opacity=".30"/>
+        </linearGradient>
+        <linearGradient id="cvWallRG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#96805a" stop-opacity=".32"/>
+          <stop offset="1" stop-color="#6e5c40" stop-opacity=".42"/>
+        </linearGradient>
+        <linearGradient id="cvFloorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#c4985c" stop-opacity=".50"/>
+          <stop offset=".45" stop-color="#78502c" stop-opacity=".72"/>
+          <stop offset="1" stop-color="#4a2e16" stop-opacity=".92"/>
+        </linearGradient>
+        <linearGradient id="cvBackG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f0f6d6" stop-opacity=".96"/>
+          <stop offset="1" stop-color="#cedeaa" stop-opacity=".92"/>
+        </linearGradient>
+        <radialGradient id="cvHaze" cx=".5" cy=".38" r=".75">
+          <stop offset="0" stop-color="#fffbe1" stop-opacity=".5"/>
+          <stop offset="1" stop-color="#fffbe1" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="cvGlow" cx=".5" cy=".5" r=".5">
+          <stop offset="0" stop-color="#fffce0" stop-opacity=".9"/>
+          <stop offset=".55" stop-color="#fff4b4" stop-opacity=".45"/>
+          <stop offset="1" stop-color="#fff4b4" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="cvSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".7"/></filter>
+        <filter id="cvSoft2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+      </defs>
+      <!-- back plane: the far end of the house — softest, lightest, hazed -->
+      <g class="cv-back">
+        <rect x="27" y="29" width="46" height="28" fill="url(#cvBackG)"/>
+        <g filter="url(#cvSoft)" opacity=".68">
+          <ellipse cx="36" cy="52" rx="9" ry="6" fill="#5d9440"/>
+          <ellipse cx="50" cy="54" rx="11" ry="7" fill="#4a7a33"/>
+          <ellipse cx="64" cy="52" rx="9" ry="6" fill="#6fa34c"/>
+          <ellipse cx="43" cy="49" rx="7" ry="5" fill="#7fae56"/>
+          <ellipse cx="58" cy="48" rx="6" ry="4.5" fill="#5d9440"/>
+        </g>
+        <g stroke="#5e4020" stroke-opacity=".28" stroke-width=".28">
+          <line x1="32.8" y1="29" x2="32.8" y2="57"/><line x1="38.5" y1="29" x2="38.5" y2="57"/>
+          <line x1="44.3" y1="29" x2="44.3" y2="57"/><line x1="50" y1="29" x2="50" y2="57"/>
+          <line x1="55.8" y1="29" x2="55.8" y2="57"/><line x1="61.5" y1="29" x2="61.5" y2="57"/>
+          <line x1="67.3" y1="29" x2="67.3" y2="57"/>
+          <line x1="27" y1="36" x2="73" y2="36"/><line x1="27" y1="43" x2="73" y2="43"/>
+          <line x1="27" y1="50" x2="73" y2="50"/>
+        </g>
+        <rect x="27" y="29" width="46" height="28" fill="url(#cvHaze)"/>
+        <rect x="27" y="29" width="46" height="28" fill="#f8fae6" opacity=".24"/>
+        <!-- the opening's inner shadow: the far wall sits INSET, in depth -->
+        <polygon points="27,29 29.6,29 29.6,57 27,57" fill="#2a1c0c" opacity=".20"/>
+        <polygon points="73,29 70.4,29 70.4,57 73,57" fill="#2a1c0c" opacity=".20"/>
+        <polygon points="27,29 73,29 73,31.2 27,31.2" fill="#2a1c0c" opacity=".16"/>
+      </g>
+      <!-- roof plane, sloping back to the far wall -->
+      <polygon points="0,0 100,0 73,29 27,29" fill="url(#cvRoofG)"/>
+      <g stroke="#5e4020" stroke-opacity=".46" stroke-width=".38">
+        <line x1="16.7" y1="0" x2="35.7" y2="29"/><line x1="33.3" y1="0" x2="42.3" y2="29"/>
+        <line x1="50" y1="0" x2="50" y2="29"/><line x1="66.7" y1="0" x2="57.7" y2="29"/>
+        <line x1="83.3" y1="0" x2="64.3" y2="29"/>
+        <line x1="10.3" y1="11" x2="89.7" y2="11"/><line x1="18.4" y1="19.7" x2="81.6" y2="19.7"/>
+      </g>
+      <!-- side walls, angling in toward the vanishing point -->
+      <polygon points="0,0 27,29 27,57 0,100" fill="url(#cvWallLG)"/>
+      <polygon points="100,0 73,29 73,57 100,100" fill="url(#cvWallRG)"/>
+      <g stroke="#5e4020" stroke-opacity=".36" stroke-width=".35">
+        <line x1="0" y1="25" x2="27" y2="36"/><line x1="0" y1="50" x2="27" y2="43"/>
+        <line x1="0" y1="75" x2="27" y2="50"/>
+        <line x1="8.9" y1="9.6" x2="8.9" y2="85.8"/><line x1="17.8" y1="19.1" x2="17.8" y2="71.6"/>
+        <line x1="100" y1="25" x2="73" y2="36"/><line x1="100" y1="50" x2="73" y2="43"/>
+        <line x1="100" y1="75" x2="73" y2="50"/>
+        <line x1="91.1" y1="9.6" x2="91.1" y2="85.8"/><line x1="82.2" y1="19.1" x2="82.2" y2="71.6"/>
+      </g>
+      <!-- floor plane, receding to the lit horizon -->
+      <polygon points="27,57 73,57 100,100 0,100" fill="url(#cvFloorG)"/>
+      <g stroke="#3c2410" stroke-opacity=".32" stroke-width=".35">
+        <line x1="32" y1="57" x2="6" y2="100"/><line x1="41" y1="57" x2="29.5" y2="100"/>
+        <line x1="50" y1="57" x2="50" y2="100"/><line x1="59" y1="57" x2="70.5" y2="100"/>
+        <line x1="68" y1="57" x2="94" y2="100"/>
+        <line x1="22.6" y1="64" x2="77.4" y2="64"/><line x1="16.3" y1="74" x2="83.7" y2="74"/>
+        <line x1="8.2" y1="87" x2="91.8" y2="87"/>
+      </g>
+      <line x1="27" y1="57" x2="73" y2="57" stroke="#fff0be" stroke-opacity=".5" stroke-width=".45"/>
+      <!-- corner beams: a dark edge with a lit companion -->
+      <g stroke-linecap="round">
+        <line x1="0" y1="0" x2="27" y2="29" stroke="#462d12" stroke-opacity=".7" stroke-width=".7"/>
+        <line x1="100" y1="0" x2="73" y2="29" stroke="#462d12" stroke-opacity=".7" stroke-width=".7"/>
+        <line x1="0" y1="100" x2="27" y2="57" stroke="#462d12" stroke-opacity=".62" stroke-width=".7"/>
+        <line x1="100" y1="100" x2="73" y2="57" stroke="#462d12" stroke-opacity=".62" stroke-width=".7"/>
+        <line x1="1.8" y1="0" x2="28.2" y2="28.4" stroke="#ffeab4" stroke-opacity=".30" stroke-width=".28"/>
+        <line x1="1.8" y1="100" x2="28.2" y2="57.6" stroke="#ffeab4" stroke-opacity=".22" stroke-width=".28"/>
+      </g>
+      <!-- the one light source: morning glow, upper left -->
+      <ellipse cx="13" cy="7" rx="17" ry="8" fill="url(#cvGlow)"/>
+      <!-- shafts slant from the upper-left panes and land lower-right -->
+      <polygon points="9,1 23,1 50,64 37,64" fill="#fff8cd" opacity=".15"/>
+      <polygon points="29,0 38,0 60,72 53,72" fill="#fff8cd" opacity=".11"/>
+      <ellipse cx="45" cy="68" rx="13" ry="2.1" fill="#fff6c8" opacity=".32" filter="url(#cvSoft2)"/>
+      <ellipse cx="58" cy="88" rx="15" ry="2.6" fill="#fff6c8" opacity=".26" filter="url(#cvSoft2)"/>
+      <!-- the bench's long cast shadow pooled on the floor -->
+      <ellipse cx="59" cy="95" rx="30" ry="3.4" fill="#0f0803" opacity=".40" filter="url(#cvSoft2)"/>
+    </svg>
+    <svg class="cv-bench" viewBox="0 0 340 132" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="cvPotG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#6e3418"/><stop offset=".22" stop-color="#b85a30"/>
+          <stop offset=".4" stop-color="#e89a5e"/><stop offset=".58" stop-color="#cf743f"/>
+          <stop offset=".8" stop-color="#a34e28"/><stop offset="1" stop-color="#5f2c12"/>
+        </linearGradient>
+        <linearGradient id="cvRimG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#8a4526"/><stop offset=".3" stop-color="#e08a54"/>
+          <stop offset=".55" stop-color="#d67f4c"/><stop offset="1" stop-color="#7c3f20"/>
+        </linearGradient>
+        <linearGradient id="cvWoodTop" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#b07c42"/><stop offset="1" stop-color="#8a5a30"/>
+        </linearGradient>
+        <linearGradient id="cvWoodFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7a4e28"/><stop offset=".55" stop-color="#54331a"/>
+          <stop offset="1" stop-color="#3c2210"/>
+        </linearGradient>
+        <radialGradient id="cvSoilG" cx=".42" cy=".4" r=".75">
+          <stop offset="0" stop-color="#4a2e17"/><stop offset="1" stop-color="#2a170a"/>
+        </radialGradient>
+        <radialGradient id="cvBloomG" cx=".38" cy=".35" r=".8">
+          <stop offset="0" stop-color="#f8cfe0"/><stop offset=".55" stop-color="#e88bb0"/>
+          <stop offset="1" stop-color="#cf6f9d"/>
+        </radialGradient>
+        <filter id="cvB1" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation=".8"/></filter>
+        <filter id="cvB2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.8"/></filter>
+      </defs>
+      <!-- cast shadow pooled on the floor, falling away lower-right -->
+      <ellipse cx="198" cy="121" rx="150" ry="9" fill="#120802" opacity=".42" filter="url(#cvB2)"/>
+      <!-- shadowed under-space, then the legs -->
+      <rect x="36" y="86" width="268" height="27" fill="#1f0f04" opacity=".82"/>
+      <path d="M30 84 h14 v30 h-14 Z" fill="#3c2210"/><rect x="40" y="84" width="4" height="30" fill="#241204"/>
+      <path d="M296 84 h14 v30 h-14 Z" fill="#3c2210"/><rect x="306" y="84" width="4" height="30" fill="#241204"/>
+      <!-- front face: plank seams, a lit top edge -->
+      <rect x="6" y="66" width="328" height="20" fill="url(#cvWoodFront)"/>
+      <g stroke="#000000" stroke-opacity=".25">
+        <line x1="61" y1="66" x2="61" y2="86"/><line x1="115" y1="66" x2="115" y2="86"/>
+        <line x1="170" y1="66" x2="170" y2="86"/><line x1="225" y1="66" x2="225" y2="86"/>
+        <line x1="279" y1="66" x2="279" y2="86"/>
+      </g>
+      <rect x="6" y="66" width="328" height="2" fill="#ffdc9f" opacity=".35"/>
+      <!-- top plane: the eye looks slightly down onto it -->
+      <polygon points="6,66 334,66 316,53 24,53" fill="url(#cvWoodTop)"/>
+      <ellipse cx="118" cy="59.5" rx="76" ry="4.6" fill="#fff2c4" opacity=".38" filter="url(#cvB1)"/>
+      <line x1="24" y1="53" x2="316" y2="53" stroke="#3c2410" stroke-opacity=".4"/>
+      <ellipse cx="189" cy="58" rx="11" ry="2" fill="#140a04" opacity=".16" filter="url(#cvB1)"/>
+      <!-- left pot: leaves -->
+      <g>
+        <ellipse cx="60" cy="65" rx="21" ry="3.4" fill="#140a04" opacity=".4" filter="url(#cvB1)"/>
+        <ellipse cx="56" cy="63" rx="22" ry="4.6" fill="url(#cvRimG)"/>
+        <path d="M52 34 C 50 24, 44 18, 38 15 C 41 24, 46 30, 52 34 Z" fill="#5d9440"/>
+        <path d="M58 34 C 59 23, 64 16, 70 12 C 70 22, 65 30, 58 34 Z" fill="#4a7a33"/>
+        <path d="M39.5 38 L72.5 38 L68 61 L44 61 Z" fill="url(#cvPotG)"/>
+        <rect x="37" y="31" width="38" height="8" rx="3.5" fill="url(#cvRimG)"/>
+        <ellipse cx="56" cy="31.5" rx="15" ry="2.8" fill="url(#cvSoilG)"/>
+      </g>
+      <!-- middle pot: the bloom -->
+      <g>
+        <ellipse cx="174" cy="65" rx="21" ry="3.4" fill="#140a04" opacity=".4" filter="url(#cvB1)"/>
+        <ellipse cx="170" cy="63" rx="22" ry="4.6" fill="url(#cvRimG)"/>
+        <path d="M170 32 C 169 26, 171 21, 170 18" stroke="#4a7a33" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M170 27 C 161 25, 155 19, 153 12 C 162 14, 168 20, 170 27 Z" fill="#5d9440"/>
+        <g transform="translate(170 13)">
+          <ellipse cx="0" cy="-5.5" rx="4.4" ry="6.8" fill="url(#cvBloomG)"/>
+          <ellipse cx="0" cy="-5.5" rx="4.4" ry="6.8" fill="url(#cvBloomG)" transform="rotate(72)"/>
+          <ellipse cx="0" cy="-5.5" rx="4.4" ry="6.8" fill="url(#cvBloomG)" transform="rotate(144)"/>
+          <ellipse cx="0" cy="-5.5" rx="4.4" ry="6.8" fill="url(#cvBloomG)" transform="rotate(216)"/>
+          <ellipse cx="0" cy="-5.5" rx="4.4" ry="6.8" fill="url(#cvBloomG)" transform="rotate(288)"/>
+          <circle cx="0" cy="0" r="3.4" fill="#f3d98b"/>
+          <circle cx="-1" cy="-1" r="1.1" fill="#fdf6e3"/>
+        </g>
+        <path d="M153.5 38 L186.5 38 L182 61 L158 61 Z" fill="url(#cvPotG)"/>
+        <rect x="151" y="31" width="38" height="8" rx="3.5" fill="url(#cvRimG)"/>
+        <ellipse cx="170" cy="31.5" rx="15" ry="2.8" fill="url(#cvSoilG)"/>
+      </g>
+      <!-- right pot: leaves -->
+      <g>
+        <ellipse cx="288" cy="65" rx="21" ry="3.4" fill="#140a04" opacity=".4" filter="url(#cvB1)"/>
+        <ellipse cx="284" cy="63" rx="22" ry="4.6" fill="url(#cvRimG)"/>
+        <path d="M280 34 C 278 24, 272 18, 266 15 C 269 24, 274 30, 280 34 Z" fill="#4a7a33"/>
+        <path d="M286 34 C 287 23, 292 16, 298 12 C 298 22, 293 30, 286 34 Z" fill="#5d9440"/>
+        <path d="M267.5 38 L300.5 38 L296 61 L272 61 Z" fill="url(#cvPotG)"/>
+        <rect x="265" y="31" width="38" height="8" rx="3.5" fill="url(#cvRimG)"/>
+        <ellipse cx="284" cy="31.5" rx="15" ry="2.8" fill="url(#cvSoilG)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="coverVeil" aria-hidden="true"></div>
+  <div class="cv-glass" aria-hidden="true">
+    <div class="cv-sheen"></div>
+    <div class="cv-fx"></div>
+  </div>
   <div class="coverInner">
     <div class="coverMark">✿</div>
+    <div class="coverBloom" id="coverBloom" style="display:none"></div>
     <div class="coverTitle">The Garden</div>
     <div class="coverRule"></div>
     <p class="coverSub">a greenhouse, kept by hand</p>
+    <p class="coverGreet" id="coverGreet" style="display:none"></p>
     <button id="coverBtn" type="button">Enter</button>
     <p class="coverHint">Tap anywhere to enter</p>
   </div>
@@ -3294,6 +3598,40 @@ document.getElementById('soundBtn').addEventListener('click', () => {
   try { seen = !!sessionStorage.getItem('tg_cover'); } catch (e) {}
   if (seen) { cover.style.display = 'none'; return; }
   try { sessionStorage.setItem('tg_cover', '1'); } catch (e) {}
+  /* Menu Pass: paint the door from the live state — the scene wears
+     this morning's real weather and season, and a returning garden
+     is greeted by name and fact. State is already loaded by the time
+     this runs (the boot line sits far above); a fresh garden simply
+     keeps the bare cover. Every fact below is read from the save at
+     paint time — nothing is cached, nothing invented. */
+  try {
+    cover.dataset.weather = TGCore.weatherToday(state);
+    cover.dataset.season = TGCore.seasonForDate(state.date);
+    const entries = Object.values(state.journal || {}).filter(e => e && e.name);
+    const crossed = entries.filter(e => !e.starter);
+    const returning = state.morning > 1 || (state.lifetimeOrders | 0) > 0 || crossed.length > 0;
+    if (returning) {
+      let line = 'Morning ' + state.morning + ' · ' + TGCore.journalCount(state) + ' of 40+ found';
+      if (Array.isArray(state.orders) && state.orders.length) {
+        const first = TGCore.VILLAGERS[state.orders[0].villager];
+        if (first) line += state.orders.length > 1
+          ? ' · ' + first.name + ' and one more are waiting'
+          : ' · ' + first.name + ' is waiting';
+      }
+      const greet = document.getElementById('coverGreet');
+      greet.textContent = line;
+      greet.style.display = '';
+      if (crossed.length) {
+        const recent = crossed.reduce((a, b) => ((b.morning | 0) >= (a.morning | 0) ? b : a));
+        const bloom = document.getElementById('coverBloom');
+        bloom.innerHTML = '<svg viewBox="-50 -58 100 122" aria-hidden="true">' +
+          '<path d="M0 24 C -2 38, 2 48, 0 60" stroke="#4a7a33" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+          '<path d="M0 46 C -11 44, -17 38, -19 30 C -10 32, -2 38, 0 46 Z" fill="#5d9440"/>' +
+          '<g>' + bloomHead(recent.colour, recent.shape, recent.pattern, 30, 'cv') + '</g></svg>';
+        bloom.style.display = '';
+      }
+    }
+  } catch (e) {}
   cover.addEventListener('click', () => {
     cover.classList.add('gone');
     setTimeout(() => { cover.style.display = 'none'; }, 480);
