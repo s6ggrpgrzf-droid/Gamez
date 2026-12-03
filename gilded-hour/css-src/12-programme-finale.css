@@ -560,7 +560,6 @@
   #scr-game[data-phase="over"] .finale-wrap.has-report .winner-name{margin-top:2px}
   #scr-game[data-phase="over"] .finale-wrap.has-report .winner-total{line-height:1}
   #scr-game[data-phase="over"] .finale-wrap.has-report .winner-sub{margin-top:2px}
-  #stage #scr-game[data-phase="over"] .finale-wrap.has-report .sterling-lg{width:44px}
   #scr-game[data-phase="over"] .finale-wrap.has-report .champ-tag{padding-top:2px;padding-bottom:2px}
   #scr-game[data-phase="over"] .finale-wrap.has-report .report-card{margin-top:2px;padding-bottom:0}
   #scr-game[data-phase="over"] .finale-wrap.has-report .report-head{line-height:1.1}
@@ -598,9 +597,12 @@
   #scr-game[data-phase="over"] .finale-wrap.has-series .sterling-zone{display:none}
 }
   #scr-game[data-phase="over"] .finale-wrap.has-report .report-say{line-height:1.2}
-  #stage #scr-game[data-phase="over"] .finale-wrap.has-report .finale-row{padding-top:6px;margin-top:0}
-  #stage #scr-game[data-phase="over"] .finale-wrap.has-report .finale-row .podium .avatar{width:26px}
-  #stage #scr-game[data-phase="over"] .finale-wrap.has-report .finale-row .desk{padding-top:4px}
+  /* DEFECT 13 (2026-12-03): the four dead "#stage #scr-game" rules that
+     stood here and in the portrait addendum above are DELETED — the chain
+     can never match (#stage sits INSIDE #scr-game), the audit probe proved
+     0 matches and the deletion was verified behaviour-neutral (computed
+     styles identical before/after; cssom parsed count -4). Do not
+     re-add rules keyed on that chain. */
   #scr-game[data-phase="over"] .finale-wrap.has-report .finale-btns{margin-top:6px}
   #scr-game[data-phase="over"] .finale-wrap.has-report .finale-btns .btn-gold,
   #scr-game[data-phase="over"] .finale-wrap.has-report .finale-btns .btn-ghost{padding-top:4px;padding-bottom:4px}
@@ -1274,4 +1276,413 @@
   .start-bar{grid-column:2}
   #marqueeTitle{padding-top:8px;padding-bottom:8px}
   #marqueeTitle .logo{font-size:37px}
+}
+
+/* ================================================================
+   FINALE FIT PASS 2 (2026-12-02 — the full debug-team audit's
+   confirmed Defect 1): the Nov 26 fit pass closed the short-name
+   cases, but the audit's densest fixture (4 players, 14-char
+   names, full report, $8,500 pot) still overflowed #stage at
+   every size — 15px portrait (50px Decider), 100px at 844x390,
+   148px at 844x342, ~116px at 1919x998 — with the crowning
+   buttons below the fold at every landscape/desktop size.
+   Measured per size (fix1-probe, settled), the tall side is a
+   different thing at each size, so each size gets its own fix:
+   PORTRAIT — the report card is the tall side (292px of a 646px
+   scroll): its label rail (104px) leaves the facts 232px, and a
+   winner's name + value at 15.5px needs ~245px, so the first
+   row stacks five lines (106px) where two would do. The facts
+   step down to 13.5px — a winner then needs ~216px and holds
+   one line; the label rail and the card's dress stay.
+   LANDSCAPE — the report card is again the tall side (376px in
+   the grid): the label rail leaves the facts just 143px, so
+   every winner's name and value stack onto separate lines,
+   five lines a row, four rows. The rows now stack the ledger
+   way the composition pass always described — the label as a
+   line of its own over facts at the card's full width (257px),
+   where a winner holds one line — and the Decider shape's left
+   column gives back a few px of leading and padding so both
+   columns land under the short-landscape fold together.
+   DESKTOP — the TV layer's scale is the tall side: a ~100px
+   winner word, a 130px winner's avatar and a 225px Sterling
+   compose a 897px stack for a 795px stage. Inside the report
+   finale only, those three step down a register (still the
+   grandest thing on the stage), the podium row's air and the
+   report rows' padding give a little, and the stack fits.
+   Every rule keys off #scr-game[data-phase="over"] — #stage
+   sits INSIDE #scr-game, so no "#stage #scr-game" chain is
+   used. The Decider marker's width and the podium names' fit
+   are Defects 2 and 3, separate passes; nothing here touches
+   them. ================================================================ */
+@media (max-width:560px){
+  #scr-game[data-phase="over"] .finale-wrap.has-report .award-who{font-size:13.5px;line-height:1.25}
+}
+@media (max-height:500px){
+  #scr-game[data-phase="over"] .finale-wrap.has-report .award-row{flex-direction:column;gap:0;padding-top:2px;padding-bottom:2px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .award-k{flex:none;padding-top:0;font-size:9.5px;letter-spacing:.16em}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .award-who{font-size:13px;line-height:1.22}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .report-card{padding-top:3px;padding-bottom:2px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .marquee{padding-top:1px;padding-bottom:1px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-word{font-size:18px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-name{margin-top:0;line-height:1.05}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-total{font-size:19px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-sub.pot-line{line-height:1.0}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-sub:not(.pot-line){line-height:1.08}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .finale-row{padding-top:0}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .finale-row .desk{padding-bottom:2px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .finale-btns{margin-top:2px}
+}
+@media (min-width:1500px) and (min-height:850px){
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-word{font-size:66px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-name{font-size:30px;margin-top:5px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-total{font-size:44px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .winner-sub{line-height:1.25}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .marquee{padding-top:10px;padding-bottom:10px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .sterling-lg{width:156px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .finale-row{margin-top:10px;padding-top:10px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .podium.big .avatar{width:104px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .award-row{padding-top:4px;padding-bottom:4px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .report-card{margin-top:6px}
+  #scr-game[data-phase="over"] .finale-wrap.has-report .finale-btns{margin-top:4px}
+}
+
+/* ================================================================
+   DECIDER MARKER FIT (2026-12-02 — the full debug-team audit's
+   confirmed Defect 2): the winner's "★ WON THE DECIDER" pill
+   (stratum 08) is one nowrap line 136.4px wide, but the winner's
+   desk is 88.6px wide in portrait and 65.4px in landscape, so
+   the pill spilled 56–79px past its desk and the neighbouring
+   podium painted over it — only "★ WON THE" (portrait) or
+   "★ WON 1…" (landscape) could be read. Shrinking the one line
+   to fit would take the type under 5px, so at phone sizes the
+   pill instead STACKS: the same 9px brass-on-navy badge, allowed
+   to wrap into two centred lines ("★ WON THE" / "DECIDER") in a
+   box centred on its desk (left:50% + translateX(-50%) — the
+   desk's own text-align cannot centre a box wider than its
+   content column). Portrait's 84px box sits wholly inside the
+   88.6px desk; landscape's 88px box reaches 11.3px into the
+   14px podium gaps on either side and touches no neighbour's
+   ink (probe-measured overlaps: zero). Desktop's 260px desk
+   keeps the original one line, untouched. The stacked pill is
+   ~12px taller than the one line it replaces; the portrait and
+   844x390 finales absorb that inside the slack Finale Fit
+   Pass 2 left, and at the shortest landscape (<=380px) the
+   pill tightens its leading, padding and top margin, the
+   winner's desk gives back 8px of top padding (its name then
+   sits directly under the desk's 6px gold lip) and the
+   crowning buttons lose their 2px top margin — Decider
+   finales only, via :has(.decider-marker) — so the densest
+   Decider finale still fits whole (probe: stage overflow 0
+   at all four sizes, both finales). Podium names' own fit is Defect 3, a separate
+   pass; nothing here touches it. ================================================================ */
+@media (max-width:560px){
+  #scr-game[data-phase="over"] .finale-wrap .decider-marker{position:relative;left:50%;transform:translateX(-50%);width:max-content;max-width:84px;white-space:normal;text-align:center;line-height:1.3;padding:3px 6px 4px}
+}
+@media (max-height:500px){
+  #scr-game[data-phase="over"] .finale-wrap .decider-marker{position:relative;left:50%;transform:translateX(-50%);width:max-content;max-width:88px;white-space:normal;text-align:center;line-height:1.24;padding:2px 6px 3px;margin-top:3px}
+}
+@media (max-height:380px){
+  #scr-game[data-phase="over"] .finale-wrap .decider-marker{line-height:1.08;padding:1px 6px 1px;margin-top:0}
+  #scr-game[data-phase="over"] .finale-wrap:has(.decider-marker) .finale-row .winner-podium .desk{padding-top:6px}
+  #scr-game[data-phase="over"] .finale-wrap:has(.decider-marker) .finale-btns{margin-top:0}
+}
+
+/* ================================================================
+   PODIUM NAME FIT (2026-12-02 — the full debug-team audit's
+   confirmed Defect 3): finale podium names lost their end glyphs
+   in portrait and wrapped mid-word over three-four lines in
+   landscape (slice 3, V3). Measured on the densest fixture (four
+   14-char names — the name input's own maxlength), the causes
+   are two, one per orientation family:
+   PORTRAIT — fitFinaleText's ink math passes (ink <= desk - 18),
+   but the pill that carries the ink is ink + 18px of padding
+   wide, and the finale desk's content column is the desk less
+   its own 8px side padding: a 89px pill in a 72.6px column
+   cannot centre, so it anchors at the column's left edge and
+   spills ~8px right — past its desk, under the neighbour, and
+   for the last podium past the stage's edge (pill right 396.7
+   in a 390 frame) — while the desk's trapezoid clip (88% wide
+   at its top) shaves the pill's top corners. The fit's ink
+   survives the slant when the pill is CENTRED; it is the
+   rightward spill that loses the glyphs. So in the phone
+   scopes the finale desks give their side padding to the name:
+   the content column becomes the whole desk, the pill fits the
+   column and text-align centres it again, and the pill's own
+   padding steps 9px -> 7px a side for air. Desk heights do not
+   move (sides only), so Finale Fit Pass 2's zero overflow is
+   untouched.
+   LANDSCAPE — the desks are 65.4px; a 14-char name carries
+   ~70px of ink at the 7.5px rescue floor against ~58.5px of
+   trapezoid at the pill's height. No one-line size at or above
+   the game's floors fits, so the name STACKS, the way the
+   Decider marker stacks (Defect 2): fitFinaleText now splits
+   it at its best boundary (a space, else the capital that
+   starts its last segment) into two block lines in one pill
+   (.splitname, game.js), each segment ink-fitted against the
+   trapezoid at its own height. The anywhere-break .wrapped
+   rule above stays as the fallback for a name with no
+   boundary. Desktop's desks fit every name whole on one line
+   and are untouched. ================================================================ */
+@media (max-width:560px){
+  #scr-game[data-phase="over"] .finale-wrap .finale-row .desk{padding-left:0;padding-right:0}
+  #scr-game[data-phase="over"] .finale-wrap .finale-row .pname{padding-left:7px;padding-right:7px}
+}
+@media (max-height:500px){
+  #scr-game[data-phase="over"] .finale-wrap .finale-row .desk{padding-left:0;padding-right:0}
+  #scr-game[data-phase="over"] .finale-wrap .finale-row .pname{padding-left:7px;padding-right:7px}
+}
+.finale-wrap .pname.splitname{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.18}
+.finale-wrap .pname.splitname .pname-seg{display:block}
+
+/* ================================================================
+   BLUFF INVENT LANDSCAPE FIT (2026-12-02 — the full debug-team
+   audit's confirmed Defect 4): in landscape the invent rows run
+   two to a row (Pass 8's grid, above), but the grid declared
+   plain 1fr tracks. A grid track's automatic minimum is its
+   items' min-content, and a bluff row's min-content — a 14-char
+   name that cannot break, the input's intrinsic width, the row's
+   own padding — measures ~431px, so both tracks grew to their
+   min-content and the grid painted ~869px wide inside the
+   stage's 600px column: the right-hand rows landed inside
+   Sterling's 232px rail, their inputs ending at r=864 in an 844
+   frame (20px past the edge) with his bubble (l=624) painted
+   over them — a tap at either right-hand input's centre hit the
+   host line, not the input (probe fix4-before). The number
+   stage's grid already answers this exact failure class with
+   minmax(0,1fr) (Finding #11 block, above); the invent grid
+   takes the same answer, and the row takes min-width:0 so its
+   flex children size to the track they were dealt: the name
+   keeps its whole unbreakable word (121px of ink fits the ~297px
+   track beside the field), the input — already min-width:0 —
+   takes what remains. Scoped to the grid's own media, so
+   portrait and desktop keep the stacked single column they have
+   always had, and nothing vertical moves: the invent stage's
+   height fit is untouched. ================================================================ */
+@media (max-height:500px) and (min-width:561px){
+  .stage-inner:has(.bluff-rows) .bluff-rows{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .stage-inner:has(.bluff-rows) .bluff-row{min-width:0}
+}
+
+/* ================================================================
+   SHORT-LANDSCAPE BET FIT (2026-12-02 — the full debug-team
+   audit's confirmed Defect 5): at 844x342 the Big Finish bet
+   beat's screen ran 410px tall in a 342 frame — the four '+'
+   steppers sat at t327-b361, cut at the fold, desks clipped at
+   the bottom edge. At 844x390 the identical beat fits (steppers
+   in frame), so everything below is scoped to max-height:380px
+   and the bet phase; 844x390, portrait and desktop never see it.
+   The tall side is structural, in three places:
+   (1) THE STEPPER GRID DEALS THREE ROWS, NOT TWO. The desk-bets
+   grid (Pass 5 block, above) is two columns with the amount pill
+   spanning both — the stacked form P11 designed (pill on top,
+   - and + under it). But nothing pins the rows, and the DOM
+   order is minus, pill, plus: auto-placement gives the minus
+   row 1 alone, pushes the spanning pill to row 2, and strands
+   the plus on row 3 — 34+28+34 of rows where 28+34 was designed
+   (probe: gridRows "34px 28px 34px", the grid 104px tall).
+   Pinning the pill to row 1 and the steppers to row 2 restores
+   the designed two rows. The pill also steps its vertical
+   padding 5px -> 3px and the steppers their floor 34px -> 32px
+   in this tier only.
+   (2) THE SHARED HEADER'S BREATHING ROOM. The desk head wears
+   a 15px bottom margin in the short tier (stratum 09); at 342
+   tall the bet beat cannot afford it — the stage above the head
+   is empty in this phase, so the margin steps to 3px here.
+   (3) THE DESK'S OWN LEADING. The medallion steps 34px -> 28px
+   (its zone is its width less the desk's 10px overlap), and the
+   name and tag lines tighten their leading to 1.15 — the tag
+   keeps all three of its lines and its fortune clearance
+   (stratum 08's padding stays untouched); only the air between
+   the lines goes. The chip pile's top margin steps 5px -> 2px.
+   Together the seats row gives back 70.5px (235.4 -> 164.9):
+   the seats' margin edge lands exactly on the 342 frame line,
+   every stepper sits wholly in frame (t278-b310), the desks
+   paint whole, and Sterling's bubble — which rides the host
+   rail at x>=612, right of every desk — stays clear of the
+   desks as the row rises. (The screen's scrollHeight still
+   reads 356 at this height: 351 of it is the decorative set's
+   standing overflow floor, which break-standings and the
+   question screens carry identically at 844x342, plus ~5px of
+   seat-internal overflow propagation — shared scenery, not
+   bet content; the bet beat's own content overflow is zero.)
+   Defect 8 (the host START button at this same height) is a
+   separate pass and is not touched.
+   ================================================================ */
+@media (max-height:380px) and (min-width:561px){
+  #scr-game[data-phase="bet"] .desk-head{margin-bottom:3px}
+  #scr-game[data-phase="bet"] .seat .avatar{width:28px}
+  #scr-game[data-phase="bet"] .seat-name{line-height:1.15}
+  #scr-game[data-phase="bet"] .seat .tag{line-height:1.15}
+  #scr-game[data-phase="bet"] .desk-bets{gap:3px;margin-top:4px}
+  #scr-game[data-phase="bet"] .desk-bets .bet-amt{grid-row:1;padding-top:3px;padding-bottom:3px}
+  #scr-game[data-phase="bet"] .desk-bets .bet-step{grid-row:2;min-height:32px}
+  #scr-game[data-phase="bet"] .chip-stack{margin-top:2px}
+}
+
+/* ================================================================
+   HOST INTRO FIT AT SHORT LANDSCAPE (2026-12-03 — the full
+   debug-team audit's confirmed Defect 8): at 844x342 the online
+   host's round-intro bumper ran past its 282px stage and the
+   START button (#ogRoundGo) sat below the fold — bottom edge
+   347 in a 342 frame in the fix probe's settled fixture, 367 in
+   the audit's (the same stack, a line taller). Portrait and
+   844x390 fit, so everything below is scoped to the
+   max-height:380px tier and to the online intro bumper alone
+   (:has(#ogRoundGo) — the table's own intro, #btnRoundGo, is a
+   different screen and is not touched; its short-landscape
+   residue belongs to the small-overflows family).
+   The tall side is the Round 1 rules paragraph: 210px of the
+   287px bumper (12 lines at 12.5px/1.4 in a 464px column — the
+   stage's other 232px belong to Sterling's rail). It steps to
+   11.5px/1.3 in this tier only — inside the short tier's own
+   grammar (its bubbles already run 11px) — which both narrows
+   the measure (a line fewer) and tightens each line, returning
+   ~40px; the title's margins, the paragraph's bottom margin
+   and the button's own vertical padding give back a few more,
+   so the whole bumper lands inside the stage with slack in
+   both fixtures and the button paints whole, tappable at its
+   centre. Rounds 2-3 share this bumper: their paragraph is
+   already display:none in the short tier (the standings carry
+   the card), their stack measured 0 overflow with the button
+   at t213-b242 before this pass, and only the title/button
+   trims reach them — verified on the R2 intro after the fix.
+   Defect 5's bet block above is a different screen and is
+   untouched. ================================================================ */
+@media (max-height:380px) and (min-width:561px){
+  #scr-game[data-phase="intro"] .bumper:has(#ogRoundGo) .round-title{font-size:19px;margin-top:2px;margin-bottom:1px}
+  #scr-game[data-phase="intro"] .bumper:has(#ogRoundGo) .round-text{font-size:11.5px;line-height:1.3;margin-bottom:5px}
+  #scr-game[data-phase="intro"] .bumper:has(#ogRoundGo) #ogRoundGo{padding-top:2px;padding-bottom:2px}
+}
+
+/* ================================================================
+   CUT TWO OWNER-NAME FIT AT PORTRAIT (2026-12-03 — the full
+   debug-team audit's confirmed Defect 9): on MCQ question screens
+   at 390x844 every desk's CUT TWO pill ellipsized a cap-length
+   name ("AlexandrinaM…", "Bartholomew…") — measured 14-23px of
+   small-print overflow per pill — while the lifeline line beneath
+   fit and landscape/desktop were clean. The cause is structural:
+   stratum 11's portrait block gives the pill an 81px content box
+   and this stratum's own later rule (line ~434) had already set
+   the small to white-space:normal, so the name shared its line
+   with the "'s …" tail, the unbreakable name+tail chunk ran past
+   the box, and the inherited overflow:hidden + ellipsis clipped
+   it mid-name. The name's own ink is 85-94px at the small's 8.5px
+   — wider than the box before the tail is even counted — so
+   neither a blanket step-down (the whole line needs ~104px) nor
+   a bare two-line split (the name alone still overflows) closes
+   it. The fix gives the line its real structure: toolsHTML now
+   wraps the name in .ct-name, and in this tier alone the name and
+   the .ct-rest tail each take their own line — the name in the
+   .seat-name dress (block, nowrap, ellipsis as the last resort)
+   — and fitToolNames (game.js) steps the row's names by Range
+   ink, the desk names' own machinery: uniform size, floor 8,
+   letter-spacing surrendered next, hard floor 7. Short-name rows
+   keep 8.5px untouched; only a row that cannot fit steps, and
+   only as far as its longest name needs. Scoped to
+   max-width:560px, so landscape and desktop — where the small
+   stays one inline line and already fits — are untouched, and
+   the short-landscape tiers' hidden .ct-rest (stratum 10) is a
+   different tier and not in play here. Defect 7's in-place
+   .ct-rest rewrite at the spend is preserved exactly: the span
+   it rewrites is the same node, now a block. The button's hold
+   grammar (wireCutHold) is not touched. ================================================================ */
+@media (max-width:560px){
+  #scr-game .tool-btn small .ct-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #scr-game .tool-btn small .ct-rest{display:block}
+}
+
+/* ================================================================
+   SMALL SETTLED OVERFLOWS SWEEP (2026-12-03 — the full debug-team
+   audit's confirmed Defect 11, V9 family): five screens carried a
+   few px of settled #stage overflow apiece, each measured strict-
+   settled (stage rect stable x3) on the current build, and each
+   closed with its own scoped trim below — no shared lever, so no
+   trim can leak into a neighbouring screen. The audit's sixth
+   item (longest-MCQ at 844x342, +9 in the audit) already measures
+   0 on the current build — the intervening passes closed it — and
+   takes no rule here. Two family items from later passes were
+   adjudicated, not trimmed: the shared #scr-game scrollH floor at
+   844x342 (351-356 vs clientH 342) is the transformed border boxes
+   of the decorative .set layers (rim-tight's scale, the glow's
+   stageBreathe) counted in the scrollable overflow region of a
+   container that is overflow:hidden and can never scroll — every
+   control on those screens measures in frame, so it is paint
+   arithmetic, not a defect; and the bet screen's own content
+   overflow was already closed by Defect 5. What IS trimmed here:
+
+   (1) DECIDER QUESTION, portrait (+4): the decider cardwrap's
+   30px top margin is the tall side; 25px plus a 1px shave of the
+   banner's vertical padding closes it. Scoped by the banner's
+   own presence, portrait tier only — the plain headline card
+   keeps its 30px, landscape/desktop deciders already fit.
+   (2) DECIDER + NUMERIC QUESTIONS, 844x342 (+8 / +5): both
+   columns of the number layout end at the same bottom line, so
+   both are trimmed — the pad keys step 25px to 22px (the fit3
+   step's own value, taken one further for these two screens
+   only), the q-for line-height tightens, the question card's
+   vertical padding shaves 2px; the decider's cardwrap margin
+   (24px in this tier, the plain numeric's is 2px) gives up 7px
+   more, which is exactly its extra 3px of overflow and change.
+   Scoped by #numEntry's presence, short-landscape tier only.
+   (3) BLUFF INVENT, portrait (+5) and TV desktop (+8): the four
+   invent rows carry 8px of vertical padding apiece; portrait
+   takes 1px a side (-8 over the rows), the TV tier 2px a side
+   (-16). The inputs themselves keep their full height — only
+   the rows' breathing room moves. Scoped by .bluff-rows, which
+   exists only on the invent screen.
+   (4) ROUND 1 TABLE INTRO, 844x390 (+5) and 844x342 (+38,
+   the residue Defect 8 deliberately left — its block was scoped
+   to the online bumper): the R1 ledger is the tall bumper —
+   ten fact rows in two columns of five, against R2's six and
+   R3's seven — so the scope is the R1 bumper's own signature
+   (a fact column with a fifth row, the table GO button), which
+   R2/R3 and the intermission card cannot match. At the 500
+   tier the ledger's line-height alone tightens (-11 over the
+   tall column, covering the +5); at the 380 tier the ledger
+   steps down a full dress size — 10.5px values, a wider key
+   column so the long values wrap less, a smaller title and a
+   2px button shave — for the +38. The online bumper (no
+   .break-card, no fact ledger) is untouched, as is every
+   portrait intro (a taller tier entirely). ================================================================ */
+@media (max-width:560px){
+  #scr-game .stage-inner:has(.decider-banner) .q-cardwrap{margin-top:25px}
+  #scr-game .stage-inner:has(.decider-banner) .decider-banner{padding-top:3px;padding-bottom:3px}
+  /* the invent screen wears the fit system's own deepest dress
+     outright: fitStage measures at paint, before Sterling's
+     invent line lands and shrinks the stage, so it settles a
+     step shallow (fit2) and every trim is handed back — a row
+     trim alone regrew the question card +14.6px. The values
+     below are exactly the fit3 dress the fit blocks above
+     already choose for this screen (rows gap/margin/padding,
+     round-text leading, card padding, question at 18px), made
+     unconditional for the invent composition only, so the
+     settled geometry no longer depends on the race. When fit3
+     does engage, the values coincide — nothing trims twice. */
+  #scr-game .stage-inner:has(.bluff-rows) .bluff-rows{gap:6px;margin-top:8px}
+  #scr-game .stage-inner:has(.bluff-rows) .bluff-row{padding-top:4px;padding-bottom:4px}
+  #scr-game .stage-inner:has(.bluff-rows) .round-text{line-height:1.38}
+  #scr-game .stage-inner:has(.bluff-rows) .q-text{font-size:18px;padding-top:6px;padding-bottom:6px}
+}
+@media (max-height:380px) and (min-width:561px){
+  #scr-game .stage-inner:has(#numEntry) .num-key{height:22px}
+  #scr-game .stage-inner:has(#numEntry) .q-for{line-height:14px}
+  #scr-game .stage-inner:has(#numEntry) .q-text{padding-top:2px;padding-bottom:1px}
+  #scr-game .stage-inner:has(.decider-banner) .q-cardwrap{margin-top:17px}
+}
+@media (min-width:1500px) and (min-height:850px){
+  #scr-game .stage-inner:has(.bluff-rows) .bluff-row{padding-top:6px;padding-bottom:6px}
+  /* same fit-race pin as the portrait invent, at the TV tier's
+     own fit3 dress (26px): the unpinned card regrew +26.3px when
+     the fit stepped back, against -16.7px of row trim. */
+  #scr-game .stage-inner:has(.bluff-rows) .q-text{font-size:26px}
+}
+@media (max-height:500px) and (min-width:561px){
+  #scr-game[data-phase="intro"] .bumper.break-card:has(#btnRoundGo):has(.fact-col > .fact-row:nth-child(5)) .fact-v{font-size:11.5px;line-height:1.04}
+}
+@media (max-height:380px) and (min-width:561px){
+  #scr-game[data-phase="intro"] .bumper.break-card:has(#btnRoundGo):has(.fact-col > .fact-row:nth-child(5)) .fact-v{font-size:10px;line-height:1}
+  #scr-game[data-phase="intro"] .bumper.break-card:has(#btnRoundGo):has(.fact-col > .fact-row:nth-child(5)) .fact-k{flex-basis:104px}
+  #scr-game[data-phase="intro"] .bumper.break-card:has(#btnRoundGo):has(.fact-col > .fact-row:nth-child(5)) .round-title{font-size:18px;line-height:19px;margin-top:0;margin-bottom:0}
+  #scr-game[data-phase="intro"] .bumper.break-card:has(#btnRoundGo):has(.fact-col > .fact-row:nth-child(5)) .round-kicker{line-height:14px}
+  #scr-game[data-phase="intro"] .bumper.break-card:has(#btnRoundGo):has(.fact-col > .fact-row:nth-child(5)) #btnRoundGo{padding-top:1px;padding-bottom:1px}
 }

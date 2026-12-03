@@ -329,3 +329,118 @@
 @media (max-height:500px){ .ghost-q{width:34px;font-size:17px;border-width:1.6px} }
 @media (max-width:560px){ .ghost-q{width:30px;font-size:15px;border-width:1.6px} }
 
+/* ================================================================
+   DEFECT 10 (full debug audit 2026-12-02, slice 3 finding V8):
+   the pad's Big Finish bet in landscape. Measured settled at
+   844x390 before this block: .jp-betmid's box is 178px tall but
+   its centred column (label 20 + chip tray 76 + amount pill 75
+   + stepper rail 86 + gaps 42 = 299px) cannot fit it, and
+   justify-content:center spills the excess BOTH ways — the
+   label rides up behind the identity bar and the stepper rail
+   spills 61px below the middle's foot, where the LOCK IN bar
+   (the next sibling) paints over it: the -/+ circles ended
+   49.5px under the bar's top edge, elementFromPoint at their
+   centres returned the bar itself, and genuine taps on the
+   steppers changed nothing. The Long Shot variant (taller
+   still) buried the steppers whole (72.5px), and at 844x342
+   the overlap was 73.5px.
+   The fix keeps the portrait column untouched (this whole
+   block lives in the max-height tier portrait never enters)
+   and re-composes the middle as wrapped rows in landscape —
+   the same reading order as portrait, laid out for a wide,
+   short screen: the label takes its own line, the chip tray
+   and the amount pill share the middle line (the Long Shot
+   pill joins that line too when it rides), and the stepper
+   rail stands on its own line, whole and clear of the bar.
+   The pieces also slim a step inside the tier (discs 56->44,
+   amount 36->28, steppers stay a generous 56), the bet screen
+   reclaims 8px of #jpMain's top padding via :has (bet screen
+   only — no other pad screen carries .jp-betmid), and the
+   state line's margin halves. Settled content then measures
+   ~161px against the middle's ~186px: air, not spill.
+   ================================================================ */
+@media (max-height:500px){
+  #jpMain:has(.jp-betmid){padding-top:4px}
+  .jp-betmid{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px 12px}
+  .jp-betlabel{flex:0 0 100%;text-align:center;font-size:12px}
+  .jp-chipstack{min-height:0;padding:6px 14px;gap:8px}
+  .jp-chipdisc{width:44px;height:44px;font-size:13px;border-width:4px}
+  .jp-chipstack.many .jp-chipdisc{width:44px;height:44px;font-size:13px}
+  .jp-betamt{font-size:28px;padding:5px 18px}
+  .jp-betrow{padding:6px 14px}
+  .jp-step{width:56px;height:56px;font-size:30px}
+  .jp-betstate{margin-top:6px}
+  /* the Long Shot variant carries a fourth line (its pill), which
+     measured 8px over the middle's box even in the wrapped rows —
+     the label rode up behind the identity bar and the rail's foot
+     kissed the LOCK IN bar. Its rows run 4px tighter and the
+     whole variant stands inside the middle again. */
+  .jp-betmid:has(.jp-longshot){gap:6px 12px}
+  .jp-betmid:has(.jp-longshot) .jp-longshot{font-size:11px;padding:3px 10px}
+}
+/* short landscape (844x342) is the same composition one step
+   tighter again — discs 38, steppers 50, gaps 6 — so the
+   normal bet fits whole there too */
+@media (max-height:380px){
+  #jpMain:has(.jp-betmid){padding-top:0}
+  .jp-betmid{gap:6px 10px}
+  .jp-chipstack{padding:5px 12px}
+  .jp-chipdisc{width:38px;height:38px;font-size:12px}
+  .jp-chipstack.many .jp-chipdisc{width:38px;height:38px;font-size:12px}
+  .jp-betamt{font-size:25px;padding:4px 16px}
+  .jp-betrow{padding:5px 12px}
+  .jp-step{width:50px;height:50px;font-size:27px}
+  .jp-betstate{margin-top:4px}
+  .jp-betmid:has(.jp-longshot){gap:2px 10px}
+  /* at 342 the Long Shot variant measured 12px over even in the
+     tighter tier — its own pieces slim one more step (pill,
+     discs, amount, steppers, rail padding) until the whole
+     variant stands inside the middle there too */
+  .jp-betmid:has(.jp-longshot) .jp-longshot{font-size:11px;padding:3px 10px}
+  .jp-betmid:has(.jp-longshot) .jp-betlabel{font-size:11px}
+  .jp-betmid:has(.jp-longshot) .jp-chipdisc{width:36px;height:36px}
+  .jp-betmid:has(.jp-longshot) .jp-chipstack.many .jp-chipdisc{width:36px;height:36px}
+  .jp-betmid:has(.jp-longshot) .jp-betamt{font-size:24px}
+  .jp-betmid:has(.jp-longshot) .jp-betrow{padding:3px 12px}
+  .jp-betmid:has(.jp-longshot) .jp-step{width:48px;height:48px}
+}
+
+/* ================================================================
+   DEFECT 12 (full debug audit 2026-12-02, slice 3 finding V10):
+   the pad identity bar wraps a max-length name mid-word in
+   portrait. Measured settled at 390x844 on the answer and
+   numeric screens (the bar's hardest dress: 14-char name,
+   $98,750 score, countdown pill riding): the bar's fixed pieces
+   — medallion 46 + place disc 43 + score 71 + pill 54 = 214px —
+   plus four 12px gaps, 24px of side padding and the 10px colour
+   band left the name column just 60px, while the name's ink is
+   104px even at fitPadName's old 12px floor (82px at 9px). No
+   font size could ever fit that column, so fitPadName marked
+   the name .wrapped and stratum 12 broke it over two lines,
+   mid-word ("Alexandri / naMax"); the same starved column
+   ellipsised the phaseword beneath it ("YOUR NUM...").
+   The fix reclaims only the bar's dead space in portrait —
+   the four gaps 12->6 and the side padding 14/10->8/6 — for a
+   ~94px column; no element shrinks (medallion, disc, score and
+   pill keep their sizes) and the bar keeps its height (the
+   vertical padding is untouched). The reclaim is scoped to
+   bars carrying the countdown pill (:has(.jp-id-secs)) — the
+   pill is what starves the column, and the pill-less bet bar
+   keeps its exact Defect 10 geometry. fitPadName's floor
+   drops 12->9 (game.js), so the step-down now lands the
+   longest name the join form allows (maxlength 14) whole on
+   one line at ~10.5px, and the phaseword fits whole under it
+   again. Landscape already fits (the tier there steps the
+   name to 15px in a 128px column) and is untouched.
+   ================================================================ */
+@media (max-width:560px){
+  #scr-join .jp-id:has(.jp-id-secs){gap:6px;padding:8px 8px 8px 6px}
+  /* the same starved column ellipsised the phaseword under the
+     name ("YOUR NUM...") and, at the reclaimed width, its .24em
+     tracking still pushed the last glyph under the place disc —
+     the pill-carrying bars track it a step tighter (.18em) so
+     the longest words the bar carries (YOUR NUMBER, THE
+     DECIDER, LOCKED IN — 11 glyphs) paint whole and clear */
+  #scr-join .jp-id:has(.jp-id-secs) .jp-phaseword{letter-spacing:.18em}
+}
+

@@ -540,7 +540,7 @@
       "Across the table, {a} — a face you have had the better of {n} meetings running. Streaks, like guests, eventually leave. Usually."
     ],
     rivalold: [
-      "{a} again — meeting number {f}. Of those, {l} went home with you and {w} with {a}, and neither of you is finished.",
+      "{a} again — {f} meetings so far. Of those, {l} went home with you and {w} with {a}, and neither of you is finished.",
       "An old hand takes the chair: {a}. {f} meetings between you now — {l} yours, {w} theirs. Familiarity breeds a contest.",
       "{a} and you have history — {f} meetings, the count at {l} for you and {w} for {a}. The house could not keep you apart if it tried.",
       "{f} meetings in, {a} still comes back for more. The acquaintance stands {l} to {w} in your favour — or against it. Sterling reads it kindly either way.",
@@ -3246,6 +3246,31 @@
     fitTags(seats);
   }
 
+  /* ---------- Defect 9 (2026-12-03): the Cut Two owner name ----
+     At portrait the tools row stands four pills across a 390px
+     stage, each pill's small print in an 81px box — and a cap-length
+     (14-char) name carries 85-94px of ink at the small's 8.5px, so
+     the name ellipsized on every desk ("AlexandrinaM…", audit V7)
+     while the lifeline line beneath it fit. The name now wears its
+     own span (toolsHTML's .ct-name, block at the portrait tier in
+     stratum 12, the .seat-name dress) and is fitted by the same
+     Range-ink machinery as the desk names: one uniform size for
+     the row, floor 8, letter-spacing surrendered next, hard floor
+     7 — rows whose names fit at 8.5 are never touched, and the
+     ellipsis stays the last resort past the floor. Only the
+     portrait tier makes the span a block, so the sweep gates on
+     that: at landscape/desktop the name stays inline in the small
+     and this is a no-op, exactly as those sizes already fit. */
+  function fitToolNames() {
+    var spans = Array.prototype.slice.call(document.querySelectorAll(".tools .tool-btn small .ct-name"));
+    spans = spans.filter(function (s) { return s.clientWidth > 0 && getComputedStyle(s).display === "block"; });
+    if (spans.length) fitNames(spans);
+  }
+  /* the self-hosted faces land a beat after the first paint and
+     reflow the ink wider — measure again when they arrive, the
+     same guard fitStage keeps */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitToolNames(); });
+
   /* ---------- Finding F9 (2026-11-21): desk tags fitted by lines --
      The longest tag a desk prints (a house seat's LONG SHOT line in
      the Big Finish bet phase) wrapped 4 lines in short landscape
@@ -3306,6 +3331,63 @@
     var rg = document.createRange(); rg.selectNodeContents(node);
     return rg.getBoundingClientRect().width;
   }
+  /* ---------- Defect 3 (2026-12-02): the controlled name stack ----
+     When a finale name cannot fit its desk on one line even at the
+     rescue floor, the old answer was .wrapped — stratum 12 broke
+     the pill anywhere, so a 14-char name painted three or four
+     ragged mid-word lines in the landscape desks (audit V3).
+     The stack instead splits the name at its best boundary — a
+     space, else the last capital that starts its final segment
+     ("Alexandrina|Max", "Cassandra|Maxim"), else no split — and
+     sets the two segments as block lines in one pill, sized by
+     the same ink discipline as the one-line fit: each segment's
+     ink must fit the desk less the pill's padding AND the desk's
+     trapezoid at that segment's own height (the desk is a
+     clip-path trapezoid, 88% wide at its top edge, so a pill the
+     box math passes can still lose its end glyphs to the slant —
+     the portrait half of Defect 3). A name with no boundary, or
+     whose segments fit nowhere in the hunted range, keeps the
+     old .wrapped fallback. */
+  function finaleSplitAt(text) {
+    var sp = text.lastIndexOf(" ");
+    if (sp >= 4 && sp <= text.length - 3) return sp;
+    for (var i = text.length - 3; i >= 5; i--) { if (text[i] >= "A" && text[i] <= "Z") return i; }
+    return -1;
+  }
+  function tryFinaleSplit(nm, avail) {
+    var text = nm.textContent, at = finaleSplitAt(text);
+    if (at < 0) return false;
+    var a = text.slice(0, at).replace(/\s+$/, ""), b = text.slice(text[at] === " " ? at + 1 : at);
+    if (!a || !b) return false;
+    var desk = nm.closest(".desk");
+    nm.innerHTML = '<span class="pname-seg">' + esc(a) + '</span><span class="pname-seg">' + esc(b) + "</span>";
+    nm.classList.add("splitname");
+    var segs = Array.prototype.slice.call(nm.querySelectorAll(".pname-seg"));
+    /* the stack's budget is the trapezoid itself, not the one-line
+       avail: the desk's side padding is 0 in the tight scopes and
+       the pill wears 14px there (stratum 12), so a segment fits
+       when its ink + 14 clears the trapezoid at its own height.
+       The hunt runs to 6px: a boundary segment of a cap-length
+       name ("Bartholomew", 11 wide glyphs) needs ~6.5px in the
+       65px landscape desks — under the one-line rescue floor,
+       which is the honest price of a two-line boundary stack in
+       that column, and still larger than the 4-line wrapped
+       scramble it replaces read at 7.5. */
+    for (var size = 10.5; size >= 6; size -= 0.25) {
+      nm.style.fontSize = size + "px";
+      var ok = segs.every(function (sg) {
+        var ink = finaleInkWidth(sg);
+        if (!desk) return ink <= avail + 1;
+        var dr = desk.getBoundingClientRect(), sr = sg.getBoundingClientRect();
+        if (!dr.height || !sr.height) return ink <= avail + 1;
+        var t = Math.min(1, Math.max(0, ((sr.top + sr.height / 2) - dr.top) / dr.height));
+        return ink + 14 <= dr.width * (0.88 + 0.12 * t) - 1;
+      });
+      if (ok) return true;
+    }
+    nm.textContent = text; nm.classList.remove("splitname");
+    return false;
+  }
   function fitFinaleText() {
     var wrap = document.querySelector(".finale-wrap");
     if (!wrap) return;
@@ -3315,6 +3397,7 @@
     if (!names.length) return;
     var rows = names.map(function (nm) {
       nm.style.fontSize = ""; nm.style.letterSpacing = ""; nm.classList.remove("wrapped");
+      if (nm.classList.contains("splitname")) { nm.textContent = nm.textContent; nm.classList.remove("splitname"); }
       var desk = nm.closest(".desk");
       return { nm: nm, avail: (desk ? desk.clientWidth : nm.clientWidth) - 18, cur: parseFloat(getComputedStyle(nm).fontSize) || 0, ink: 0 };
     });
@@ -3327,14 +3410,24 @@
       var size = Math.max(9, Math.min(r.cur, target));
       if (size < r.cur - 0.24) r.nm.style.fontSize = size + "px";
     });
+    var splitSizes = [];
     rows.forEach(function (r) {
       if (finaleInkWidth(r.nm) <= r.avail + 1) return;
       r.nm.style.letterSpacing = "0px";
       if (finaleInkWidth(r.nm) <= r.avail + 1) return;
       var size = parseFloat(getComputedStyle(r.nm).fontSize) || 9, guard = 0;
       while (size > 7.5 && finaleInkWidth(r.nm) > r.avail + 1 && guard++ < 4) { size -= 0.5; r.nm.style.fontSize = size + "px"; }
-      if (finaleInkWidth(r.nm) > r.avail + 1) r.nm.classList.add("wrapped");
+      if (finaleInkWidth(r.nm) > r.avail + 1) {
+        if (tryFinaleSplit(r.nm, r.avail)) splitSizes.push(parseFloat(r.nm.style.fontSize) || 0);
+        else r.nm.classList.add("wrapped");
+      }
     });
+    /* one size for every stacked name in the row, as the one-line
+       fit holds one size for the row */
+    if (splitSizes.length) {
+      var smin = Math.min.apply(null, splitSizes);
+      names.forEach(function (nm) { if (nm.classList.contains("splitname")) nm.style.fontSize = smin + "px"; });
+    }
   }
 
   /* ---------- Finding F11 (2026-11-21): the race podiums fitted ---
@@ -3838,7 +3931,7 @@
   /* every stage repaint is a curtain: coins still in the air from
      the last card come down with it (pass 7) — flights start only
      after their own reveal has painted, so this never eats one */
-  function stage(html) { clearCoins(); var st = $("stage"); st.innerHTML = '<div class="stage-inner enter">' + html + "</div>"; st.scrollTop = 0; paintPot(); flapSweep(); fitStage(); fitFinaleText(); fitRaceText(); raceRefitLater(); }
+  function stage(html) { clearCoins(); var st = $("stage"); st.innerHTML = '<div class="stage-inner enter">' + html + "</div>"; st.scrollTop = 0; paintPot(); flapSweep(); fitStage(); fitFinaleText(); fitRaceText(); raceRefitLater(); fitToolNames(); }
   /* F11: the race's entrance grows into its geometry — over the
      first ~2s the desks and the flap ink widen by a few percent
      as the composition settles, so a fit measured at compose
@@ -7155,6 +7248,11 @@
     if (G.phase !== "vote" && G.phase !== "reveal") return "";
     return '<span class="seat-guess">SAID ' + Number(c.guesses[i]).toLocaleString("en-US") + "</span>";
   }
+  /* The Cut Two button's small print after the holder's name —
+     one source for the wording: toolsHTML renders it at the
+     question's birth and useCut rewrites it at the spend
+     (Defect 7, 2026-12-03), so the two can never disagree */
+  function cutRestText(p) { return p.cut >= 2 ? "'s lifeline · two in hand" : "'s one lifeline"; }
   function toolsHTML() {
     if (!G.cur || G.cur.kind === "num") return "";
     var h = '<div class="tools">';
@@ -7164,9 +7262,9 @@
          in the row (the row's shape is the show's grammar) but
          carries no data-cut and never arms */
       if (p.house != null) {
-        h += '<button class="tool-btn" disabled>CUT TWO<small>' + esc(p.name) + '<span class="ct-rest"> plays their own</span></small></button>';
+        h += '<button class="tool-btn" disabled>CUT TWO<small><span class="ct-name">' + esc(p.name) + '</span><span class="ct-rest"> plays their own</span></small></button>';
       } else {
-        h += '<button class="tool-btn" data-cut="' + i + '"' + (p.cut > 0 && !(G.cur.cutBy && G.cur.cutBy[i]) ? "" : " disabled") + ">CUT TWO<small>" + esc(p.name) + '<span class="ct-rest">' + (p.cut >= 2 ? "'s lifeline · two in hand" : "'s one lifeline") + "</span></small></button>";
+        h += '<button class="tool-btn" data-cut="' + i + '"' + (p.cut > 0 && !(G.cur.cutBy && G.cur.cutBy[i]) ? "" : " disabled") + ">CUT TWO<small><span class=\"ct-name\">" + esc(p.name) + '</span><span class="ct-rest">' + cutRestText(p) + "</span></small></button>";
       }
     });
     /* Pass 8: no CALL IT — Sterling's clock closes the window,
@@ -7573,7 +7671,26 @@
       if (chip) chip.classList.add("cutfresh");
     });
     var cb = document.querySelector('[data-cut="' + i + '"]');
-    if (cb) cb.disabled = true;
+    if (cb) {
+      cb.disabled = true;
+      /* Defect 7 (2026-12-03): the small print was computed only
+         when toolsHTML rendered the question, so a Second Cut
+         spender's button kept its born "two in hand" for the rest
+         of the question while the state already held one. Rewrite
+         the spender's own .ct-rest in place, from the same
+         cutRestText the render uses — the node keeps its
+         wireCutHold wiring, every other seat's button is
+         untouched, and no live hold/preview state is rebuilt the
+         way a tools-row re-render would rebuild it. At zero the
+         print reads "…'s one lifeline", exactly what the next
+         question's fresh render says for a spent-out seat: the
+         button's print never says spent — CUT SPENT is the desk
+         tag's word, and renderSeats above already repaints it.
+         (A house seat's button carries no data-cut, so cb is
+         null there and its "plays their own" print stands.) */
+      var cr = cb.querySelector(".ct-rest");
+      if (cr) cr.textContent = cutRestText(p);
+    }
     cutBanner(p.name);
     seatCutFlash(i);
     stPoint(i);
@@ -9703,7 +9820,7 @@
     pageHidden = document.hidden;
     if (Snd.ctx) { try { if (document.hidden) Snd.ctx.suspend(); else Snd.ctx.resume(); } catch (e) {} }
   });
-  window.addEventListener("resize", function () { sizeMotes(); updateLaurel(); fitStage(); fitFinaleText(); fitRaceText(); fitPadName(); paintChampion(); });
+  window.addEventListener("resize", function () { sizeMotes(); updateLaurel(); fitStage(); fitFinaleText(); fitRaceText(); fitPadName(); paintChampion(); fitToolNames(); });
   requestAnimationFrame(loop);
 
   /* ================= Pass 4: online rooms =================
@@ -12893,8 +13010,25 @@
     if (!nm) return;
     nm.style.fontSize = ""; nm.classList.remove("wrapped");
     var size = parseFloat(getComputedStyle(nm).fontSize) || 0, guard = 0;
-    while (nm.scrollWidth > nm.clientWidth + 1 && size > 12 && guard++ < 24) { size -= 0.5; nm.style.fontSize = size + "px"; }
-    if (nm.scrollWidth > nm.clientWidth + 1) nm.classList.add("wrapped");
+    /* Defect 12 (2026-12-02 audit, V10): the floor drops from 12
+       to 9 — on the portrait answering screens the countdown pill
+       and a full-size score leave the name column only ~60px, so
+       even the 12px floor left a max-length (14-char) name to the
+       .wrapped two-line break, mid-word ("Alexandri / naMax").
+       Stratum 10's Defect 12 block reclaims the bar's dead space
+       (gaps 12->6, side padding 14/10->8/6) for a ~94px column,
+       and at that width the step-down lands a 14-char name whole
+       on one line at ~10px; .wrapped survives only as the last
+       resort for pathological all-wide-glyph names. The guard
+       rises to 40 steps so the wider start sizes can reach the
+       new floor. The old +1 tolerance goes too: this span carries
+       text-overflow:ellipsis, so ANY scrollWidth past clientWidth
+       paints the ellipsis — at the tolerance's edge the fitted
+       name read "AlexandrinaM..." (and the bet bar's name, one
+       pixel over, ellipsised the same way). The fit now steps
+       until the ink is truly inside the column. */
+    while (nm.scrollWidth > nm.clientWidth && size > 9 && guard++ < 40) { size -= 0.5; nm.style.fontSize = size + "px"; }
+    if (nm.scrollWidth > nm.clientWidth) nm.classList.add("wrapped");
   }
   function jpRender() { jpRenderInner(); fitPadName(); }
   function jpRenderInner() {
