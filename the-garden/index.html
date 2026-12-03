@@ -1187,6 +1187,72 @@
     .orderCard .obody { padding-right:2px; }
     .orderCard .chev { display:none; }
   }
+  /* ---------- Critic Fix 3: the fuller shop's bench language ----------
+     The pick bar is the cross bar's sibling — same panel, same brass,
+     its own words. Tend tags ride a pot in the seed tag's corner
+     language, one row down: cream to offer, deep green once done. */
+  #pickBar {
+    display:none; flex:1 1 100%; align-items:center; gap:10px;
+    background:#43301c; border:1px solid rgba(217,171,94,.5); border-radius:var(--rad);
+    padding:8px 8px 8px 14px; min-height:50px;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,232,180,.25), 0 2px 6px rgba(20,10,4,.35);
+  }
+  #pickBar.open { display:flex; }
+  #pickBar span { font-size:13.5px; font-style:italic; color:#f3e3bb; flex:1; }
+  #pickCancel {
+    font-family:var(--sans); font-size:10.5px; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; white-space:nowrap;
+    min-height:38px; padding:9px 15px; border-radius:10px; border:none; cursor:pointer;
+    background:linear-gradient(180deg,#3c5a36,var(--ink-green) 55%,#21351c); color:#f7e3b0;
+    box-shadow:0 2px 5px rgba(20,10,4,.4), inset 0 1px 0 rgba(255,250,225,.35);
+  }
+  #pickCancel:active { transform:translateY(1px); }
+  .pot .tendTags { position:absolute; top:27px; left:2px; z-index:3; display:flex; gap:4px; }
+  .pot .tendTag {
+    white-space:nowrap; font-size:9.5px; letter-spacing:.02em; padding:3px 7px; border-radius:999px;
+    background:linear-gradient(180deg,#fffaf0,#f3e2b0); color:#5a4020;
+    border:1px solid rgba(185,138,62,.85); box-shadow:0 1px 3px rgba(0,0,0,.35);
+  }
+  .pot .tendTag.on {
+    background:linear-gradient(180deg,#4d6b43,#38512f); color:#f7e3b0; border-color:#d9ab5e;
+  }
+  /* Better pots (Critic Fix 3): the tier is the pot's own material,
+     and it outranks the Midnight Glaze finish — a stoneware or
+     brass-bound pot keeps its own clay when the glaze is worn.
+     Stoneware: a warm grey-taupe ceramic with a satin sheen.
+     Brass-bound: the terracotta body, banded and rimmed in brass. */
+  .pot.tier1 .clay {
+    background:
+      linear-gradient(180deg, rgba(255,250,238,.35) 0%, rgba(255,250,238,0) 32%, rgba(52,40,26,.32) 100%),
+      linear-gradient(90deg,#6e6154 0%,#a2937d 22%,#c0b198 40%,#9a8a72 58%,#7a6a56 82%,#5d5041 100%);
+  }
+  .pot.tier1 .clay::before {
+    background:linear-gradient(90deg,#8a7a63 0%,#c9b896 30%,#e0d0ac 45%,#b3a180 68%,#7d6c54 100%);
+    box-shadow:inset 0 2px 1px rgba(255,252,240,.8), inset 0 -2px 2px rgba(52,40,26,.5), 0 1px 2px rgba(0,0,0,.25);
+  }
+  .pot.tier1 .saucer { background:linear-gradient(180deg,#a2937d,#6e6154); }
+  .pot.tier2 .clay {
+    background:
+      linear-gradient(180deg, rgba(255,235,200,.28) 0%, rgba(255,235,200,0) 26%, rgba(60,25,8,.30) 100%),
+      linear-gradient(180deg,#c96f3f 0%,#b85a30 34%,#8a6420 38%,#d9ab5e 44%,#8a6420 50%,#b85a30 56%,#9c4a26 100%);
+  }
+  .pot.tier2 .clay::before {
+    background:linear-gradient(90deg,#8a6420 0%,#d9ab5e 30%,#f7e3b0 45%,#c79b48 68%,#8a6420 100%);
+    box-shadow:inset 0 2px 1px rgba(255,250,225,.85), inset 0 -2px 2px rgba(90,60,15,.55), 0 1px 2px rgba(0,0,0,.3);
+  }
+  .pot.tier2 .saucer { background:linear-gradient(180deg,#c79b48,#8a6420); }
+  /* Rich compost shows in the soil — darker, richer earth. */
+  .pot.composted .soil { filter:brightness(.68) saturate(1.25); }
+  /* The cold frame: a little glass shelter standing over the pot —
+     a pale pane with a brass lip, drawn in front of the plant but
+     behind its tags, and never in the tap's way. */
+  .pot.framed::after {
+    content:""; position:absolute; left:3px; right:3px; top:5px; bottom:36px; z-index:2;
+    border:1.5px solid rgba(196,228,250,.8); border-bottom-color:rgba(185,138,62,.9);
+    border-radius:12px 12px 3px 3px; pointer-events:none;
+    background:linear-gradient(155deg, rgba(205,232,252,.28) 0%, rgba(205,232,252,.05) 48%, rgba(205,232,252,.13) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 1px 3px rgba(20,30,40,.25);
+  }
 </style>
 </head>
 <body>
@@ -1328,6 +1394,10 @@
     <span id="fulfilText">Bouquet: tap blooms to pick them.</span>
     <button id="fulfilGo" disabled>Give the bouquet 💐</button>
   </div>
+  <div id="pickBar">
+    <span id="pickText">Choose a pot.</span>
+    <button id="pickCancel">Done</button>
+  </div>
 </div>
 
 <div class="sheet" id="picker"><div class="sheetCard">
@@ -1364,7 +1434,7 @@
 <div class="sheet" id="shop"><div class="sheetCard">
   <button class="sheetX" type="button" aria-label="Close">✕</button>
   <h2>The Shop</h2>
-  <p>Things for the glasshouse, bought once and kept forever. The best of them buy back your mornings.</p>
+  <p>Things for the glasshouse and for the flowers themselves — some bought once and kept forever, some used up and bought again, the way gardeners actually shop.</p>
   <div id="shopList"></div>
   <button class="sheetCancel" id="shopCancel">Back to the bench</button>
 </div></div>
@@ -1688,16 +1758,51 @@ const TGCore = (() => {
     const i = WHEEL.indexOf(c);
     return i < 0 ? c : WHEEL[(i + 1) % WHEEL.length];
   }
+  function shiftColourDown(c) { // one step the other way (Critic Fix 2: a slip can fall either side)
+    const i = WHEEL.indexOf(c);
+    return i < 0 ? c : WHEEL[(i + WHEEL.length - 1) % WHEEL.length];
+  }
 
   /* ---------- shapes & patterns ---------- */
   const SHAPES = ['round', 'star', 'cup', 'frill'];
   const SHAPE_WORD = { round:'Round', star:'Star', cup:'Cup', frill:'Frill' };
   const PATTERNS = ['striped', 'spotted', 'edged'];
   const PATTERN_MUTATION = 0.08;  // chance a cross gains a brand-new pattern
-  const SHIFT_MUTATION = 0.08;    // chance a cross colour-shifts one wheel step
+  const SHIFT_MUTATION = 0.12;    // chance a cross colour-shifts one wheel step (8% before Critic Fix 2)
   const PATTERN_INHERIT = 0.5;    // patterned parent passes its pattern
-  const ECHO_CHANCE = 0.15;       // hidden pattern in a line surfaces
-  const WONDER_CHANCE = 0.3;      // of patterned colour-shifts become wonders
+  const PATTERN_INHERIT_BOTH = 0.75; // BOTH parents patterned: the pattern passes more surely
+  const ECHO_CHANCE = 0.3;        // hidden pattern in a line surfaces (0.15 before Critic Fix 2 — patterns wake more readily, so more crosses walk the wonder road)
+  const WONDER_CHANCE = 0.25;     // of patterned colour-shifts become wonders (0.3 before Critic Fix 2 — eased back so a wonder stays a wonder once the road widened)
+
+  /* Critic Fix 2 — the novelty lean, and shape-shift. The critic's
+     measurements: the old garden's discovery curve collapsed (most
+     crosses re-made known children, tier-2 colours waited on a flat
+     8% shift, and wonders — needing a shift ON a patterned cross —
+     effectively never arrived). The retune keeps the genetics the
+     same in kind and gives them a memory: every cross whose child
+     is already known leans the garden a little harder toward
+     novelty (state.novelty), raising BOTH the colour-shift chance
+     and a new shape-shift chance, until a genuinely new variety
+     lands and the lean is spent. A shape-shift throws one of the
+     game's four shapes that the rolled shape was not — the shape
+     dimension colour-shifting could never reach. Self-crosses are
+     untouched by all of it: a clone is a clone, at any lean (Let
+     It Seed's guarantee). And the wonder road is widened at its
+     honest gate: two patterned parents pass their pattern more
+     surely, so patterned crosses — the only road to wonders —
+     carry their pattern more often; and a patterned line is
+     restless, its colour likelier to slip (PATTERNED_SHIFT_FLOOR),
+     so the slip the wonder roll rides is no longer a flat, rare slip.
+     Plain crosses still cannot wonder: the pattern must be
+     inherited or echoed from a parent. The lean keeps combo
+     books — it is spent by a new colour-and-shape pairing, not
+     by a new pattern on a known flower. */
+  const SHAPE_SHIFT_BASE = 0.06;    // shape-shift chance at rest
+  const NOVELTY_SHIFT_STEP = 0.08;  // +colour-shift chance per lean stack
+  const NOVELTY_SHAPE_STEP = 0.05;  // +shape-shift chance per lean stack
+  const SHAPE_SHIFT_CAP = 0.6;      // shape-shift never becomes the norm
+  const NOVELTY_MAX = 16;           // the lean tops out; discovery resets it
+  const PATTERNED_SHIFT_FLOOR = 0.6; // a cross carrying a parent's pattern runs hot (see rollSeed)
 
   /* ---------- varieties ---------- */
   // Starter varieties: genetically fixed forever (colour x shape pairs).
@@ -1818,7 +1923,7 @@ const TGCore = (() => {
     return weatherOnDay(state, addDaysISO(state.date, 1), (state.dayIndex | 0) + 1);
   }
   // On a Heat morning the colour-shift component of a cross is raised
-  // from SHIFT_MUTATION (8%) to this — heat stress as opportunity.
+  // from SHIFT_MUTATION to this — heat stress as opportunity.
   const HEAT_SHIFT_MUTATION = 0.24;
 
   /* ---------- upgrades (Pass 4) ---------- */
@@ -1836,8 +1941,18 @@ const TGCore = (() => {
                     blurb:'Every planted pot counts as watered every morning. The prestige buy — it supersedes the gutter.' },
     glaze:        { id:'glaze',        name:'Midnight Glaze',     price:120,
                     blurb:'Deep blue-black glazed pots. Purely beautiful; no power at all. Toggle it freely once it is yours.' },
+    shears:       { id:'shears',       name:'Pruning Shears',     price:150,
+                    blurb:'For the pinched plant: a grand bloom sells grander still — ×2.0 when sold, instead of ×1.8.' },
+    press:        { id:'press',        name:'Seed Press',         price:180,
+                    blurb:'When a bloom goes to seed, the press coaxes out a third seed, two times in five.' },
+    coldframe:    { id:'coldframe',    name:'Cold Frame',        price:110,
+                    blurb:'A small glass shelter by the bench. Two chosen pots sleep inside it, safe from frost.' },
   };
   const UPGRADE_IDS = ['gutter', 'bench2', 'cloche', 'selfWatering', 'glaze'];
+  // Critic Fix 3: the tools family rides the same buy-once machinery
+  // (buyUpgrade / ownsUpgrade / the save's upgrade repair) but keeps
+  // its own shelf in the shop, beside the glasshouse five.
+  const TOOL_IDS = ['shears', 'press', 'coldframe'];
   function ownsUpgrade(state, id) { return !!(state.upgrades && state.upgrades[id]); }
   function potCount(state) { return ownsUpgrade(state, 'bench2') ? POT_COUNT * 2 : POT_COUNT; }
   function buyUpgrade(state, id) {
@@ -1847,7 +1962,11 @@ const TGCore = (() => {
     state.coins -= def.price;                  // deducts exactly the listed price
     if (!state.upgrades) state.upgrades = {};
     state.upgrades[id] = true;
-    if (id === 'bench2') while (state.pots.length < POT_COUNT * 2) state.pots.push(null);
+    if (id === 'bench2') while (state.pots.length < POT_COUNT * 2) {
+      state.pots.push(null);
+      if (Array.isArray(state.potTiers)) state.potTiers.push(0);   // Critic Fix 3: the new pots are terracotta
+      if (Array.isArray(state.framedPots)) state.framedPots.push(false);
+    }
     if (id === 'glaze') state.glazeOn = true; // bought -> worn at once; toggle is free forever
     return true;
   }
@@ -1874,6 +1993,167 @@ const TGCore = (() => {
       }
     }
     return out;
+  }
+
+  /* ---------- the fuller shop (Critic Fix 3) ---------- */
+  // The critic's measurements: the old shop — five one-time
+  // upgrades, 1,350c in all — was bought out by about morning 35 of
+  // a 240-morning game, and money had nowhere to go after (five
+  // thousand idle coins by morning 120); and order payouts were
+  // flat from the first week to the last. Jimmy's correction shaped
+  // the fix: not a prettier frame around the garden, but goods FOR
+  // THE FLOWERS — things a gardener keeps buying and choosing
+  // between, each tied to a system the game already has. Four
+  // families, plus trust (below, inside orderPayout):
+  //   Feeds & soils — CONSUMABLES, bought in small stacks and used
+  //     up, so the shop can never sell out. One clear effect each.
+  //   Better pots — stoneware, then brass-bound, bought ONE POT at
+  //     a time so a gardener can dress the lines they love first.
+  //     A fine pot pays on the SALE of its blooms, sale-side only
+  //     (Pass 3's lesson: nothing new enters potValue, so nothing
+  //     compounds through the bouquet payout).
+  //   Tools — the shears and the seed press (in UPGRADES above),
+  //     modest tunings of Pass 3's and Pass 1's numbers.
+  //   The cold frame — a shelter for two CHOSEN pots. The Brass
+  //     Cloche already keeps the WHOLE garden from frost; the frame
+  //     is its smaller, earlier, choosier sibling — it comes first
+  //     in a gardener's life (110c against the cloche's 300c) and
+  //     guards the two lines that matter while the rest take their
+  //     chances. Owning both is no waste: the frame is how you
+  //     garden before you can afford the dome.
+  // NOTHING here is required: a garden that buys none of it plays
+  // exactly as it always has. Every new field is optional in the
+  // save, in the codebase's standing discipline (repairGoods).
+  const SUPPLIES = {
+    feed:    { id:'feed',    name:'Bloom Feed',   pack:3, price:12,
+               blurb:'Three doses. Feed a plant, and every bloom it carries sells for +6 🪙 when sold.' },
+    compost: { id:'compost', name:'Rich Compost', pack:3, price:9,
+               blurb:'Three doses. A composted plant holds its moisture: it grows through two unwatered mornings as if watered, and cannot droop while the compost lasts.' },
+  };
+  const SUPPLY_IDS = ['feed', 'compost'];
+  const FED_BONUS = 6; // 🪙 added to the sale of each bloom a fed plant gives
+  const COMPOST_HOLDS = 2; // unwatered mornings one dose of compost carries a plant through
+  function supplyCount(state, id) {
+    return state.supplies && typeof state.supplies[id] === 'number' ? Math.max(0, state.supplies[id] | 0) : 0;
+  }
+  function buySupply(state, id) {
+    const def = SUPPLIES[id];
+    if (!def || state.coins < def.price) return false; // refuses short: no debt, ever
+    state.coins -= def.price;
+    if (!state.supplies || typeof state.supplies !== 'object') state.supplies = { feed: 0, compost: 0 };
+    state.supplies[id] = supplyCount(state, id) + def.pack;
+    return true;
+  }
+  // Feeding and composting ride on the plant until they are spent:
+  // feed is spent with the plant (sold, crossed, given or seeded —
+  // the gardener chooses what a fed bloom is FOR), compost the
+  // first dry morning it covers.
+  function applyFeed(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || p.fed || supplyCount(state, 'feed') < 1) return false;
+    state.supplies.feed--;
+    p.fed = true;
+    return true;
+  }
+  function applyCompost(state, potIdx) {
+    const p = state.pots[potIdx];
+    if (!p || p.composted || supplyCount(state, 'compost') < 1) return false;
+    state.supplies.compost--;
+    p.composted = true;
+    p.compostLeft = COMPOST_HOLDS;
+    return true;
+  }
+  // How many dry mornings a plant's compost will still carry it
+  // through. A plant marked composted by hand (older fixtures, a
+  // crafted save) with no count written holds one morning's worth.
+  function compostLeft(p) {
+    if (!p || !p.composted) return 0;
+    return typeof p.compostLeft === 'number' ? Math.max(0, p.compostLeft | 0) : 1;
+  }
+  // Better pots: the tier belongs to the POT, not the plant — it
+  // outlives whatever grows in it, which is the whole point of
+  // buying one. The bonus is a share of the flower's own plain
+  // worth, paid on its sale and nowhere else.
+  const POT_TIERS = [
+    { id:'terracotta', name:'Terracotta',   price:0,  bonus:0 },
+    { id:'stoneware',  name:'Stoneware',    price:45, bonus:0.20 },
+    { id:'brass',      name:'Brass-Bound',  price:95, bonus:0.40 },
+  ];
+  function potTier(state, potIdx) {
+    const t = state.potTiers && typeof state.potTiers[potIdx] === 'number' ? state.potTiers[potIdx] | 0 : 0;
+    return t < 0 ? 0 : t > 2 ? 2 : t;
+  }
+  function buyPotTier(state, potIdx) {
+    if (potIdx < 0 || potIdx >= potCount(state)) return false;
+    const tier = potTier(state, potIdx);
+    if (tier >= POT_TIERS.length - 1) return false;
+    const price = POT_TIERS[tier + 1].price;
+    if (state.coins < price) return false; // refuses short
+    state.coins -= price;
+    if (!Array.isArray(state.potTiers)) state.potTiers = [];
+    while (state.potTiers.length < potCount(state)) state.potTiers.push(0);
+    state.potTiers[potIdx] = tier + 1;
+    return true;
+  }
+  // The cold frame shelters PLACES, like the tiers: a pot sleeps in
+  // it whether it stands empty or holds the line you are protecting.
+  const COLD_FRAME_SLOTS = 2;
+  function isFramed(state, potIdx) { return !!(state.framedPots && state.framedPots[potIdx]); }
+  function framedCount(state) {
+    if (!Array.isArray(state.framedPots)) return 0;
+    let n = 0; for (let i = 0; i < potCount(state); i++) if (state.framedPots[i]) n++;
+    return n;
+  }
+  function setFramed(state, potIdx, on) {
+    if (!ownsUpgrade(state, 'coldframe')) return false;
+    if (potIdx < 0 || potIdx >= potCount(state)) return false;
+    if (!Array.isArray(state.framedPots)) state.framedPots = [];
+    while (state.framedPots.length < potCount(state)) state.framedPots.push(false);
+    if (on && !state.framedPots[potIdx] && framedCount(state) >= COLD_FRAME_SLOTS) return false; // the frame holds two
+    state.framedPots[potIdx] = !!on;
+    return true;
+  }
+  // The shears' tuning of Pass 3's number: a grand bloom's sale
+  // multiplier, with the shears in the gardener's hand.
+  const SHEARS_GRAND_MULT = 2.0;
+  function grandMult(state) {
+    return state && ownsUpgrade(state, 'shears') ? SHEARS_GRAND_MULT : GRAND_MULT;
+  }
+  // The seed press's luck, per bloom gone to seed: a pure function
+  // of the morning's date and the pot, like the bees — the same
+  // garden replayed presses the same seeds.
+  const SEED_PRESS_CHANCE = 0.4; // two times in five
+  // Trust (the payout's second act): a villager who has been given
+  // many bouquets pays a little more for the next — +3% of the
+  // bouquet's base and preference bonus for every order previously
+  // filled for them, to a cap of +60%. It lives inside orderPayout,
+  // so the helper stays the single source of order money, and a
+  // villager met for the first time pays exactly what they always
+  // did — the early game is untouched to the coin.
+  const TRUST_PER_FILL = 0.03;
+  const TRUST_CAP = 0.6;
+  function trustFor(state, villagerId) {
+    const rec = state.villagers && state.villagers[villagerId];
+    return Math.min(TRUST_CAP, TRUST_PER_FILL * (rec ? rec.filled | 0 : 0));
+  }
+  // The save's goods, repaired: an older garden simply has none of
+  // this yet — empty stores, terracotta pots, no shelter. Called by
+  // migrateCalendar (every older save funnels through it) and by
+  // the v4 repair in deserialize.
+  function repairGoods(s) {
+    if (!s.supplies || typeof s.supplies !== 'object') s.supplies = { feed: 0, compost: 0 };
+    s.supplies.feed = Math.max(0, s.supplies.feed | 0);
+    s.supplies.compost = Math.max(0, s.supplies.compost | 0);
+    const tiers = Array.isArray(s.potTiers) ? s.potTiers : [];
+    s.potTiers = s.pots.map((_, i) => { const t = tiers[i] | 0; return t < 0 ? 0 : t > 2 ? 2 : t; });
+    const framed = Array.isArray(s.framedPots) ? s.framedPots : [];
+    const frameOwned = !!(s.upgrades && s.upgrades.coldframe);
+    let kept = 0;
+    s.framedPots = s.pots.map((_, i) => {
+      if (!frameOwned || !framed[i] || kept >= COLD_FRAME_SLOTS) return false;
+      kept++;
+      return true;
+    });
   }
 
   /* ---------- villagers & bouquet orders (Pass 3) ---------- */
@@ -2027,9 +2307,16 @@ const TGCore = (() => {
   // orderPayout). Letting the multiplier into the bouquet sum as
   // well compounded it through the payout's ×2 and the bonus, and
   // the balance sim showed pinch swamping every other posture.
-  function saleValue(pot) {
+  function saleValue(pot, state, potIdx) {
     const base = potValue(pot);
-    return pot.grand ? Math.round(base * GRAND_MULT) : base;
+    let v = pot.grand ? Math.round(base * grandMult(state)) : base;
+    // Critic Fix 3, all of it sale-side like the grand multiplier:
+    // a fine pot pays a share of the flower's own worth on its sale,
+    // and a fed plant's bloom carries its +6. Neither enters
+    // potValue, so neither compounds through a bouquet.
+    if (state && typeof potIdx === 'number') v += Math.round(base * POT_TIERS[potTier(state, potIdx)].bonus);
+    if (pot.fed) v += FED_BONUS;
+    return v;
   }
 
   /* ---------- pinch or branch (Mechanics Pass 3) ---------- */
@@ -2101,6 +2388,10 @@ const TGCore = (() => {
   // grand favourite weighs as much as the colour and the shape
   // together. (The disliked-colour rule still stands over it: a
   // grand bloom in the disliked colour earns no credit at all.)
+  // And on top of the bouquet itself, TRUST (Critic Fix 3): +3% of
+  // (base + bonus) for every order previously filled for this
+  // villager, capped at +60% — a new villager pays the old prices
+  // to the coin, so the early game is exactly as it was.
   function orderPayout(state, orderIdx, potIdxs) {
     const order = state.orders && state.orders[orderIdx];
     if (!order || !Array.isArray(potIdxs) || potIdxs.length !== order.count) return null;
@@ -2125,10 +2416,15 @@ const TGCore = (() => {
     const base = 2 * sum;
     const bonusHit = (hasColour && hasShape) || grandHit;
     const bonus = bonusHit ? Math.round(base * 0.5) : 0;
+    // Trust (Critic Fix 3): the villager's regard, earned fill by
+    // fill, pays a share on top of the bouquet itself — computed
+    // here so every surface that prices a bouquet agrees.
+    const trust = trustFor(state, order.villager);
+    const trustBonus = Math.round((base + bonus) * trust);
     // a set-piece order carries a flat thank-you (order.bonus) that
     // rides THIS path — the helper stays the single source of truth
     const pieceBonus = order.bonus | 0;
-    return { base, bonus, pieceBonus, total: base + bonus + pieceBonus, bonusHit, grandHit, disliked, hasPattern, sum };
+    return { base, bonus, trust, trustBonus, pieceBonus, total: base + bonus + trustBonus + pieceBonus, bonusHit, grandHit, disliked, hasPattern, sum };
   }
   function fulfilOrder(state, orderIdx, potIdxs) {
     const pay = orderPayout(state, orderIdx, potIdxs);
@@ -2154,7 +2450,7 @@ const TGCore = (() => {
     // it outranks the ordinary delight, because it is the whole point
     if (def.patternDelight && pay.hasPattern) reaction = def.patternDelight;
     if (pay.disliked) reaction += ' The ' + colourName(def.dislike) + ' one isn’t a favourite — but it’s thanked for, warmly, all the same.';
-    return { payout: pay.total, base: pay.base, bonus: pay.bonus, pieceBonus: pay.pieceBonus,
+    return { payout: pay.total, base: pay.base, bonus: pay.bonus, trustBonus: pay.trustBonus, pieceBonus: pay.pieceBonus,
              piece: order.piece || null, bonusHit: pay.bonusHit, patternHit: pay.hasPattern,
              disliked: pay.disliked, reaction, villager: order.villager };
   }
@@ -2246,6 +2542,34 @@ const TGCore = (() => {
     return { kind: 'seed', name: e.name };
   }
 
+  // THE OPENING BENCH (Critic Fix 1 — compress the front): a new
+  // garden is INHERITED, not bare. The previous keeper left the
+  // three starters growing at staggered stages, so a first session
+  // teaches the whole game in the game's own order: an order is
+  // already waiting, two blooms stand ready to cross on the first
+  // morning, a bud opens on the second, and a crossed seed planted
+  // on day one makes the first discovery inside the week. One pot
+  // is left empty, so the first planting is still the gardener's
+  // own. This is dealt ONLY here, in the new-game constructor —
+  // deserialize never calls it, so a garden in progress is never
+  // touched by it — and no steady-state rule (growth, crossing,
+  // prices, payouts) changes anywhere else.
+  function openingPlant(varietyId, stage) {
+    const v = VARIETIES[varietyId];
+    return { variety: varietyId, colour: v.colour, shape: v.shape, pattern: null,
+      parents: null, ancestryPattern: null, ancestryAge: 0, stage, watered: false, dry: 0 };
+  }
+  function openingBench() {
+    return [
+      openingPlant('sunstar', BLOOM), // in bloom — yellow for Mrs. Abernathy, and a cross parent
+      openingPlant('ember', BLOOM),   // in bloom — the cross's other parent, morning one
+      openingPlant('mooncup', 2),     // a bud — opens on the second morning
+      openingPlant('sunstar', 1),     // a sprout
+      openingPlant('mooncup', 0),     // a seed just in
+      null,                           // one empty pot — the first planting is the gardener's
+    ];
+  }
+
   function starterJournal() {
     const j = {};
     for (const v of Object.values(VARIETIES)) {
@@ -2267,14 +2591,18 @@ const TGCore = (() => {
       dayIndex: 0,              // calendar days elapsed since the garden began (frost grace counts these)
       upgrades: {},             // owned upgrade ids -> true
       glazeOn: false,           // Midnight Glaze worn right now (owned is in upgrades)
+      supplies: { feed: 0, compost: 0 }, // Critic Fix 3: consumable doses in store
+      potTiers: [0, 0, 0, 0, 0, 0],     // Critic Fix 3: each pot's material — 0 terracotta, 1 stoneware, 2 brass-bound
+      framedPots: [false, false, false, false, false, false], // Critic Fix 3: pots sleeping in the cold frame
       lastMorning: null,        // transient: {weather, nipped:[...]} from the latest Next Morning — never saved
       harvested: 0,
       crossCount: 0,
-      pots: Array.from({ length: POT_COUNT }, () => null),
+      pots: openingBench(),
       satchel: [],            // crossed seeds: {colour, shape, pattern, parents, ancestryPattern, ancestryAge}
       journal: starterJournal(),
       seenSeeds: {},          // varietyKey -> true, every crossed seed ever made
       pity: {},               // colour family -> stacks of +10% toward novelty
+      novelty: 0,             // Critic Fix 2: the garden-wide lean — known children since the last new variety
       echoNoted: false,
       lastDiscoveries: [],
       orders: [],             // waiting bouquet orders: {villager, beat, count, arrived}
@@ -2295,7 +2623,9 @@ const TGCore = (() => {
   //        posture:'pinch'|'branch'|null (optional, Pass 3) — the bud-stage choice,
   //        blooms:int (optional, Pass 3) — bloom units standing at BLOOM (2 if branched),
   //        grand:bool (optional, Pass 3) — its single bloom is a grand one,
-  //        viaBees:bool (optional) — grown from a seed the bees crossed }
+  //        viaBees:bool (optional) — grown from a seed the bees crossed,
+  //        fed:bool (optional, Critic Fix 3) — bloom feed in its soil; its blooms sell for more,
+  //        composted:bool (optional, Critic Fix 3) — rich compost unspent in its soil }
   function plant(state, potIdx, varietyId) {
     const v = VARIETIES[varietyId];
     if (!v || potIdx < 0 || potIdx >= potCount(state)) return false;
@@ -2347,7 +2677,7 @@ const TGCore = (() => {
     state.crossCount++;
     const nameA = potName(A), nameB = potName(B);
     const isClone = potKey(A) === potKey(B);
-    let colour, shape, pattern = null, mutated = false, wonder = false, echoed = false, patternFromParent = false;
+    let colour, shape, pattern = null, mutated = false, wonder = false, echoed = false, patternFromParent = false, shapeShifted = false;
 
     if (isClone) { // self-cross: guaranteed exact copy, no mutation roll
       colour = A.colour; shape = A.shape; pattern = A.pattern;
@@ -2357,9 +2687,23 @@ const TGCore = (() => {
       const pair = [A.shape, B.shape].sort().join('|');
       if (pair === 'cup|star') shape = 'frill';
       else shape = rng() < 0.5 ? A.shape : B.shape;
-      // pattern inheritance: a patterned parent passes its pattern ~50%
+      // shape-shift (Critic Fix 2): the child throws a shape the
+      // roll did not give it — one of the other three, honestly
+      // recorded as a mutation. Rare at rest; the novelty lean
+      // (below) makes it likelier the longer the garden has gone
+      // without a discovery.
+      const shapeChance = Math.min(SHAPE_SHIFT_CAP, SHAPE_SHIFT_BASE + (state.novelty || 0) * NOVELTY_SHAPE_STEP);
+      if (rng() < shapeChance) {
+        const others = SHAPES.filter(s => s !== shape);
+        shape = others[Math.floor(rng() * others.length)];
+        shapeShifted = true; mutated = true;
+      }
+      // pattern inheritance: a patterned parent passes its pattern
+      // ~50% — ~75% when BOTH parents carry one (Critic Fix 2: the
+      // wonder road widened at its gate)
       const parentPatterns = [A.pattern, B.pattern].filter(Boolean);
-      if (parentPatterns.length && rng() < PATTERN_INHERIT) {
+      const inheritChance = parentPatterns.length === 2 ? PATTERN_INHERIT_BOTH : PATTERN_INHERIT;
+      if (parentPatterns.length && rng() < inheritChance) {
         pattern = parentPatterns[Math.floor(rng() * parentPatterns.length)];
         patternFromParent = true;
       }
@@ -2373,15 +2717,24 @@ const TGCore = (() => {
         pattern = PATTERNS[Math.floor(rng() * PATTERNS.length)];
         mutated = true;
       }
-      // colour-shift mutation: 8% base, lifted by this family's pity
+      // colour-shift mutation: base rate, lifted by this family's pity
       // stacks — and by heat: on a Heat morning (or any day of the
       // August heatwave) the base is HEAT_SHIFT_MUTATION (24%)
       // instead. The pattern roll above is NOT raised; heat touches
-      // the colour-shift component only.
+      // the colour-shift component only. Critic Fix 2 adds the
+      // garden-wide novelty lean on top: each stack is worth +5%,
+      // earned by every known child since the last discovery.
       const family = colour;
       const pityStacks = state.pity[family] || 0;
       const shiftBase = crossShiftBase(state);
-      const shiftChance = Math.min(0.9, shiftBase + pityStacks * 0.10);
+      let shiftChance = Math.min(0.9, shiftBase + pityStacks * 0.10 + (state.novelty || 0) * NOVELTY_SHIFT_STEP);
+      // A patterned line is restless (Critic Fix 2): when the child
+      // carries a pattern inherited or echoed from a parent, the
+      // colour is likelier to slip its step — and the wonder roll
+      // below rides that slip. This is the wonder road's widening:
+      // wonders still come ONLY from patterned crosses, but a
+      // patterned cross is no longer waiting on a rare slip.
+      if (pattern && patternFromParent) shiftChance = Math.max(shiftChance, PATTERNED_SHIFT_FLOOR);
       if (rng() < shiftChance) {
         mutated = true;
         // Wonders: only a colour-shift on a cross carrying a pattern
@@ -2390,7 +2743,10 @@ const TGCore = (() => {
           colour = WONDER_IDS[Math.floor(rng() * WONDER_IDS.length)];
           wonder = true;
         } else {
-          colour = shiftColour(colour);
+          // a slip falls one step along the wheel, either way
+          // (Critic Fix 2 — one-way slips could only ever reach
+          // half the wheel's new pairings from any given blend)
+          colour = rng() < 0.5 ? shiftColour(colour) : shiftColourDown(colour);
         }
       }
     }
@@ -2401,15 +2757,27 @@ const TGCore = (() => {
                                                                B.ancestryPattern === ancestryPattern ? (B.ancestryAge || 0) + 1 : 99) : 0);
     const seed = { colour, shape, pattern, parents: [nameA, nameB],
                    ancestryPattern, ancestryAge: ancestryPattern ? ancestryAge : 0,
-                   mutated, wonder, echoed };
+                   mutated, wonder, echoed, shapeShifted };
     if (echoed) state.echoNoted = true;
 
-    // pity bookkeeping (clones don't move the bees)
+    // pity bookkeeping (clones don't move the bees) — and the
+    // novelty lean (Critic Fix 2). The two keep different books:
+    // the family pity follows the exact variety (a new pattern on
+    // a known flower still refreshes its family's luck), while the
+    // lean follows the colour-and-shape COMBO — it is spent only
+    // when a genuinely new pairing of colour and shape lands,
+    // because the combo map is the discovery the gardener feels.
     if (!isClone) {
       const key = varietyKey(colour, shape, pattern);
       const known = !!state.journal[key] || !!state.seenSeeds[key];
       if (known) state.pity[colour] = (state.pity[colour] || 0) + 1;
       else state.pity[colour] = 0; // a new-variety outcome resets the family
+      const comboKnown = [null, ...PATTERNS].some(pt => {
+        const ck = varietyKey(colour, shape, pt);
+        return !!state.journal[ck] || !!state.seenSeeds[ck];
+      });
+      if (comboKnown) state.novelty = Math.min(NOVELTY_MAX, (state.novelty || 0) + 1);
+      else state.novelty = 0; // a new colour-and-shape pairing spends the lean
       state.seenSeeds[key] = true;
     }
     return seed;
@@ -2514,6 +2882,8 @@ const TGCore = (() => {
     const changed = [];
     const nipped = [];
     const seeded = [];
+    const compostSaved = [];
+    let seedExtras = 0;
     state.lastDiscoveries = [];
     state.date = addDaysISO(state.date, 1);
     state.dayIndex = (state.dayIndex | 0) + 1;
@@ -2544,6 +2914,17 @@ const TGCore = (() => {
           const sd = rollSeed(state, p, p);
           sd.parents = [name, 'gone to seed'];
           state.satchel.push(sd);
+        }
+        // The seed press (Critic Fix 3): in the press-owner's hand,
+        // a bloom gone to seed sometimes gives a third seed — the
+        // same exact copy, pressed out by the same self-cross path,
+        // on the date-and-pot determinism the bees use.
+        if (ownsUpgrade(state, 'press') &&
+            mulberry32(hashStr('tg-press-' + state.date + '-' + i + '-' + m))() < SEED_PRESS_CHANCE) {
+          const sd = rollSeed(state, p, p);
+          sd.parents = [name, 'gone to seed'];
+          state.satchel.push(sd);
+          seedExtras++;
         }
         seeded.push(name); // once per bloom gone to seed — the plaque counts two seeds apiece
       }
@@ -2581,7 +2962,19 @@ const TGCore = (() => {
     for (let i = 0; i < potCount(state); i++) {
       const p = state.pots[i];
       if (!p) continue;
-      if (p.watered || auto.has(i)) {
+      // Rich compost (Critic Fix 3): a composted plant holds its
+      // moisture — on a morning nobody watered it (and no rain,
+      // gutter or bench did), the compost carries it through as if
+      // watered, for COMPOST_HOLDS mornings a dose, and then it is
+      // spent. While the compost lasts the plant cannot dry out at
+      // all: dry only ever resets.
+      const compostHeld = compostLeft(p) > 0 && !p.watered && !auto.has(i);
+      if (p.watered || auto.has(i) || compostHeld) {
+        if (compostHeld) {
+          p.compostLeft = compostLeft(p) - 1;
+          if (p.compostLeft <= 0) { p.composted = false; p.compostLeft = 0; }
+          compostSaved.push(i);
+        }
         if (p.stage < BLOOM) {
           p.stage++; changed.push(i);
           if (p.stage === BLOOM) {
@@ -2614,12 +3007,13 @@ const TGCore = (() => {
       // back ONE stage — never below the seed stage, never killed,
       // and the journal / satchel / variety are untouched. A plant
       // that reached bloom this very morning is safe. The Brass
-      // Cloche prevents all nipping.
-      if (weather === 'frost' && !cloche && p.stage > 0 && p.stage < BLOOM) {
+      // Cloche prevents all nipping; the cold frame (Critic Fix 3)
+      // shelters its chosen pots the same way, two at a time.
+      if (weather === 'frost' && !cloche && !isFramed(state, i) && p.stage > 0 && p.stage < BLOOM) {
         p.stage--; nipped.push(i);
       }
     }
-    state.lastMorning = { weather, nipped, date: state.date, seeded, bees };
+    state.lastMorning = { weather, nipped, date: state.date, seeded, bees, compost: compostSaved, seedExtras };
     state.morning++;
     // Seasonal set-pieces ride this same morning (Improvement 4).
     // The heatwave needs no arrival — its effect is a pure function
@@ -2681,7 +3075,7 @@ const TGCore = (() => {
   function harvest(state, potIdx) {
     const p = state.pots[potIdx];
     if (!p || p.stage !== BLOOM || freeBlooms(p) < 1) return 0; // every bloom marked — spoken for
-    const pay = saleValue(p);
+    const pay = saleValue(p, state, potIdx);
     state.coins += pay;
     state.harvested++;
     consumeBloom(state, potIdx);
@@ -2731,6 +3125,7 @@ const TGCore = (() => {
     s.glazeOn = false;
     s.lastMorning = null;
     if (!s.setPieces || typeof s.setPieces !== 'object') s.setPieces = {}; // Improvement 4 rides along, no version bump
+    repairGoods(s); // Critic Fix 3 rides along the same way — empty stores, terracotta pots
     s.v = 4;
     return s;
   }
@@ -2758,6 +3153,10 @@ const TGCore = (() => {
         p.watered = !!p.watered; p.dry = p.dry | 0;
         p.toSeed = !!p.toSeed; // Mechanics Pass 1: an older save simply has nothing marked
         p.viaBees = !!p.viaBees; // Mechanics Pass 2: an older save simply has no bee-made plants
+        p.fed = !!p.fed; // Critic Fix 3: an older save simply has nothing fed
+        p.composted = !!p.composted; // Critic Fix 3: nor anything composted
+        p.compostLeft = typeof p.compostLeft === 'number'
+          ? Math.max(0, Math.min(COMPOST_HOLDS, p.compostLeft | 0)) : undefined;
         // Mechanics Pass 3: the bud-stage choice and its shape. An
         // older save has none of it — untouched posture, one bloom,
         // nothing grand. A pre-Pass-3 save's marked bloom (toSeed,
@@ -2775,6 +3174,10 @@ const TGCore = (() => {
       if (!s.journal || typeof s.journal !== 'object') s.journal = starterJournal();
       if (!s.seenSeeds || typeof s.seenSeeds !== 'object') s.seenSeeds = {};
       if (!s.pity || typeof s.pity !== 'object') s.pity = {};
+      // Critic Fix 2: an older save simply has no lean yet — the
+      // field arrives at rest, and every entry already in its
+      // journal stays exactly as history recorded it
+      s.novelty = Math.max(0, Math.min(NOVELTY_MAX, s.novelty | 0));
       s.crossCount = s.crossCount | 0; s.harvested = s.harvested | 0;
       s.echoNoted = !!s.echoNoted; s.lastDiscoveries = [];
       if (s.v === 2) return migrateCalendar(migrateVillage(s)); // Pass 2 save: garden untouched, village + calendar added
@@ -2820,6 +3223,7 @@ const TGCore = (() => {
       if (s.pots.length === POT_COUNT * 2) s.upgrades.bench2 = true; // a 12-pot garden owns the bench by fact
       s.glazeOn = !!s.glazeOn && !!s.upgrades.glaze;
       if (!s.setPieces || typeof s.setPieces !== 'object') s.setPieces = {}; // Improvement 4: spent pieces, by year
+      repairGoods(s); // Critic Fix 3: the fuller shop's state, normalised (see repairGoods)
       s.lastMorning = null;
       s.v = 4;
       return s;
@@ -2828,7 +3232,8 @@ const TGCore = (() => {
 
   return { STAGES, BLOOM, VARIETIES, POT_COUNT, START_COINS, DROOP_AFTER,
            COLOURS, WHEEL, SHAPES, SHAPE_WORD, PATTERNS, WONDER_IDS,
-           PATTERN_MUTATION, SHIFT_MUTATION, PATTERN_INHERIT, ECHO_CHANCE,
+           PATTERN_MUTATION, SHIFT_MUTATION, PATTERN_INHERIT, PATTERN_INHERIT_BOTH, ECHO_CHANCE,
+           SHAPE_SHIFT_BASE, NOVELTY_SHIFT_STEP, NOVELTY_SHAPE_STEP, SHAPE_SHIFT_CAP, NOVELTY_MAX, PATTERNED_SHIFT_FLOOR,
            blendColour, shiftColour, varietyName, varietyKey, valueFor,
            mulberry32, newGame, plant, plantSatchel, water, waterAll, isDrooping,
            cross, pityTotal, nextMorning, harvest, journalCount, markToSeed, unmarkToSeed,
@@ -2842,6 +3247,9 @@ const TGCore = (() => {
            heatwaveOn, isSolstice, crossShiftBase, pieceDone, arriveSetPiece,
            SET_PIECE_ORDERS, SPRING_BONUS, HARVEST_BONUS, HARVEST_COUNT, SOLSTICE_COINS,
            UPGRADES, UPGRADE_IDS, ownsUpgrade, potCount, buyUpgrade, toggleGlaze, autoWatered,
+           TOOL_IDS, SUPPLIES, SUPPLY_IDS, FED_BONUS, COMPOST_HOLDS, compostLeft, supplyCount, buySupply, applyFeed, applyCompost,
+           POT_TIERS, potTier, buyPotTier, COLD_FRAME_SLOTS, isFramed, framedCount, setFramed,
+           SHEARS_GRAND_MULT, grandMult, SEED_PRESS_CHANCE, TRUST_PER_FILL, TRUST_CAP, trustFor,
            serialize, deserialize };
 })();
 // === CORE END ===
@@ -2854,6 +3262,7 @@ let soundOn = localStorage.getItem(SOUND_KEY) !== 'off';
 let pickerPot = -1;
 let crossMode = false;
 let crossPicks = [];
+let pickMode = null; // Critic Fix 3: {kind:'tier', tier} | {kind:'frame'} — the shop's pot-picking errands
 let fulfilMode = false;
 let fulfilOrderIdx = -1;
 let fulfilPicks = [];
@@ -3219,6 +3628,8 @@ function render() {
     line = 'Tomorrow the summer heat settles over the glasshouse for a week — crosses will run hot in the warm glass.';
   else if (fc === 'frost' && TGCore.ownsUpgrade(state, 'cloche'))
     line = 'Frost tomorrow — but the brass cloche will keep every pot safe.';
+  else if (fc === 'frost' && TGCore.ownsUpgrade(state, 'coldframe'))
+    line = 'Frost tomorrow — pots sleeping in the cold frame will be safe; tender sprouts elsewhere will be nipped back a stage, and the bees will keep to the hive.';
   else line = FORECAST_LINE[fc];
   document.getElementById('forecastLine').innerHTML = '<b>' + line + '</b>';
   document.getElementById('coinChip').textContent = '🪙 ' + state.coins;
@@ -3227,7 +3638,10 @@ function render() {
   document.getElementById('journalBtn').textContent = '📖 Journal · ' + TGCore.journalCount(state) + ' of 40+';
   document.getElementById('satchBtn').textContent = '🎒 Satchel · ' + state.satchel.length;
   const bees = TGCore.pityTotal(state);
-  document.getElementById('beeLine').textContent = bees > 0 ? '🐝 the bees seem busy…' : '';
+  const lean = state.novelty || 0;
+  document.getElementById('beeLine').textContent =
+    lean >= 5 ? '🐝 the bees seem busy — the garden feels close to something new…'
+    : bees > 0 ? '🐝 the bees seem busy…' : '';
   document.getElementById('crossBtn').classList.toggle('on', crossMode);
   const bar = document.getElementById('crossBar');
   bar.classList.toggle('open', crossMode);
@@ -3246,14 +3660,24 @@ function render() {
     const preview = fulfilPicks.length === ord.count ? TGCore.orderPayout(state, fulfilOrderIdx, fulfilPicks) : null;
     document.getElementById('fulfilText').textContent =
       'Bouquet for ' + def.name + ': ' + fulfilPicks.length + ' of ' + ord.count + ' blooms picked.' +
-      (preview ? ' It would fetch ' + preview.total + ' 🪙' + (preview.bonusHit ? ' — those are favourites!' : '') : '');
+      (preview ? ' It would fetch ' + preview.total + ' 🪙' + (preview.bonusHit ? ' — those are favourites!' : '') +
+        (preview.trustBonus ? ' ' + def.name + ' trusts your hand — ' + preview.trustBonus + ' 🪙 of it is trust.' : '') : '');
     document.getElementById('fulfilGo').disabled = fulfilPicks.length !== ord.count;
+  }
+  const pbar = document.getElementById('pickBar');
+  pbar.classList.toggle('open', !!pickMode);
+  if (pickMode) {
+    document.getElementById('pickText').textContent = pickMode.kind === 'tier'
+      ? (pickMode.tier === 1 ? 'Stoneware: tap a terracotta pot to dress it in stoneware · 45 🪙.'
+                            : 'Brass-bound: tap a stoneware pot to bind it in brass · 95 🪙.')
+      : 'The cold frame holds two pots, safe from frost: tap a pot to shelter it, or to bring it back out. ' +
+        TGCore.framedCount(state) + ' of 2 sheltered.';
   }
   renderOrders();
   // The bees (Mechanics Pass 2): in normal mode, a bloom with a
   // neighbouring bloom wears a bee — the pair the bees may work
   // tonight. In the picking modes other signals rule, so none show.
-  const beeSet = (!crossMode && !fulfilMode) ? TGCore.beePartners(state) : new Set();
+  const beeSet = (!crossMode && !fulfilMode && !pickMode) ? TGCore.beePartners(state) : new Set();
   document.getElementById('benchHint').style.display = state.pots.every(p => !p) ? '' : 'none';
   potsEl.innerHTML = '';
   pots2El.innerHTML = '';
@@ -3261,7 +3685,14 @@ function render() {
   state.pots.forEach((pot, i) => {
     const b = document.createElement('button');
     let cls = 'pot' + (state.glazeOn ? ' glazed' : '') + (pot && pot.watered ? ' watered' : '') + (pot && TGCore.isDrooping(pot) ? ' droop' : '') + (pot && pot.stage === TGCore.BLOOM ? ' bloom' : '') + (pot && pot.toSeed ? ' toseed' : '');
+    // Critic Fix 3: the pot's own material, its shelter, its compost
+    const tier = TGCore.potTier(state, i);
+    if (tier > 0) cls += ' tier' + tier;
+    if (TGCore.isFramed(state, i)) cls += ' framed';
+    if (pot && pot.composted) cls += ' composted';
     if ((crossMode || fulfilMode) && pot && pot.stage === TGCore.BLOOM && TGCore.freeBlooms(pot) >= 1) cls += ' pickable';
+    if (pickMode && pickMode.kind === 'tier' && tier === pickMode.tier - 1) cls += ' pickable';
+    if (pickMode && pickMode.kind === 'frame') cls += ' pickable';
     const picksArr = crossMode ? crossPicks : fulfilPicks;
     const pickIdxs = []; picksArr.forEach((x, k) => { if (x === i) pickIdxs.push(k); });
     const pickIdx = pickIdxs.length ? pickIdxs[0] : -1;
@@ -3279,7 +3710,8 @@ function render() {
       else if (fulfilMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'in the bouquet' : 'tap to pick for the bouquet') : stageName + ' — only blooms can be picked';
       else if (crossMode) hint = pot.stage === TGCore.BLOOM ? (pickIdx >= 0 ? 'chosen for the cross' : 'tap to choose for the cross') : stageName + ' — blooms can be crossed';
       else if (pot.stage === TGCore.BLOOM) hint = (marks > 0 ? 'one bloom going to seed tonight · ' : '') +
-        (units === 2 ? 'tap to harvest one · +' + TGCore.saleValue(pot) + '🪙' : 'tap to harvest · +' + TGCore.saleValue(pot) + '🪙');
+        (units === 2 ? 'tap to harvest one · +' + TGCore.saleValue(pot, state, i) + '🪙' : 'tap to harvest · +' + TGCore.saleValue(pot, state, i) + '🪙');
+      else if (pot.composted && !pot.watered) hint = 'composted — it grows even unwatered';
       else if (pot.watered) hint = 'watered ✓ growing tonight';
       else if (pot.stage === 2) hint = pot.posture === 'pinch' ? 'pinched — one grand bloom coming'
         : pot.posture === 'branch' ? 'branching — two blooms coming' : 'a bud — pinch it, or let it branch';
@@ -3288,6 +3720,15 @@ function render() {
       const seedTagText = marks === 0 ? 'let it seed'
         : marks < units ? '✓ one to seed · seed both'
         : units === 2 ? '✓ both to seed · undo' : '✓ to seed · undo';
+      // Critic Fix 3: the tending tags — feed and compost offered
+      // while the stores hold a dose, worn deep-green once given.
+      const tendTags = [];
+      if (!crossMode && !fulfilMode && !pickMode) {
+        if (pot.fed) tendTags.push('<span class="tendTag on" data-tend="fed">fed ✓</span>');
+        else if (TGCore.supplyCount(state, 'feed') > 0) tendTags.push('<span class="tendTag" data-tend="feed">feed</span>');
+        if (pot.composted) tendTags.push('<span class="tendTag on" data-tend="composted">composted ✓</span>');
+        else if (TGCore.supplyCount(state, 'compost') > 0) tendTags.push('<span class="tendTag" data-tend="compost">compost</span>');
+      }
       b.innerHTML = '<div class="plant">' + plantSVG(pot, i) + '</div>' +
         (pickIdx >= 0 ? '<div class="pickn' + (pickIdxs.length > 1 ? ' wide' : '') + '">' + pickIdxs.map(k => k + 1).join('·') + '</div>' : '') +
         (pot.watered ? '<div class="drop">💧</div>' : '') +
@@ -3297,13 +3738,16 @@ function render() {
         (pot.stage === 2 && !crossMode && !fulfilMode
           ? '<span class="budTags"><span class="budTag' + (pot.posture === 'pinch' ? ' on' : '') + '" data-posture="pinch">pinch</span>' +
             '<span class="budTag' + (pot.posture === 'branch' ? ' on' : '') + '" data-posture="branch">branch</span></span>' : '') +
+        (tendTags.length ? '<span class="tendTags">' + tendTags.join('') + '</span>' : '') +
         '<div class="soil"></div><div class="clay"></div><div class="saucer"></div>' +
-        '<div class="label">' + name + ' · ' + stageName + (pot.grand ? ' · grand' : '') + (units === 2 ? ' · ×2' : '') + '</div><div class="hint">' + hint + '</div>';
+        '<div class="label">' + name + ' · ' + stageName + (pot.grand ? ' · grand' : '') + (units === 2 ? ' · ×2' : '') + (TGCore.isFramed(state, i) ? ' · in the frame' : '') + '</div><div class="hint">' + hint + '</div>';
     }
     b.addEventListener('click', e => {
       if (e.target && e.target.closest && e.target.closest('.seedTag')) { toggleToSeed(i); return; }
       const bt = e.target && e.target.closest && e.target.closest('.budTag');
       if (bt) { togglePosture(i, bt.dataset.posture); return; }
+      const tt = e.target && e.target.closest && e.target.closest('.tendTag');
+      if (tt) { toggleTend(i, tt.dataset.tend); return; }
       onPot(i);
     });
     (i < TGCore.POT_COUNT ? potsEl : pots2El).appendChild(b);
@@ -3515,7 +3959,11 @@ function openOrderSheet(oi) {
     (ord.piece === 'spring' ? ' This one is the year’s first bouquet, and a ' + (ord.bonus | 0) + ' 🪙 first-bouquet thank-you rides on it.' : '') +
     (ord.piece === 'autumn' ? ' This one is for the café’s harvest table, and a ' + (ord.bonus | 0) + ' 🪙 harvest thank-you rides on it.' : '');
   const learn = document.getElementById('orderLearn');
-  if (learned.length) { learn.style.display = ''; learn.textContent = 'You’ve learned: ' + learned.join(' · ') + '.'; }
+  const trust = TGCore.trustFor(state, ord.villager);
+  const parts = [];
+  if (learned.length) parts.push('You’ve learned: ' + learned.join(' · ') + '.');
+  if (trust > 0) parts.push(def.name + ' trusts your hand — their bouquets fetch ' + Math.round(trust * 100) + '% more.');
+  if (parts.length) { learn.style.display = ''; learn.textContent = parts.join(' '); }
   else learn.style.display = 'none';
   document.getElementById('orderSheet').classList.add('open');
 }
@@ -3540,6 +3988,7 @@ document.getElementById('orderDecline').addEventListener('click', () => {
 function startFulfil(oi) {
   if (!state.orders[oi]) return;
   crossMode = false; crossPicks = [];
+  pickMode = null;
   fulfilMode = true; fulfilOrderIdx = oi; fulfilPicks = [];
   sfxBell();
   toast('Pick ' + state.orders[oi].count + ' blooms for ' + TGCore.VILLAGERS[state.orders[oi].villager].name + '.');
@@ -3554,6 +4003,7 @@ function showReaction(res) {
   document.getElementById('reactionCoins').textContent =
     '+' + res.payout + ' 🪙 for the bouquet' +
     (res.bonus ? ' — including a ' + res.bonus + ' 🪙 thank-you for their favourites (the loved colour and shape)' : '') +
+    (res.trustBonus ? ' — including ' + res.trustBonus + ' 🪙 because ' + def.name + ' trusts your hand' : '') +
     (res.pieceBonus ? ' — including a ' + res.pieceBonus + ' 🪙 ' + (res.piece === 'autumn' ? 'harvest thank-you' : 'first-bouquet thank-you') : '') +
     '. Orders filled for ' + def.name + ' so far: ' + state.villagers[res.villager].filled + '.';
   document.getElementById('reactionSheet').classList.add('open');
@@ -3676,8 +4126,65 @@ function togglePosture(i, posture) {
   save(); render();
 }
 
+/* The fuller shop's tending (Critic Fix 3): a pot's feed / compost
+   tags. A dose is spent the moment it is given; the worn tag then
+   only has words left in it. */
+function toggleTend(i, kind) {
+  const pot = state.pots[i];
+  if (!pot) return;
+  if (kind === 'feed') {
+    if (TGCore.applyFeed(state, i)) { sfxPop(); toast('Fed — its blooms sell for +' + TGCore.FED_BONUS + ' 🪙 apiece.'); }
+    else toast('Already fed — one dose is plenty for one plant.');
+  } else if (kind === 'compost') {
+    if (TGCore.applyCompost(state, i)) { sfxPop(); toast('Composted — two dry mornings are covered.'); }
+    else toast('Already composted — the soil is rich enough.');
+  } else if (kind === 'fed') {
+    toast('Fed — its blooms will sell for ' + TGCore.FED_BONUS + ' 🪙 more apiece when sold.', true);
+  } else if (kind === 'composted') {
+    toast('Composted — it will grow through two unwatered mornings, and cannot droop while the compost lasts.', true);
+  }
+  save(); render();
+}
+
+/* The shop's pot-picking errands (Critic Fix 3): dressing a pot in
+   stoneware or brass, and settling pots into the cold frame. One
+   mode language for both, borrowed from the cross bar. */
+function startPickMode(mode) {
+  crossMode = false; crossPicks = [];
+  if (fulfilMode) endFulfil();
+  pickMode = mode;
+  render();
+}
+function endPickMode() { pickMode = null; render(); }
+document.getElementById('pickCancel').addEventListener('click', endPickMode);
+
 function onPot(i) {
   const pot = state.pots[i];
+  if (pickMode) {
+    if (pickMode.kind === 'tier') {
+      const want = TGCore.POT_TIERS[pickMode.tier];
+      if (TGCore.potTier(state, i) !== pickMode.tier - 1) {
+        toast(pickMode.tier === 1 ? 'That pot is already dressed finer than stoneware.' : 'Brass binds a stoneware pot — dress it in stoneware first.');
+        return;
+      }
+      if (TGCore.buyPotTier(state, i)) {
+        sfxPop();
+        toast(pickMode.tier === 1
+          ? 'Stoneware — this pot’s blooms will sell for a fifth more from now on.'
+          : 'Brass-bound — this pot’s blooms will sell for two-fifths more from now on.');
+        pickMode = null;
+      } else toast('Not enough 🪙 for ' + want.name.toLowerCase() + ' just yet.');
+    } else { // the cold frame: tap shelters, tap again brings out
+      if (TGCore.isFramed(state, i)) {
+        TGCore.setFramed(state, i, false);
+        sfxPop(); toast('Out of the frame — it takes its chances with the rest.');
+      } else if (TGCore.setFramed(state, i, true)) {
+        sfxPop(); toast('Sheltered — frost cannot touch it in the frame.');
+      } else toast('The frame holds two pots — bring one out first.');
+    }
+    save(); render();
+    return;
+  }
   if (fulfilMode) {
     if (!pot) { toast('Empty — a bouquet needs open blooms.'); return; }
     if (pot.stage !== TGCore.BLOOM) { toast('Only open blooms can be picked.'); return; }
@@ -3716,6 +4223,7 @@ function onPot(i) {
 /* ---- crossing controls ---- */
 document.getElementById('crossBtn').addEventListener('click', () => {
   if (fulfilMode) endFulfil();
+  pickMode = null;
   crossMode = !crossMode; crossPicks = [];
   toast(crossMode ? 'Crossing: choose two blooms. Both go into the cross.' : 'Back to tending.');
   render();
@@ -3992,9 +4500,10 @@ document.getElementById('nextBtn').addEventListener('click', () => {
   // Pass 1), on its own plaque for the same reason — the morning
   // toast is one line and a sentence appended to it would clip.
   const seedToast = !lm.seeded || !lm.seeded.length ? null
-    : lm.seeded.length === 1 ? 'The ' + lm.seeded[0] + ' went to seed — two seeds in the satchel.'
+    : (lm.seeded.length === 1 ? 'The ' + lm.seeded[0] + ' went to seed — two seeds in the satchel.'
     : lm.seeded.length === 2 ? 'The ' + lm.seeded[0] + ' and the ' + lm.seeded[1] + ' went to seed — four seeds in the satchel.'
-    : lm.seeded.length + ' blooms went to seed — ' + (lm.seeded.length * 2) + ' seeds in the satchel.';
+    : lm.seeded.length + ' blooms went to seed — ' + (lm.seeded.length * 2) + ' seeds in the satchel.') +
+      (lm.seedExtras ? ' The press coaxed out ' + (lm.seedExtras === 1 ? 'one more.' : lm.seedExtras + ' more.') : '');
   if (seedToast) setTimeout(() => toast(seedToast, true), pieceToast ? 4800 : 2400);
   // A bee gift gets its own word last (Mechanics Pass 2), on a
   // wrapping plaque for the same reason as the seeding news: the
@@ -4007,39 +4516,138 @@ document.getElementById('nextBtn').addEventListener('click', () => {
     2400 + (pieceToast ? 2400 : 0) + (seedToast ? 2400 : 0));
 });
 /* ---- shop ---- */
+/* Critic Fix 3: the shop keeps its card language and grows by
+   FAMILY, the way the seed picker already speaks — a small-caps
+   header over each shelf, so ten-odd goods read as five quiet
+   shelves rather than one long wall. */
+const BUY_STYLE = 'border:1px solid #b98a3e;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:13.5px;cursor:pointer;background:linear-gradient(180deg,#d9ab5e,#b98a3e);color:#3d2a10;font-weight:bold;white-space:nowrap';
+function buyBtnHTML(def) {
+  return '<button class="buyBtn" ' + (state.coins < def.price ? 'disabled' : '') + ' style="' + BUY_STYLE + '">Buy · ' + def.price + ' 🪙</button>';
+}
+function familyHead(text) {
+  const h = document.createElement('h3');
+  h.textContent = text;
+  return h;
+}
+function upgradeRow(id) {
+  const def = TGCore.UPGRADES[id];
+  const owned = TGCore.ownsUpgrade(state, id);
+  const row = document.createElement('div');
+  row.className = 'seedrow';
+  row.dataset.upgrade = id;
+  row.style.cursor = 'default';
+  let right;
+  if (!owned) {
+    right = buyBtnHTML(def);
+  } else if (id === 'glaze') {
+    right = '<button class="glazeBtn" style="border:1px solid #b98a3e;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:13.5px;cursor:pointer;background:transparent;color:#5a4020;white-space:nowrap">' + (state.glazeOn ? 'Wearing it ✓ · tap for terracotta' : 'Wear the glaze') + '</button>';
+  } else {
+    right = '<span class="cost">yours ✓</span>';
+  }
+  row.innerHTML = '<span><b>' + def.name + '</b><span>' + def.blurb + '</span></span><span style="margin-left:auto">' + right + '</span>';
+  const buy = row.querySelector('.buyBtn');
+  if (buy) buy.addEventListener('click', () => {
+    if (TGCore.buyUpgrade(state, id)) {
+      sfxPop();
+      toast(def.name + ' is yours.');
+      save(); render(); openShop();
+    }
+  });
+  const gl = row.querySelector('.glazeBtn');
+  if (gl) gl.addEventListener('click', () => {
+    if (TGCore.toggleGlaze(state)) { save(); render(); openShop(); }
+  });
+  return row;
+}
+function supplyRow(id) {
+  const def = TGCore.SUPPLIES[id];
+  const row = document.createElement('div');
+  row.className = 'seedrow';
+  row.dataset.supply = id;
+  row.style.cursor = 'default';
+  row.innerHTML = '<span><b>' + def.name + '</b><span>' + def.blurb + '</span></span>' +
+    '<span style="margin-left:auto;display:flex;align-items:center;gap:8px"><span class="cost">in store: ' + TGCore.supplyCount(state, id) + '</span>' +
+    '<button class="buyBtn" ' + (state.coins < def.price ? 'disabled' : '') + ' style="' + BUY_STYLE + '">Buy ' + def.pack + ' · ' + def.price + ' 🪙</button></span>';
+  row.querySelector('.buyBtn').addEventListener('click', () => {
+    if (TGCore.buySupply(state, id)) {
+      sfxPop();
+      toast(def.name + ' — ' + def.pack + ' doses in store. Tap a plant’s tag to use one.');
+      save(); render(); openShop();
+    }
+  });
+  return row;
+}
+function potRow(tier) {
+  const def = TGCore.POT_TIERS[tier];
+  const total = TGCore.potCount(state);
+  let dressed = 0, eligible = 0;
+  for (let i = 0; i < total; i++) {
+    const t = TGCore.potTier(state, i);
+    if (t >= tier) dressed++;
+    if (t === tier - 1) eligible++;
+  }
+  const row = document.createElement('div');
+  row.className = 'seedrow';
+  row.dataset.pottier = tier;
+  row.style.cursor = 'default';
+  const blurb = tier === 1
+    ? 'Dress one terracotta pot in satin stoneware. Every bloom it ever grows sells for a fifth more.'
+    : 'Bind one stoneware pot in brass. Every bloom it ever grows sells for two-fifths more.';
+  let right;
+  if (dressed >= total) right = '<span class="cost">every pot dressed ✓</span>';
+  else right = '<span class="cost">' + dressed + ' of ' + total + ' pots</span>' +
+    '<button class="chooseBtn" ' + (state.coins < def.price || eligible === 0 ? 'disabled' : '') + ' style="' + BUY_STYLE + '">Choose a pot · ' + def.price + ' 🪙</button>';
+  row.innerHTML = '<span><b>' + def.name + ' pot</b><span>' + blurb + '</span></span><span style="margin-left:auto;display:flex;align-items:center;gap:8px">' + right + '</span>';
+  const ch = row.querySelector('.chooseBtn');
+  if (ch) ch.addEventListener('click', () => {
+    closeShop();
+    startPickMode({ kind: 'tier', tier });
+    toast(tier === 1 ? 'Tap a terracotta pot to dress it in stoneware.' : 'Tap a stoneware pot to bind it in brass.');
+  });
+  return row;
+}
+function coldFrameRow() {
+  const def = TGCore.UPGRADES.coldframe;
+  const owned = TGCore.ownsUpgrade(state, 'coldframe');
+  const row = document.createElement('div');
+  row.className = 'seedrow';
+  row.dataset.upgrade = 'coldframe';
+  row.style.cursor = 'default';
+  let right;
+  if (!owned) right = buyBtnHTML(def);
+  else right = '<span class="cost">' + TGCore.framedCount(state) + ' of 2 sheltered</span>' +
+    '<button class="shelterBtn" style="' + BUY_STYLE + '">Shelter a pot</button>';
+  row.innerHTML = '<span><b>' + def.name + '</b><span>' + def.blurb + '</span></span><span style="margin-left:auto;display:flex;align-items:center;gap:8px">' + right + '</span>';
+  const buy = row.querySelector('.buyBtn');
+  if (buy) buy.addEventListener('click', () => {
+    if (TGCore.buyUpgrade(state, 'coldframe')) {
+      sfxPop();
+      toast(def.name + ' is yours — shelter the two pots you would most hate to lose.');
+      save(); render(); openShop();
+    }
+  });
+  const sh = row.querySelector('.shelterBtn');
+  if (sh) sh.addEventListener('click', () => {
+    closeShop();
+    startPickMode({ kind: 'frame' });
+    toast('Tap a pot to shelter it — tap a sheltered pot to bring it back out.');
+  });
+  return row;
+}
 function openShop() {
   const list = document.getElementById('shopList');
   list.innerHTML = '';
-  for (const id of TGCore.UPGRADE_IDS) {
-    const def = TGCore.UPGRADES[id];
-    const owned = TGCore.ownsUpgrade(state, id);
-    const row = document.createElement('div');
-    row.className = 'seedrow';
-    row.dataset.upgrade = id;
-    row.style.cursor = 'default';
-    let right;
-    if (!owned) {
-      right = '<button class="buyBtn" ' + (state.coins < def.price ? 'disabled' : '') + ' style="border:1px solid #b98a3e;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:13.5px;cursor:pointer;background:linear-gradient(180deg,#d9ab5e,#b98a3e);color:#3d2a10;font-weight:bold;white-space:nowrap">Buy · ' + def.price + ' 🪙</button>';
-    } else if (id === 'glaze') {
-      right = '<button class="glazeBtn" style="border:1px solid #b98a3e;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:13.5px;cursor:pointer;background:transparent;color:#5a4020;white-space:nowrap">' + (state.glazeOn ? 'Wearing it ✓ · tap for terracotta' : 'Wear the glaze') + '</button>';
-    } else {
-      right = '<span class="cost">yours ✓</span>';
-    }
-    row.innerHTML = '<span><b>' + def.name + '</b><span>' + def.blurb + '</span></span><span style="margin-left:auto">' + right + '</span>';
-    const buy = row.querySelector('.buyBtn');
-    if (buy) buy.addEventListener('click', () => {
-      if (TGCore.buyUpgrade(state, id)) {
-        sfxPop();
-        toast(def.name + ' is yours.');
-        save(); render(); openShop();
-      }
-    });
-    const gl = row.querySelector('.glazeBtn');
-    if (gl) gl.addEventListener('click', () => {
-      if (TGCore.toggleGlaze(state)) { save(); render(); openShop(); }
-    });
-    list.appendChild(row);
-  }
+  list.appendChild(familyHead('For the glasshouse · bought once'));
+  for (const id of TGCore.UPGRADE_IDS) list.appendChild(upgradeRow(id));
+  list.appendChild(familyHead('Feeds & soils · used up as you garden'));
+  for (const id of TGCore.SUPPLY_IDS) list.appendChild(supplyRow(id));
+  list.appendChild(familyHead('Tools · bought once'));
+  for (const id of ['shears', 'press']) list.appendChild(upgradeRow(id));
+  list.appendChild(familyHead('Pots · dressed one at a time'));
+  list.appendChild(potRow(1));
+  list.appendChild(potRow(2));
+  list.appendChild(familyHead('The cold frame'));
+  list.appendChild(coldFrameRow());
   document.getElementById('shop').classList.add('open');
 }
 function closeShop() { document.getElementById('shop').classList.remove('open'); }
