@@ -491,3 +491,24 @@
   .jp-numdisp{min-height:56px;font-size:34px;padding:4px}
   .jp-betchip{min-height:44px;font-size:15px}
 }
+
+/* ============================================================
+   PASS 4 (2026-12-04): the 360px name wrap — the last audit
+   leftover. Defect 12's reclaim won a ~94px name column at
+   390px wide, but at 360px the same bar leaves only ~71px and
+   fitPadName's 9px floor still can't fit a 14-char name (its
+   ink is ~82px), so the name fell to the .wrapped two-line
+   break. This block reclaims the rest of the bar's room at
+   <=370px, scoped to the pill-carrying bars that starve the
+   column: gaps 6->4, medallion 46->36, place disc 43->36,
+   countdown pill 54->46 wide with 16px type, score to 15.5px.
+   The column lands ~112px — the longest name the join form
+   allows fits whole on one line at ~12px, no element removed
+   and the pill-less bet bar keeps its geometry. */
+@media (max-width:370px){
+  #scr-join .jp-id:has(.jp-id-secs){gap:4px}
+  #scr-join .jp-id:has(.jp-id-secs) .jp-id-ava{width:36px}
+  #scr-join .jp-id:has(.jp-id-secs) .jp-id-place{min-width:36px;height:36px;font-size:13px;padding:0 5px}
+  #scr-join .jp-id:has(.jp-id-secs) .jp-id-score{font-size:15.5px}
+  #scr-join .jp-id:has(.jp-id-secs) .jp-id-secs{min-width:46px;font-size:16px;padding:4px 7px}
+}
