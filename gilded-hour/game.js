@@ -13109,6 +13109,9 @@
         (betCap > 3 ? '<div class="jp-longshot">LONG SHOT · RIDE UP TO ' + betCap + ' CHIPS</div>' : "") +
         '<div class="jp-chipstack" id="jpChipStack"></div>' +
         '<div class="jp-betamt" id="jpBetAmt"></div>' +
+        /* GAME PAD PASS (2026-12-04): one-tap chip buttons for the
+           standard bets; the steppers stay for long-shot caps */
+        '<div class="jp-betchips" id="jpBetChips">' + [1, 2, 3].filter(function (n) { return n <= betCap; }).map(function (n) { return '<button class="jp-betchip" data-chips="' + n + '">' + n + (n === 1 ? " CHIP" : " CHIPS") + "</button>"; }).join("") + "</div>" +
         '<div class="jp-betrow"><button class="jp-step" id="jpBetMinus" aria-label="One chip less">−</button>' +
         '<button class="jp-step" id="jpBetPlus" aria-label="One chip more">+</button></div></div>' +
         '<button class="btn-gold jp-lockbtn" id="jpBetLock">' + (effBet != null ? "CHANGE MY BET" : "LOCK IN MY BET") + "</button>" +
@@ -13123,11 +13126,17 @@
           stack.classList.toggle("many", JP.betSel >= 4);
         }
         if (amt) amt.textContent = JP.betSel + (JP.betSel === 1 ? " CHIP" : " CHIPS") + " · " + money(JP.betSel * 100);
+        main.querySelectorAll(".jp-betchip").forEach(function (b) {
+          b.classList.toggle("sel", parseInt(b.getAttribute("data-chips"), 10) === JP.betSel);
+        });
         /* The minimal pad: no projection line here any more — the
            standings story is the big screen's to tell (the G3 model
            jpProjLine stays in the file, unrendered on the pad). */
       };
       paintBet();
+      main.querySelectorAll(".jp-betchip").forEach(function (b) {
+        b.addEventListener("click", function () { Snd.ensure(); JP.betSel = parseInt(b.getAttribute("data-chips"), 10); paintBet(); });
+      });
       $("jpBetMinus").addEventListener("click", function () { JP.betSel = Math.max(1, JP.betSel - 1); paintBet(); });
       $("jpBetPlus").addEventListener("click", function () { JP.betSel = Math.min(betCap, JP.betSel + 1); paintBet(); });
       $("jpBetLock").addEventListener("click", function () {
@@ -13195,14 +13204,32 @@
       } else if (d.q.kind === "num") {
         if (JP.sentNum && JP.sentNum.qid !== d.q.qid) JP.sentNum = null;
         var effNum = s.yourNum != null ? s.yourNum : (JP.sentNum ? JP.sentNum.num : null);
+        /* GAME PAD PASS (2026-12-04): the number question gets a
+           real game-pad keypad — big keys on the glass, no system
+           keyboard. The entry lives on JP (not in a DOM input), so
+           a repaint mid-entry can never eat it. */
+        if (JP._numQid !== d.q.qid) { JP._numQid = d.q.qid; JP._numEntry = effNum != null ? String(effNum) : ""; }
+        var jpKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"];
         main.innerHTML = '<div class="jp-pad">' + padTop +
           '<div class="jp-numpad">' +
-          '<input id="jpNum" class="jp-num" type="number" inputmode="decimal" placeholder="Your number" value="' + (numKeep != null ? esc(numKeep) : (effNum != null ? effNum : "")) + '">' +
+          '<div class="jp-numdisp" id="jpNumDisp">' + (JP._numEntry ? esc(JP._numEntry) : '<span class="jp-numhint">YOUR NUMBER</span>') + "</div>" +
           '<div class="jp-numstate" id="jpNumState">' + (effNum != null ? "SENT · <b>" + effNum + "</b> — send a new one to change it" : "CLOSEST NUMBER TAKES IT · <span id=\"jpCount\">" + (d.q.answersIn || 0) + " / " + s.players.filter(Boolean).length + " IN</span>") + "</div>" +
+          '<div class="jp-keypad">' + jpKeys.map(function (k) { return '<button class="jp-key" data-k="' + k + '">' + k + "</button>"; }).join("") + "</div>" +
           '<button class="btn-gold jp-sendbig" id="jpNumSend">SEND NUMBER</button>' + "</div></div>";
         entPadApply(main, padEnt);
+        main.querySelectorAll(".jp-key").forEach(function (b) {
+          b.addEventListener("click", function () {
+            Snd.ensure();
+            var k = b.getAttribute("data-k");
+            if (k === "⌫") JP._numEntry = JP._numEntry.slice(0, -1);
+            else if (k === ".") { if (JP._numEntry.indexOf(".") < 0) JP._numEntry += "."; }
+            else if (JP._numEntry.replace(".", "").length < 9) JP._numEntry += k;
+            var disp = $("jpNumDisp");
+            if (disp) disp.innerHTML = JP._numEntry ? esc(JP._numEntry) : '<span class="jp-numhint">YOUR NUMBER</span>';
+          });
+        });
         $("jpNumSend").addEventListener("click", function () {
-          var v = parseFloat($("jpNum").value);
+          var v = parseFloat(JP._numEntry);
           if (!isFinite(v)) { jpToast("Give a number first."); return; }
           Snd.ensure();
           JP.sentNum = { qid: d.q.qid, num: v };
@@ -13212,7 +13239,6 @@
           var ns = $("jpNumState");
           if (ns) ns.innerHTML = "SENT · <b>" + v + "</b> — send a new one to change it";
         });
-        if (numFocus && $("jpNum")) $("jpNum").focus();
       } else {
         /* The Private Cut (2026-11-23): my snapshot carries the
            fallen pair only when the cut is MINE — another seat's

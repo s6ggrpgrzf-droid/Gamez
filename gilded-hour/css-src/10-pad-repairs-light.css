@@ -444,3 +444,50 @@
   #scr-join .jp-id:has(.jp-id-secs) .jp-phaseword{letter-spacing:.18em}
 }
 
+
+/* ============================================================
+   GAME PAD PASS (2026-12-04, Jimmy's word: "the phone screen
+   should look like a big game pad with a button for each
+   answer"). The answer phase is the pad's whole job: the four
+   answer buttons fill the glass in both orientations, the
+   number question gets a real keypad, and the bet gets one-tap
+   chip buttons. Portrait already stretched the column; the
+   landscape rules in stratum 07 shrank the buttons to content
+   (flex:none, 46px) — this block, later in the cascade, gives
+   the height back. Identity bar, drain bar and pick state stay
+   as the slim furniture around the buttons. */
+/* visual pass (2026-12-04): the lobby hero's longest line ran
+   frame-edge to frame-edge — a breath of side padding */
+.jp-hero .jp-sub{padding-left:10px;padding-right:10px}
+.jp-ans{font-size:clamp(20px,5.8vw,25px)}
+.jp-ans .jp-numb{width:56px;height:56px;font-size:28px}
+.jp-numdisp{width:100%;background:var(--glass-field);box-shadow:inset 0 2px 0 rgba(255,255,255,.1);border:3px solid rgba(255,246,232,.25);border-radius:22px;padding:10px;color:var(--cream);font-weight:700;font-size:clamp(40px,12vw,56px);text-align:center;min-height:84px;display:flex;align-items:center;justify-content:center}
+.jp-numhint{color:rgba(255,246,232,.34);font-size:clamp(19px,5.5vw,26px);font-weight:600;letter-spacing:.03em}
+.jp-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.jp-key{min-height:60px;border-radius:18px;border:2px solid rgba(255,246,232,.18);background:linear-gradient(180deg,rgba(255,246,232,.13),rgba(255,246,232,.05));color:var(--cream);font-family:inherit;font-weight:700;font-size:27px;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s ease,box-shadow .08s ease}
+.jp-key:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.jp-betchips{display:flex;gap:10px;margin-top:12px}
+.jp-betchip{flex:1;min-height:56px;border-radius:16px;border:2px solid rgba(255,246,232,.2);background:linear-gradient(180deg,rgba(255,246,232,.12),rgba(255,246,232,.04));color:var(--cream);font-family:inherit;font-weight:700;font-size:16px;letter-spacing:.04em;white-space:nowrap;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s ease,box-shadow .08s ease}
+.jp-betchip:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.jp-betchip.sel{background:linear-gradient(180deg,#F4E3B2,#DFC078);color:#431A04;border-color:#F0DCA3;box-shadow:0 0 0 3px rgba(240,220,163,.35),0 5px 0 rgba(0,0,0,.35)}
+@media (max-height:500px){
+  /* landscape furniture diet: at 390px tall the id bar, drain
+     bar, pick state and Cut Two button ate half the glass —
+     slimmed here so the buttons, not the furniture, own it */
+  #scr-join .jp-id{padding:2px 10px 2px 8px}
+  #scr-join .jp-id-ava{width:30px;height:30px}
+  #scr-join .jp-barwrap{margin-top:2px;height:6px}
+  #scr-join .jp-pickstate{margin-top:4px;font-size:12px}
+  #scr-join .jp-cut{margin-top:5px;min-height:38px;padding:6px 12px}
+  .jp-pad .jp-answers{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px;margin-top:6px;min-height:0}
+  .jp-pad .jp-ans{height:100%;min-height:0;font-size:19px;padding:8px 12px}
+  /* the YOUR PICK tag clips at the half-width cell's edge in
+     landscape (seen in the visual pass, 2026-12-04) — the gold
+     ring and the pick-state line already carry the news here */
+  .jp-pad .jp-ans.sel .jp-ans-tag{display:none}
+  .jp-pad .jp-ans .jp-numb{width:42px;height:42px;font-size:21px}
+  .jp-keypad{gap:7px}
+  .jp-key{min-height:40px;font-size:21px;border-radius:13px}
+  .jp-numdisp{min-height:56px;font-size:34px;padding:4px}
+  .jp-betchip{min-height:44px;font-size:15px}
+}
