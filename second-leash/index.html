@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Second Leash — an animal shelter game</title>
+<style>
+  :root{
+    --cork:#C79A67; --cork-d:#A97C4C; --wood:#7C5A38;
+    --paper:#FFFDF6; --ink:#33302A; --ink-soft:#6E675A;
+    --pen:#274690; --pen-soft:#DCE6F5; --stamp:#BC3F2E; --stamp-soft:#F9E0DB;
+    --marker-red:#C0392B; --note-y:#FFF0A6; --note-p:#FFD9D2; --note-b:#D6E7FF; --note-g:#DDF0D2;
+    --shadow:0 3px 8px rgba(60,40,15,.28), 0 1px 2px rgba(60,40,15,.22);
+    --hand:"Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+    --r:8px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cork);
+    background-image:
+      radial-gradient(circle at 22% 30%, rgba(120,80,40,.20) 0 2px, transparent 3px),
+      radial-gradient(circle at 68% 62%, rgba(120,80,40,.16) 0 2px, transparent 3px),
+      radial-gradient(circle at 45% 82%, rgba(255,235,200,.14) 0 2px, transparent 3px),
+      radial-gradient(circle at 85% 18%, rgba(120,80,40,.15) 0 2px, transparent 3px),
+      radial-gradient(circle at 10% 70%, rgba(255,235,200,.12) 0 2px, transparent 3px),
+      linear-gradient(160deg,#D2A870,#C79A67 55%,#BC8A54);
+    background-size:190px 190px, 240px 240px, 210px 210px, 260px 260px, 230px 230px, cover;
+    color:var(--ink);
+    font-family:-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    min-height:100vh;
+  }
+  button{font-family:inherit; cursor:pointer;}
+  #app{max-width:1180px; margin:0 auto; padding:12px 12px 44px;}
+
+  /* ---------- the whiteboard sign ---------- */
+  .sign-wrap{display:flex; flex-direction:column; align-items:center; margin:2px 0 10px;}
+  .sign{
+    background:linear-gradient(180deg,#FFFFFF,#F4F7F7);
+    border:7px solid #98A0A4; border-radius:10px; padding:8px 30px 11px; text-align:center;
+    box-shadow:var(--shadow), inset 0 0 24px rgba(140,170,190,.14); position:relative; max-width:94vw;
+  }
+  .sign h1{margin:0; font-family:var(--hand); font-weight:700; color:var(--pen);
+    font-size:clamp(30px,6vw,44px); line-height:1.05; transform:rotate(-1deg);}
+  .sign .sub{margin-top:0; font-family:var(--hand); font-size:clamp(15px,2.6vw,19px);
+    color:var(--marker-red); letter-spacing:.06em; transform:rotate(-.5deg);}
+  .paw{display:none;}
+  /* sticky-note stats */
+  .stats{display:flex; gap:9px; flex-wrap:wrap; justify-content:center; margin-top:13px;}
+  .stat{border:none; border-radius:2px; padding:7px 13px 9px; font-size:13.5px; font-weight:600;
+    box-shadow:0 3px 6px rgba(60,40,15,.25); white-space:nowrap; font-family:var(--hand); font-size:15.5px;
+    background:var(--note-y); transform:rotate(-1.4deg);}
+  .stat:nth-child(2){background:var(--note-p); transform:rotate(1.1deg);}
+  .stat:nth-child(3){background:var(--note-b); transform:rotate(-.7deg);}
+  .stat:nth-child(4){background:var(--note-g); transform:rotate(1.5deg);}
+  .stat:nth-child(5){background:var(--note-y); transform:rotate(-1deg);}
+  .stat b{color:var(--pen);} .stat .neg{color:var(--stamp);}
+  .stat .heart{color:var(--stamp); letter-spacing:1px; font-family:-apple-system,sans-serif; font-size:12px;}
+
+  /* ---------- layout ---------- */
+  #main{display:flex; flex-direction:column; gap:14px;}
+  @media (min-width:820px) and (orientation:landscape){
+    #main{flex-direction:row; align-items:flex-start;}
+    #board-col{flex:1.25 1 0; position:sticky; top:8px;}
+    #panel-col{flex:1 1 0; min-width:330px;}
+  }
+
+  /* ---------- the corkboard & polaroids ---------- */
+  .board{background:linear-gradient(165deg,#CEA26C,#C09056);
+    border:11px solid var(--wood); border-radius:8px;
+    box-shadow:var(--shadow), inset 0 0 34px rgba(90,55,15,.35); padding:14px 13px 16px;}
+  .board h2{display:inline-block; background:var(--paper); color:var(--pen); font-family:var(--hand);
+    font-size:19px; margin:0 0 4px; padding:3px 14px 5px; transform:rotate(-1.2deg);
+    box-shadow:0 2px 5px rgba(60,40,15,.3); border-radius:2px;}
+  .board .board-sub{font-family:var(--hand); font-size:15px; color:#FFF7E4; margin:6px 0 12px;
+    text-shadow:0 1px 2px rgba(90,55,15,.5);}
+  .kennels{display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:11px;}
+  .kennel{background:#FFFFFF; border:none; border-radius:3px; padding:8px 8px 9px;
+    text-align:center; position:relative; box-shadow:0 4px 9px rgba(60,40,15,.32);
+    transform:rotate(-1.1deg);}
+  .kennel:nth-child(3n){transform:rotate(.9deg);}
+  .kennel:nth-child(4n){transform:rotate(-.4deg);}
+  .kennel:nth-child(5n){transform:rotate(1.4deg);}
+  .kennel::before{content:""; position:absolute; top:-9px; left:50%; margin-left:-31px; width:62px; height:19px;
+    background:rgba(243,224,158,.82); transform:rotate(-2deg); border-radius:1px;
+    box-shadow:0 1px 2px rgba(60,40,15,.18); z-index:2;}
+  .kennel.empty{background:rgba(255,253,246,.55); border:2px dashed rgba(255,247,228,.75); color:#FFF3D8;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:128px;
+    font-family:var(--hand); font-size:15px; gap:4px; box-shadow:none;}
+  .kennel.empty::before{display:none;}
+  .kennel.ready{box-shadow:0 4px 9px rgba(60,40,15,.32), 0 0 0 3px rgba(39,70,144,.35);}
+  .kennel.picked{box-shadow:0 4px 9px rgba(60,40,15,.32), 0 0 0 4px var(--stamp);}
+  .kennel button.kennel-tap{all:unset; display:block; width:100%; cursor:pointer;}
+  .kennel .photo{border-radius:2px; padding:7px 0 5px; display:flex; justify-content:center;
+    box-shadow:inset 0 0 0 1px rgba(60,40,15,.08);}
+  .kennel .kname{font-family:var(--hand); font-weight:700; font-size:19px; margin-top:4px; color:var(--ink);
+    transform:rotate(-.6deg);}
+  .kennel .kmeta{font-size:11px; color:var(--ink-soft);}
+  .kennel .days{position:absolute; top:14px; right:9px; font-size:10.5px; color:var(--ink-soft);
+    font-weight:700; z-index:2; background:rgba(255,255,255,.75); padding:0 3px; border-radius:3px;}
+  .stamp{position:absolute; top:36px; left:50%; margin-left:-37px; width:74px; text-align:center;
+    border:3px solid var(--stamp); color:var(--stamp); border-radius:5px; padding:1px 0 2px;
+    font-weight:800; font-size:13.5px; letter-spacing:.14em; transform:rotate(-11deg);
+    background:rgba(255,255,255,.55); opacity:.92; z-index:3; pointer-events:none;}
+  .readybar{height:5px; background:#EFE6D2; border-radius:99px; margin:6px 4px 2px; overflow:hidden;}
+  .readybar i{display:block; height:100%; background:linear-gradient(90deg,#E9B44C,var(--pen)); border-radius:99px;}
+  .readylabel{font-size:10.5px; color:var(--ink-soft);}
+  .chips{display:flex; flex-wrap:wrap; gap:3px; justify-content:center; margin-top:4px;}
+  .chip{font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:2px; background:var(--pen-soft); color:var(--pen);}
+  .chip.need{background:var(--stamp-soft); color:var(--stamp);}
+  .chip.known{background:#FFF3C4; color:#8A6D1F;}
+  .chip.ready-chip{display:none;}
+  .hutches{margin-top:13px;}
+  .care-row{display:flex; gap:4px; justify-content:center; margin-top:6px; flex-wrap:wrap;}
+  .care-btn{border:2px solid var(--pen); background:#fff; border-radius:999px; font-size:11.5px;
+    font-family:var(--hand); font-size:13px; padding:3px 10px 4px; color:var(--pen);}
+  .care-btn:active{transform:scale(.96);}
+  .care-btn.done{background:var(--pen); color:#fff;}
+  .care-btn:disabled{opacity:.35;}
+
+  /* ---------- clipboard panel cards ---------- */
+  .card{background-color:var(--paper);
+    background-image:repeating-linear-gradient(180deg, transparent 0 26px, rgba(39,70,144,.13) 26px 27px);
+    border:1.5px solid #D9CFB8; border-radius:6px; box-shadow:var(--shadow);
+    padding:20px 15px 14px; margin-bottom:13px; position:relative;}
+  .card::before{content:""; position:absolute; top:-11px; left:50%; margin-left:-37px; width:74px; height:21px;
+    background:linear-gradient(180deg,#C7CDD1,#8E979C); border-radius:6px;
+    box-shadow:0 2px 4px rgba(60,40,15,.35), inset 0 1px 0 rgba(255,255,255,.7);}
+  .card h3{margin:0 0 6px; font-family:var(--hand); font-size:21px; color:var(--ink);}
+  .card h3 .kick{display:block; font-family:var(--hand); font-size:14px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--stamp); font-weight:700; margin-bottom:0;}
+  .card p{margin:0 0 8px; font-size:14px; line-height:1.5;}
+  .card p.soft,.soft{color:var(--ink-soft); font-size:13px;}
+  .big-btn{display:block; width:100%; border:none; border-radius:10px; padding:15px;
+    background:linear-gradient(180deg,#3D63B8,var(--pen)); color:#FFF7EC;
+    font-size:17px; font-weight:800; letter-spacing:.02em; box-shadow:0 3px 0 #16294F, var(--shadow);}
+  .big-btn:active{transform:translateY(2px); box-shadow:0 1px 0 #16294F;}
+  .big-btn.green{background:linear-gradient(180deg,#D0553F,var(--stamp)); box-shadow:0 3px 0 #6E2013, var(--shadow);}
+  .big-btn.green:active{box-shadow:0 1px 0 #6E2013;}
+  .big-btn:disabled{opacity:.45;}
+  .ghost-btn{display:block; width:100%; border:2px solid var(--pen); background:rgba(255,255,255,.65);
+    border-radius:10px; padding:11px; font-size:14.5px; font-weight:700; color:var(--pen); font-family:var(--hand); font-size:16px;}
+  .report-line{font-size:13.5px; padding:5px 0; border-bottom:1px dashed rgba(39,70,144,.25); line-height:1.45;}
+  .report-line:last-child{border-bottom:none;}
+  .ledger-line{display:flex; justify-content:space-between; font-size:14px; padding:5px 0; border-bottom:1px dashed rgba(39,70,144,.25);}
+  .ledger-line:last-child{border-bottom:none;}
+  .ledger-line .amt{font-weight:700;} .amt.pos{color:var(--pen);} .amt.neg{color:var(--stamp);}
+  .ledger-total{display:flex; justify-content:space-between; font-size:15.5px; font-weight:800; padding-top:8px;}
+
+  /* ---------- visitors: index cards ---------- */
+  .visitor{border:1.5px solid #D9CFB8; border-radius:4px; padding:10px 12px; margin-bottom:9px;
+    background-color:#FFF;
+    background-image:repeating-linear-gradient(180deg, transparent 0 22px, rgba(39,70,144,.10) 22px 23px);
+    cursor:pointer; transition:box-shadow .15s; transform:rotate(-.4deg);}
+  .visitor:nth-child(even){transform:rotate(.5deg);}
+  .visitor.picked{box-shadow:0 0 0 3px var(--stamp);}
+  .visitor.gone{opacity:.45; cursor:default;}
+  .visitor .vname{font-weight:800; font-size:15.5px; font-family:var(--hand); font-size:18px;}
+  .visitor .vwant{font-size:11px; font-weight:800; color:var(--stamp); text-transform:uppercase; letter-spacing:.08em;}
+  .visitor .vlife{font-size:13px; color:var(--ink-soft); margin-top:2px; line-height:1.4;}
+  .fit-line{display:flex; gap:7px; font-size:13.5px; padding:3.5px 0; line-height:1.35; align-items:baseline;}
+  .fit-line .mark{font-weight:800; width:15px; flex:none; text-align:center; font-family:var(--hand); font-size:16px;}
+  .fit-line.good .mark{color:var(--pen);} .fit-line.bad .mark{color:var(--stamp);}
+  .fit-score{display:inline-flex; align-items:center; justify-content:center; width:64px; height:64px;
+    border:3.5px solid var(--stamp); border-radius:50%; color:var(--stamp);
+    font-family:var(--hand); font-size:29px; font-weight:700; transform:rotate(-6deg);
+    background:rgba(255,255,255,.5);}
+  .fit-word{font-size:13px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;}
+  .letter{background:#FFFEF4; border:1.5px solid #E7DCAE; border-radius:4px; padding:12px 14px;
+    font-size:15.5px; line-height:1.55; margin-bottom:10px; font-family:var(--hand);
+    box-shadow:var(--shadow); transform:rotate(-.5deg);}
+  .letter .from{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--stamp);
+    font-family:-apple-system,"Segoe UI",sans-serif; font-weight:700; margin-bottom:4px;}
+
+  /* ---------- title / ending ---------- */
+  .title-card{text-align:center; padding:32px 22px 22px;}
+  .title-card h2{font-family:var(--hand); font-size:30px; margin:6px 0 8px; color:var(--pen);}
+  .title-card p{max-width:520px; margin:0 auto 10px;}
+  .grade{font-family:var(--hand); font-size:27px; color:var(--stamp); margin:8px 0; transform:rotate(-1.5deg);}
+  .hidden{display:none !important;}
+  @keyframes deal { from { translate: 0 16px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+  @keyframes slam { 0% { scale: 2.2; opacity: 0; } 60% { scale: .92; opacity: .95; } 100% { scale: 1; opacity: .92; } }
+  @keyframes pagein { from { opacity: 0; translate: 0 9px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes toastin { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+  .kennel { animation: deal .45s cubic-bezier(.2,.9,.3,1.2) both; }
+  .stamp { animation: slam .32s ease-out .3s both; }
+  #main { animation: pagein .35s ease both; }
+  .toast { animation: toastin .3s ease both; }
+  .bob { display: inline-block; animation: bob 3.2s ease-in-out infinite; }
+  .stamp-reg { position: absolute; top: 20px; right: 14px; left: auto; margin: 0; width: auto; padding: 2px 11px 3px; }
+  .toast{background:#2F4A3C; color:#F2F5E9; border:4px solid #7C5A38; border-radius:6px;
+    padding:11px 15px; font-size:15.5px; margin-bottom:13px; line-height:1.5; font-family:var(--hand);
+    box-shadow:var(--shadow);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="sign-wrap">
+    <div class="sign">
+      <h1><span class="paw">🐾</span>Second Leash</h1>
+      <div class="sub">Animal Shelter</div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <button id="snd-btn" class="stat" style="margin-top:9px;cursor:pointer" title="Sound on or off"></button>
+  </div>
+  <div id="screen"></div>
+</div>
+<script>
+/*SIM-BEGIN*/
+const SIM = (() => {
+  'use strict';
+  // Seeded PRNG (mulberry32); state lives on the game so saves carry it.
+  function rngNext(g){ g.rngS = (g.rngS + 0x6D2B79F5) >>> 0; let t = g.rngS;
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function ri(g, n){ return Math.floor(rngNext(g) * n); }
+  function pick(g, arr){ return arr[ri(g, arr.length)]; }
+  function chance(g, p){ return rngNext(g) < p; }
+
+  const SEASON_DAYS = 30;
+  const FEES = { dog: 120, cat: 90, rabbit: 45, pig: 30 };
+  const FOOD = { dog: 6, cat: 4, rabbit: 2, pig: 2 };
+  const VET_COST = 45, STAFF_COST = 55, UTILITIES = 18, CARE_HOURS = 6;
+
+  function speciesRoll(g){
+    const r = rngNext(g);
+    if (r < 0.44) return 'dog'; if (r < 0.80) return 'cat';
+    if (r < 0.93) return 'rabbit'; return 'pig';
+  }
+  function isSmall(sp){ return sp === 'rabbit' || sp === 'pig'; }
+
+  function genAnimal(g, C, id){
+    const sp = speciesRoll(g);
+    const traits = C.TRAITS.slice();
+    const t1 = traits.splice(ri(g, traits.length), 1)[0];
+    const t2 = traits.splice(ri(g, traits.length), 1)[0];
+    const needs = [];
+    if (chance(g, 0.34)) needs.push('vet');
+    const vetMajor = needs.includes('vet') && chance(g, 0.3);
+    if (chance(g, 0.42)) needs.push(pick(g, ['training', 'social']));
+    if (needs.length === 0 && chance(g, 0.4)) needs.push(pick(g, ['training', 'social']));
+    return {
+      id, species: sp, name: pick(g, C.NAMES[sp]), sex: chance(g, 0.5) ? 'female' : 'male',
+      age: pick(g, ['young', 'adult', 'adult', 'senior']),
+      coat: ri(g, 6), traits: [t1], hiddenTrait: t2,
+      story: pick(g, C.STORIES), needs, needsDone: [], vetMajor, atClinic: false,
+      careBoost: 0, daysHere: 0, intakeDay: g.day, returned: 0, returnCause: null, returnCauseKey: null, careToday: null,
+    };
+  }
+  function readiness(a){
+    const total = a.needs.length;
+    const frac = total === 0 ? 1 : a.needsDone.length / total;
+    return Math.min(100, Math.round(26 + 58 * frac + a.careBoost));
+  }
+  function isReady(a){ return !a.atClinic && a.needsDone.length >= a.needs.length && readiness(a) >= 55; }
+
+  function newGame(seed, C){
+    const g = { seed, rngS: (seed >>> 0) || 1, day: 1, phase: 'title', cash: 420, rep: 50,
+      kennels: 12, hutches: 4, animals: [], visitors: [], nextId: 1,
+      careLeft: CARE_HOURS, dayFees: 0, dayLedger: [], followUps: [], letters: [],
+      staff: [ { name: 'Rosa Almeida', hand: 'socializer', wage: 28, note: 'Nine years here. The cats vote for her daily.' },
+               { name: 'Marcus Bell', hand: 'trainer', wage: 27, note: 'Former sheepdog man. Patience you can set a watch by.' } ],
+      candidate: null, upgrades: { ken: 0, hut: 0, quiet: false, yard: false },
+      morningReport: [], pendingReturns: [], stats: { placed: 0, great: 0, good: 0, shaky: 0, poor: 0, turnedAway: 0, vetVisits: 0, returns: 0, replaced: 0 },
+      over: false, rescued: false };
+    // Opening residents: a shelter never opens empty.
+    for (let i = 0; i < 5; i++){ const a = genAnimal(g, C, g.nextId++); a.daysHere = 2 + ri(g, 9); g.animals.push(a); }
+    return g;
+  }
+  function hasHand(g, hand){ return g.staff.some(s => s.hand === hand); }
+  function wages(g){ return g.staff.reduce((s, x) => s + x.wage, 0); }
+  function careHours(g){ return CARE_HOURS + Math.max(0, g.staff.length - 2) + (hasHand(g, 'steady') ? 1 : 0); }
+  function vetCost(g, a){ if (a.vetMajor) return hasHand(g, 'vet-tech') ? 65 : 90; return hasHand(g, 'vet-tech') ? 30 : VET_COST; }
+  function genCandidate(g, C){
+    const pool = C.STAFF_POOL.filter(p => !g.staff.some(s => s.name === p.name));
+    if (!pool.length) return null;
+    const p = pick(g, pool); return { name: p.name, hand: p.hand, wage: p.wage, note: p.note };
+  }
+  function hire(g){
+    if (!g.candidate || g.staff.length >= 4 || g.phase !== 'morning') return false;
+    g.staff.push(g.candidate); g.candidate = null; return true;
+  }
+  function buyUpgrade(g, key){
+    const defs = { ken: [180, 240], hut: [90, 130], quiet: [220], yard: [200] };
+    const costs = defs[key]; if (!costs) return false;
+    const level = key === 'ken' ? g.upgrades.ken : key === 'hut' ? g.upgrades.hut : (g.upgrades[key] ? 1 : 0);
+    if (level >= costs.length) return false;
+    const cost = costs[level];
+    if (g.cash < cost || g.phase !== 'morning') return false;
+    g.cash -= cost;
+    if (key === 'ken'){ g.upgrades.ken++; g.kennels += 2; }
+    else if (key === 'hut'){ g.upgrades.hut++; g.hutches += 2; }
+    else g.upgrades[key] = true;
+    return true;
+  }
+  function occupancy(g){ return { big: g.animals.filter(a => !isSmall(a.species)).length,
+                                 small: g.animals.filter(a => isSmall(a.species)).length }; }
+
+  function seasonEvent(g){
+    if (g.day >= 6 && g.day <= 10) return 'kittens';
+    if (g.day === 15) return 'rescue';
+    if (g.day === 20 || g.day === 21) return 'clearance';
+    if (g.day === 26) return 'inspector';
+    return null;
+  }
+  function morningIntake(g, C){
+    g.morningReport = []; g.letters = [];
+    // The season has a shape, and the shelter hears about most of it coming.
+    if (g.day === 5) g.morningReport.push('Word from the vet: the first litters of the year are being born under porches all over the county. <b>Kitten season is coming.</b>');
+    if (g.day === 6) g.morningReport.push('<b>Kitten season.</b> For the next few days, most of what arrives at the door will be small, loud, and feline.');
+    if (g.day === 13) g.morningReport.push('The county called: a hoarding case on Miller Road goes before a judge this week. If it breaks the animals\' way, <b>a van could arrive on day 15</b> — worth having kennels ready.');
+    if (g.day === 18) g.morningReport.push('The Gazette is running the shelter on the front page this weekend: <b>Clear-the-Shelter Days, days 20–21</b> — half fees, the whole town invited. It will be busy. It is meant to be.');
+    if (g.day === 20) g.morningReport.push('<b>Clear-the-Shelter Day One.</b> Half fees, extra visitors, and the Gazette photographer keeps apologising to the cats.');
+    if (g.day === 21) g.morningReport.push('<b>Clear-the-Shelter Day Two.</b> The jar by the door is already heavier than it looks.');
+    if (g.day === 25) g.morningReport.push('A letter from the county: <b>the inspector comes tomorrow.</b> Whatever state the house is in is the state they will see.');
+    if (g.day === 26){
+      if (g.rep >= 55){ g.cash += 150; g.morningReport.push('<b>The inspector came, saw, and wrote it up kindly.</b> A county grant of $150 arrives with the report — "a house run on knowledge of its animals."'); }
+      else { g.choresToday = true; g.morningReport.push('<b>The inspector’s report is fair, and it stings:</b> the isolation room wants a deep clean before anything else. Two care hours today go to the mop. The animals, at least, were all "known by name," which the report calls the whole point.'); }
+    }
+    for (const a of g.animals){ a.daysHere++; a.careToday = null; }
+    // Follow-ups that come due today ride along with the morning.
+    const due = g.followUps.filter(f => f.day === g.day);
+    g.followUps = g.followUps.filter(f => f.day !== g.day);
+    for (const f of due){
+      if (f.kind === 'happy'){ const gift = f.gift || 0; if (gift) g.cash += gift;
+        g.letters.push({ from: f.from, text: f.text, gift }); }
+      else if (f.kind === 'check'){
+        if (chance(g, f.prob)){ g.pendingReturns.push(f);
+          g.letters.push({ from: f.from, text: (C.RETURN_TEXT[f.causeKey] || C.RETURN_TEXT.fallback).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
+        else if (f.quality === 'workable'){ g.letters.push({ from: f.from, text: pick(g, C.LETTERS_SETTLING).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
+        else { g.rep = Math.min(100, g.rep + 1);
+          g.letters.push({ from: f.from, text: pick(g, C.LETTERS_HELD).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
+      }
+      else { g.letters.push({ from: f.from, text: f.text, gift: 0 }); if (f.rep) g.rep = Math.max(0, g.rep + f.rep); }
+    }
+    // Animals coming back take the first space that fits them.
+    const stillWaiting = [];
+    for (const f of g.pendingReturns){
+      const a = f.animal, occ = occupancy(g);
+      const full = isSmall(a.species) ? occ.small >= g.hutches : occ.big >= g.kennels;
+      if (full){ stillWaiting.push(f);
+        g.morningReport.push(`<b>${a.name}</b> is coming back to us, but there's no room tonight — our partner shelter is keeping them safe until a space opens.`); }
+      else {
+        if (a.hiddenTrait){ a.traits.push(a.hiddenTrait); a.hiddenTrait = null; }
+        a.careBoost = Math.max(0, a.careBoost - 25);
+        if (!a.needs.includes('social')) a.needs.push('social');
+        a.needsDone = a.needsDone.filter(n => n !== 'social');
+        a.returned = (a.returned || 0) + 1; a.returnCause = f.causeText; a.returnCauseKey = f.causeKey;
+        a.careToday = null; a.intakeDay = g.day;
+        g.animals.push(a); g.stats.returns++; g.rep = Math.max(0, g.rep - 2);
+        g.morningReport.push(`<b>${a.name}</b> came back this morning. ${f.causeText} The fee stays with the animals — and now we know what the right home has to be.`);
+      }
+    }
+    g.pendingReturns = stillWaiting;
+    const ev = seasonEvent(g);
+    let n = chance(g, 0.72) ? 1 + (chance(g, 0.3) ? 1 : 0) : 0;
+    if (ev === 'kittens') n = 1 + (chance(g, 0.45) ? 1 : 0);
+    if (ev === 'rescue') n = 4;
+    for (let i = 0; i < n; i++){
+      const a = genAnimal(g, C, g.nextId++);
+      if (ev === 'kittens'){ a.species = 'cat'; a.name = pick(g, C.NAMES.cat); if (chance(g, 0.7)) a.age = 'young'; }
+      if (ev === 'rescue'){ a.story = 'the Miller Road rescue — one of forty animals from one house';
+        if (i === 0){ if (!a.needs.includes('vet')) a.needs.push('vet'); a.vetMajor = true; }
+        else if (a.needs.length === 0) a.needs.push(pick(g, ['social', 'training'])); }
+      const occ = occupancy(g);
+      const full = isSmall(a.species) ? occ.small >= g.hutches : occ.big >= g.kennels;
+      if (full){ g.stats.turnedAway++;
+        g.morningReport.push(`No room for a ${C.SPECIES_LABEL[a.species]} who arrived this morning — our partner shelter across the county took them in. A full house is a good problem, until it isn't.`); }
+      else { g.animals.push(a);
+        g.morningReport.push(ev === 'rescue'
+          ? `<b>${a.name}</b> the ${C.SPECIES_LABEL[a.species]} came in with the Miller Road van. Forty animals, one house — the county thanks this shelter by name.`
+          : `<b>${a.name}</b> the ${C.SPECIES_LABEL[a.species]} arrived — ${a.story}.`); }
+    }
+    if (g.morningReport.length === 0) g.morningReport.push('A quiet night. Nobody new at the door — the residents slept in.');
+    for (const a of g.animals){ if (a.atClinic){ a.atClinic = false; if (!a.needsDone.includes('vet')) a.needsDone.push('vet');
+        a.careBoost += 6; g.morningReport.push(`<b>${a.name}</b> is back from the clinic — groggy, patched, and entirely fine.`); }
+      if (g.upgrades.quiet && a.traits.includes('shy')) a.careBoost += 4; }
+    if (!g.candidate && g.staff.length < 4 && chance(g, 0.65)) g.candidate = genCandidate(g, C);
+    g.careLeft = Math.max(2, careHours(g) - (g.choresToday ? 2 : 0)); g.choresToday = false; g.phase = 'morning';
+    return g;
+  }
+
+  function assignCare(g, animalId, action){
+    const a = g.animals.find(x => x.id === animalId);
+    if (!a || g.phase !== 'morning' || a.careToday || g.careLeft <= 0) return false;
+    if (a.atClinic) return false;
+    if (action === 'vet'){ if (!a.needs.includes('vet') || a.needsDone.includes('vet')) return false;
+      const cost = vetCost(g, a); if (g.cash < cost) return false; g.cash -= cost; g.stats.vetVisits++;
+      if (a.vetMajor){ a.atClinic = true; }
+      else { a.needsDone.push('vet'); a.careBoost += 4; } }
+    else if (action === 'train'){ if (!a.needs.includes('training') || a.needsDone.includes('training')) return false;
+      a.needsDone.push('training'); a.careBoost += 4 + (hasHand(g, 'trainer') ? 6 : 0) + (g.upgrades.yard ? 8 : 0); }
+    else if (action === 'social'){ if (a.needs.includes('social') && !a.needsDone.includes('social')) a.needsDone.push('social');
+      if (a.hiddenTrait){ a.traits.push(a.hiddenTrait); a.hiddenTrait = null; }
+      a.careBoost += 6 + (hasHand(g, 'socializer') ? 6 : 0); }
+    else if (action === 'rest'){ a.careBoost += 5; }
+    else return false;
+    a.careToday = action; g.careLeft--;
+    return true;
+  }
+
+  function genVisitor(g, C, id){
+    const home = pick(g, ['apartment', 'house', 'house', 'farm']);
+    const life = { home, hoursAway: pick(g, [2, 4, 6, 8, 9]), kids: chance(g, 0.34),
+                   otherPets: chance(g, 0.3), energy: chance(g, 0.5) ? 'calm' : 'active' };
+    const wants = chance(g, 0.45) ? 'any' : speciesRoll(g);
+    const secret = chance(g, 0.5) ? pick(g, ['night-shift', 'first-pet', 'experienced', 'yard', 'home-all-day', 'travels']) : null;
+    return { id, name: pick(g, C.PEOPLE), life, wants, note: pick(g, C.VISITOR_NOTES), secret, done: false };
+  }
+  function openDoors(g, C){
+    const count = 2 + Math.floor(g.rep / 34) + (chance(g, 0.4) ? 1 : 0) + (seasonEvent(g) === 'clearance' ? 2 : 0);
+    g.visitors = []; for (let i = 0; i < count; i++) g.visitors.push(genVisitor(g, C, i + 1));
+    g.dayFees = 0; g.letters = []; g.phase = 'open'; return g;
+  }
+
+  function fitFor(a, v, C){
+    const lines = []; let score = 52; const L = v.life;
+    const all = a.traits.slice();
+    const add = (pts, text, k) => { score += pts; lines.push({ good: pts >= 0, text, k, pts }); };
+    if (v.wants !== 'any' && v.wants !== a.species){
+      add(-26, `Came in asking for a ${C.SPECIES_LABEL[v.wants]} — this is a ${C.SPECIES_LABEL[a.species]}.`, 'species'); }
+    else if (v.wants === a.species){ add(6, `Came in hoping for a ${C.SPECIES_LABEL[a.species]}.`, 'species'); }
+    const has = t => all.includes(t);
+    const effHours = v.secret === 'home-all-day' ? 2 : L.hoursAway;
+    if (v.secret === 'home-all-day') add(4, 'Home nearly all day — company whenever it\'s wanted.', 'alone');
+    if (L.kids){ if (has('gentle') || has('cuddly') || has('playful')) add(12, 'Easy and kind with the kids along today.', 'kids');
+      if (has('shy')) add(-9, 'Shy animals can find small children a lot.', 'kids');
+      if (has('rowdy')) add(-5, 'Rowdy plus little kids is a handful.', 'kids'); }
+    if (effHours >= 8){ if (has('independent')) add(11, 'Content alone through a long workday.', 'alone');
+      if (has('cuddly')) add(-9, 'A cuddler left alone nine hours gets lonely.', 'alone');
+      if (a.age === 'young') add(-8, 'The young ones need somebody around more than this.', 'alone'); }
+    if (L.home === 'apartment'){
+      if (has('vocal')) add(-10, 'Thin apartment walls, a voice like that — the neighbours will write letters.', 'noise');
+      if (has('rowdy')){ if (v.secret === 'yard') add(4, 'A real yard behind the apartment — room to burn it off.', 'space');
+        else add(-7, 'A lot of animal for a small apartment.', 'space'); }
+      if (has('senior-soul') || a.age === 'senior') add(8, 'A quiet senior settles into apartment life beautifully.', 'space'); }
+    if (L.home === 'farm'){ if (has('rowdy') || has('playful')) add(10, 'Room to run — a farm is this one\'s idea of heaven.', 'space');
+      if (has('shy')) add(3, 'Farms are quiet. A shy one can breathe out there.', 'space'); }
+    if (L.otherPets){ if (has('gentle')) add(7, 'Gentle with the animals already at home.', 'pets');
+      if (has('independent')) add(-5, 'Prefers to be the only animal in the story.', 'pets'); }
+    if (L.energy === 'active' && (has('playful') || has('rowdy'))) add(7, 'Energy to match an active house.', 'energy');
+    if (L.energy === 'calm' && has('rowdy')) add(-7, 'A calm house, a rowdy heart — somebody will compromise, and it won\'t be the animal.', 'energy');
+    if (a.age === 'senior' && L.energy === 'calm') add(6, 'Two old souls, same speed.', 'energy');
+    // What the desk learns by talking:
+    if (v.secret === 'night-shift' && has('vocal')) add(-10, 'Sleeps days, works nights — a voice like that at noon is a real problem.', 'noise');
+    if (v.secret === 'first-pet'){ if (has('rowdy')) add(-6, 'First pet, ever — rowdy is a steep learning curve.', 'energy');
+      if (has('gentle')) add(5, 'First pet, and a gentle one is the kindest way to learn.', 'energy'); }
+    if (v.secret === 'experienced'){ if (has('rowdy')) add(6, 'Has raised rowdy ones before — knows the whole job.', 'energy');
+      if (has('shy')) add(4, 'Patient with shy ones. Has done this before.', 'kids'); }
+    if (v.secret === 'travels'){ if (has('independent')) add(7, 'Travels for work — an independent one takes the sitter in stride.', 'alone');
+      if (has('cuddly')) add(-5, 'Travels for work — a cuddler counts the suitcase days.', 'alone'); }
+    // A returned animal carries its history into every new match.
+    if (a.returned > 0 && a.returnCauseKey){
+      const repeat = lines.filter(l => !l.good && l.k === a.returnCauseKey);
+      if (repeat.length) add(-8, `Careful — last time, this is what went wrong: ${a.returnCause}`, 'history');
+    }
+    if (lines.length === 0) lines.push({ good: true, text: 'Nothing stands out either way — an ordinary, workable match.', k: 'none', pts: 0 });
+    score = Math.max(4, Math.min(97, score));
+    const word = score >= 80 ? 'A match' : score >= 62 ? 'Promising' : score >= 45 ? 'Workable' : score >= 30 ? 'Shaky' : 'A mistake';
+    return { score, word, lines };
+  }
+
+  function adopt(g, C, animalId, visitorId){
+    const a = g.animals.find(x => x.id === animalId);
+    const v = g.visitors.find(x => x.id === visitorId);
+    if (!a || !v || v.done || g.phase !== 'open' || !isReady(a)) return null;
+    const fit = fitFor(a, v, C);
+    let fee = FEES[a.species];
+    if (fit.score >= 80){ fee += 25; }
+    const clearance = seasonEvent(g) === 'clearance';
+    if (clearance) fee = Math.round(fee / 2);
+    if (a.returned > 0) g.stats.replaced = (g.stats.replaced || 0) + 1;
+    g.cash += fee; g.dayFees += fee;
+    const quality = fit.score >= 80 ? 'great' : fit.score >= 62 ? 'good' : fit.score >= 45 ? 'workable' : fit.score >= 30 ? 'shaky' : 'poor';
+    g.stats.placed++;
+    if (quality === 'great'){ g.stats.great++; g.rep = Math.min(100, g.rep + 4 + (clearance ? 1 : 0)); }
+    else if (quality === 'good'){ g.stats.good++; g.rep = Math.min(100, g.rep + 2); }
+    else if (quality === 'workable'){ g.stats.shaky++; }
+    else if (quality === 'shaky'){ g.stats.shaky++; g.rep = Math.max(0, g.rep - 2); }
+    else { g.stats.poor++; g.rep = Math.max(0, g.rep - 5); }
+    const when = Math.min(g.day + 4, SEASON_DAYS);
+    if (quality === 'great' || quality === 'good'){
+      const gift = quality === 'great' && chance(g, 0.55) ? 20 + ri(g, 40) : 0;
+      g.followUps.push({ day: when, kind: 'happy', from: `${v.name} & ${a.name}`, gift,
+        text: pick(g, C.LETTERS_HAPPY).replace('{A}', a.name).replace('{V}', v.name) + (gift ? ` They tucked $${gift} into the donation jar.` : '') });
+    } else {
+      // The match goes out the door — and the season will hear how it held.
+      const negs = fit.lines.filter(l => !l.good).sort((x, y) => x.pts - y.pts);
+      const cause = negs.length ? negs[0] : { k: 'none', text: 'No single reason — the fit just never settled.' };
+      let prob = quality === 'workable' ? 0.25 : quality === 'shaky' ? 0.45 : 0.65;
+      if (v.secret === 'experienced') prob *= 0.5;
+      if (v.secret === 'first-pet') prob = Math.min(0.85, prob * 1.3);
+      const snapshot = JSON.parse(JSON.stringify(a));
+      g.followUps.push({ day: when, kind: 'check', quality, prob, animal: snapshot,
+        adopter: v.name, from: `${v.name} & ${a.name}`, causeKey: cause.k, causeText: cause.text });
+    }
+    g.animals = g.animals.filter(x => x.id !== animalId);
+    v.done = true;
+    return { fee, quality, fit };
+  }
+
+  function closeDay(g, C){
+    const lines = [];
+    if (g.dayFees > 0) lines.push({ label: 'Adoption fees', amt: g.dayFees });
+    let food = 0; for (const a of g.animals) food += FOOD[a.species];
+    if (food > 0){ lines.push({ label: `Food & litter (${g.animals.length} in care)`, amt: -food }); g.cash -= food; }
+    const wz = wages(g); lines.push({ label: `Staff wages (${g.staff.length} on the team)`, amt: -wz }); g.cash -= wz;
+    lines.push({ label: 'Utilities & laundry', amt: -UTILITIES }); g.cash -= UTILITIES;
+    if (seasonEvent(g) === 'clearance'){ lines.push({ label: 'Clear-the-shelter weekend jar', amt: 40 }); g.cash += 40; }
+    if (chance(g, Math.min(0.75, 0.2 + g.rep / 160))){ const d = 10 + ri(g, 45);
+      lines.push({ label: 'Donation jar & online gifts', amt: d }); g.cash += d; }
+    g.dayLedger = lines; g.phase = 'register';
+    if (g.cash < 0 && !g.rescued){ g.rescued = true;
+      lines.push({ label: 'Emergency grant from the county (one time)', amt: 250 }); g.cash += 250; }
+    return g;
+  }
+
+  function nextDay(g, C){
+    if (g.day >= SEASON_DAYS || g.cash < 0){ g.over = true; g.phase = 'over'; return g; }
+    g.day++; return morningIntake(g, C);
+  }
+  function ending(g){
+    const s = g.stats;
+    if (g.cash < 0) return { title: 'The doors close', text: 'The money ran out before the season did. The remaining animals transfer to our partner shelter — every one of them safe, every one of them still waiting. It is the ending nobody here wanted, and the ledger is the ledger.' };
+    if (s.placed >= 22 && g.rep >= 65) return { title: 'The shelter everyone trusts', text: 'By the last day of the season, people were driving in from two counties over — not because the kennels were the newest, but because the matches held. That is the whole secret of this place, and you ran it like you knew.' };
+    if ((s.replaced || 0) >= 2) return { title: 'Second chances, kept', text: 'The animals who came back are the ones this season will be remembered for. Each one was read more carefully the second time, and sent out to the home they had needed all along. Anyone can place an easy dog. This shelter placed the returned ones.' };
+    if (s.great >= 10) return { title: 'The matchmakers', text: 'Ask around town and people do not say the shelter is cheap, or fast, or new. They say: they will know your life and hand you the right animal. Ten great matches in a season is not luck. It is a practice.' };
+    if (s.placed >= 14) return { title: 'A good season\'s work', text: 'The board emptied and filled and emptied again, and most of the names on it went home to stay. The ones still here are fed, known, and waiting — which is not nothing. Around here, it\'s most of everything.' };
+    return { title: 'A quiet season', text: 'Not every season is a story. The animals were fed, the doors stayed open, and a few good matches were made. The work is the work, and it was done with care.' };
+  }
+
+  return { rngNext, ri, pick, chance, newGame, morningIntake, assignCare, openDoors, fitFor, adopt,
+           closeDay, nextDay, ending, readiness, isReady, occupancy, isSmall,
+           hasHand, wages, careHours, vetCost, genCandidate, hire, buyUpgrade, seasonEvent,
+           SEASON_DAYS, FEES, FOOD, VET_COST, CARE_HOURS };
+})();
+/*SIM-END*/
+</script>
+<script>
+/*CONTENT-BEGIN*/
+const CONTENT = {
+  SPECIES_LABEL: { dog: 'dog', cat: 'cat', rabbit: 'rabbit', pig: 'guinea pig' },
+  TRAITS: ['gentle', 'rowdy', 'shy', 'cuddly', 'independent', 'playful', 'vocal', 'senior-soul'],
+  TRAIT_LABEL: { gentle: 'Gentle', rowdy: 'Rowdy', shy: 'Shy', cuddly: 'Cuddly', independent: 'Independent',
+                 playful: 'Playful', vocal: 'Vocal', 'senior-soul': 'Old soul' },
+  NEED_LABEL: { vet: 'Needs the vet', training: 'Needs training', social: 'Needs socializing' },
+  NAMES: {
+    dog: ['Biscuit', 'Maple', 'Hank', 'Pepper', 'Willow', 'Duke', 'Clover', 'Banjo', 'Sadie', 'Otis', 'Juniper', 'Rusty', 'Mabel', 'Boone', 'Hazel', 'Chester'],
+    cat: ['Miso', 'Fig', 'Opal', 'Socks', 'Velvet', 'Pickle', 'Marge', 'Tofu', 'Waffles', 'Pearl', 'Mochi', 'Beans', 'Sylvie', 'Nacho', 'Plum', 'Gnocchi'],
+    rabbit: ['Thistle', 'Bramble', 'Sorrel', 'Parsley', 'Clover', 'Dandelion', 'Burdock', 'Fern'],
+    pig: ['Pudding', 'Nibbles', 'Truffle', 'Biscuit', 'Wicket', 'Sprout', 'Pretzel', 'Muffin'],
+  },
+  PEOPLE: ['June Calloway', 'Marcus Webb', 'Dolores Finch', 'Sam Okafor', 'Rita Delgado', 'Tommy Priest', 'Agnes Whitfield', 'Carl Johanson', 'Betty Lou Harris', 'Frank Delgado', 'Mildred Pace', 'Earl Dobson', 'Grace Lindqvist', 'Walter Boone', 'Fern Alcott', 'Henry Marsh'],
+  STORIES: ['found shivering behind the feed store', 'surrendered when their person moved into care',
+    'brought in by a deputy who couldn\'t leave them on the porch', 'left in a box at the gate with a kind note',
+    'transferred from the county shelter, which is full', 'found wandering the highway rest stop',
+    'surrendered after a divorce — no fault of theirs', 'born under a porch on Route 9 and raised by the neighbourhood'],
+  VISITOR_NOTES: ['Lost their old companion in the spring and the house is too quiet.',
+    'The kids have been asking for a year. Today they finally came.',
+    'First pet of their own, ever. A little nervous, in a good way.',
+    'Says the animal picks the person, not the other way around.',
+    'Retired last month. Looking for a reason to keep a schedule.',
+    'Their last rescue lived to seventeen. They know the whole job.',
+    'Wants company for long walks at first light.',
+    'Brought photos of the yard, the fence, and the couch in question.'],
+  LETTERS_HAPPY: ['{A} has claimed the good chair, the sunny spot, and most of {V}\'s heart. The house feels lived in again.',
+    'A note to say {A} settled in like they\'d always been here. {V} says the shelter matched them better than they\'d have matched themselves.',
+    '{A} sleeps through the night, eats like a champ, and has opinions about the mailman. {V} couldn\'t be happier.',
+    'One week in and {A} already runs the morning routine. {V} writes: "Best decision we\'ve made in years."'],
+  LETTERS_SAD: ['A kind note from {V}: it isn\'t working. {A} is anxious, the house is stressed, and they\'re doing their best — but you can hear the match straining.',
+    '{V} writes with apologies: {A} is lovely, and the fit is wrong. They\'re keeping at it for now, but it reads like a letter written at midnight.',
+    'Word from {V}: {A} has chewed through two remotes and most of a doorframe. They\'re not giving up. Yet.'],
+  HAND_LABEL: { 'vet-tech': 'Vet tech', 'trainer': 'Trainer', 'socializer': 'Socializer', 'steady': 'Steady hands' },
+  HAND_TEXT: { 'vet-tech': 'vet visits cost less, clinic stays included', 'trainer': 'training sessions land deeper',
+    'socializer': 'socializing reaches animals faster', 'steady': 'one more care hour, every single day' },
+  STAFF_POOL: [
+    { name: 'Dr. Priya Nair', hand: 'vet-tech', wage: 38, note: 'Retired from the county clinic. Missed the animals more than the title.' },
+    { name: 'June Kowalski', hand: 'steady', wage: 24, note: 'Nothing rattles her. The nervous dogs lean on her like furniture.' },
+    { name: 'Tommy Reyes', hand: 'trainer', wage: 29, note: 'Young, tireless, and fluent in rowdy.' },
+    { name: 'Agnes Whitfield', hand: 'socializer', wage: 26, note: 'Talks to every kennel like it\'s a front porch. They all come around.' },
+    { name: 'Walter Boone', hand: 'steady', wage: 23, note: 'Fixes the latches, lifts the bags, remembers every name.' },
+    { name: 'Grace Lindqvist', hand: 'vet-tech', wage: 36, note: 'Twenty years of shelter medicine and the gentlest hands in the county.' },
+  ],
+  UPGRADE_DEFS: [
+    { key: 'ken', label: 'Two more kennels', costs: [180, 240], text: 'A converted storage bay. More room means fewer turned away at the door.' },
+    { key: 'hut', label: 'Two more hutches', costs: [90, 130], text: 'The small-animal wall grows. Rabbits notice these things.' },
+    { key: 'quiet', label: 'The quiet room', costs: [220], text: 'A calm room off the corridor. Shy animals settle measurably faster.' },
+    { key: 'yard', label: 'The training yard', costs: [200], text: 'Fenced grass out back. Training sessions out there count double.' },
+  ],
+  SECRET_LABEL: { 'night-shift': 'works nights and sleeps days', 'first-pet': 'has never had a pet before',
+    'experienced': 'has adopted before, more than once', 'yard': 'has a proper fenced yard',
+    'home-all-day': 'is home nearly all day', 'travels': 'travels for work, a week at a time' },
+  RETURN_TEXT: {
+    species: '{V} brought {A} back with a long face: the heart was set on a different animal all along, and {A} knew it. No hard feelings — the fee stays with the animals, and so does the lesson.',
+    kids: '{V} brought {A} back, apologising the whole way: the kids and {A} were simply too much for each other. Everyone is fine. Everyone is tired. The fee stays with the animals.',
+    alone: '{V} brought {A} back: the long hours alone were too long, and {A} spent them unhappy. It wasn\'t neglect — it was arithmetic. The fee stays with the animals.',
+    space: '{V} brought {A} back in tears: "It\'s not the animal, it\'s the square footage." There just wasn\'t room for the life {A} needs. The fee stays with the animals.',
+    noise: '{V} brought {A} back after the third note from the neighbours. A voice like that needs walls of its own. The fee stays with the animals.',
+    energy: '{V} brought {A} back honestly: two different speeds, and neither one could change. Better a true return than a miserable year. The fee stays with the animals.',
+    pets: '{V} brought {A} back: the animals already at home voted no, and their vote counts. Introductions were tried properly. The fee stays with the animals.',
+    fallback: '{V} brought {A} back. No single reason — the fit just never settled, and they cared enough to say so early. The fee stays with the animals.',
+  },
+  LETTERS_SETTLING: ['A note from {V}: {A} is settling — slowly, with negotiations. The couch is shared territory now. It reads like a match learning its shape.',
+    '{V} writes: it isn\'t perfect, and it is working. {A} has a spot, a routine, and opinions. They\'re calling that a win.',
+    'Word from {V}: {A} still tests the fences, literal and otherwise — but they\'re staying, and so is {A}.'],
+  LETTERS_HELD: ['You\'d braced for worse: {V} writes that {A} turned a corner this week. The hard start made the bond, they say. Against the odds, this one held.',
+    'Against your expectations, a good letter from {V}: {A} is home, properly home. Whatever you doubted at the desk, the house disagreed.'],
+};
+/*CONTENT-END*/
+</script>
+<script>
+(function(){
+  'use strict';
+  const C = CONTENT, SKEY = 'second_leash_v1';
+  let G = null, selVisitor = null, selAnimal = null, toast = '';
+  const $ = id => document.getElementById(id);
+  const screen = $('screen'), statsEl = $('stats');
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  const COATS = ['#B5793F', '#8A5A33', '#D9C7A7', '#6E675A', '#3E3A34', '#C96F4A'];
+  const COATS_D = ['#8A5A33', '#5F3D22', '#B39B72', '#4A463F', '#232120', '#9C4F30'];
+  function face(a, size){
+    const c = COATS[a.coat % COATS.length], d = COATS_D[a.coat % COATS_D.length], s = size || 54;
+    const eyes = '<circle cx="38" cy="52" r="4.2" fill="#2E2A24"/><circle cx="62" cy="52" r="4.2" fill="#2E2A24"/>';
+    const noseCol = (a.species === 'rabbit' || a.species === 'pig') ? '#C97B84' : '#2E2A24';
+    const nose = `<ellipse cx="50" cy="63" rx="5" ry="3.6" fill="${noseCol}"/>`;
+    let ears = '', marks = '';
+    if (a.species === 'dog'){
+      const leftEar = (a.coat % 3 === 1) ? d : c, rightEar = (a.coat % 3 === 2) ? d : c;
+      ears = `<path d="M22 30 Q8 44 14 66 Q24 62 28 44 Z" fill="${leftEar}"/><path d="M78 30 Q92 44 86 66 Q76 62 72 44 Z" fill="${rightEar}"/>`;
+      if (a.coat % 3 === 2) marks = `<ellipse cx="63" cy="50" rx="11" ry="9" fill="${d}" opacity=".8"/>`;
+      if (a.coat % 3 === 0) marks = `<circle cx="35" cy="30" r="6" fill="${d}" opacity=".65"/><circle cx="70" cy="72" r="4" fill="${d}" opacity=".5"/>`;
+      if (a.coat % 3 === 1) marks = `<circle cx="30" cy="66" r="2.2" fill="${d}"/><circle cx="36" cy="72" r="2" fill="${d}"/><circle cx="68" cy="68" r="2.2" fill="${d}"/>`;
+    } else if (a.species === 'cat'){
+      ears = `<path d="M26 34 L20 8 L46 22 Z" fill="${c}"/><path d="M74 34 L80 8 L54 22 Z" fill="${c}"/><path d="M27 29 L24 15 L40 23 Z" fill="${d}" opacity=".55"/><path d="M73 29 L76 15 L60 23 Z" fill="${d}" opacity=".55"/>`;
+      if (a.coat % 2 === 1) marks = `<path d="M38 24 q2 7 0 13 M50 21 q2 8 0 15 M62 24 q2 7 0 13" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>`;
+      if (a.coat % 3 === 2) marks = `<path d="M50 21 A34 34 0 0 0 50 89 Z" fill="#FFF6E8" opacity=".5"/>`;
+    } else if (a.species === 'rabbit'){
+      const flop = a.coat % 3 === 1;
+      ears = `<ellipse cx="36" cy="14" rx="7" ry="20" fill="${c}" transform="rotate(-8 36 14)"/><ellipse cx="36" cy="12" rx="3.4" ry="13" fill="#E8B4B8" transform="rotate(-8 36 12)"/>` +
+        (flop ? `<path d="M64 4 Q84 16 78 40 Q66 34 62 20 Z" fill="${c}"/>` : `<ellipse cx="64" cy="14" rx="7" ry="20" fill="${c}" transform="rotate(8 64 14)"/><ellipse cx="64" cy="12" rx="3.4" ry="13" fill="#E8B4B8" transform="rotate(8 64 12)"/>`);
+      if (a.coat % 3 === 2) marks = `<ellipse cx="50" cy="86" rx="16" ry="7" fill="#FFF6E8" opacity=".65"/>`;
+    } else {
+      ears = `<circle cx="24" cy="38" r="9" fill="${d}"/><circle cx="76" cy="38" r="9" fill="${d}"/>`;
+      marks = `<ellipse cx="${a.coat % 2 ? 68 : 32}" cy="42" rx="17" ry="14" fill="${d}" opacity=".75"/>`;
+    }
+    const muzzle = a.species !== 'dog'
+      ? '<ellipse cx="50" cy="64" rx="10" ry="7" fill="rgba(255,255,255,.45)"/>' : '';
+    const senior = a.age === 'senior' ? '<ellipse cx="50" cy="76" rx="13" ry="7" fill="rgba(245,245,240,.6)"/>' : '';
+    const mouth = (a.traits && a.traits.includes('vocal')) ? '<ellipse cx="50" cy="74" rx="4.6" ry="5.6" fill="#5A3A34"/>' : '';
+    return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">${ears}<circle cx="50" cy="55" r="34" fill="${c}"/>${marks}${muzzle}${eyes}${nose}${mouth}${senior}</svg>`;
+  }
+  const pawSVG = '<svg width="15" height="15" viewBox="0 0 100 100"><g fill="#C96F6F"><ellipse cx="50" cy="66" rx="20" ry="15"/><circle cx="24" cy="44" r="9"/><circle cx="42" cy="34" r="9"/><circle cx="60" cy="34" r="9"/><circle cx="77" cy="44" r="9"/></g></svg>';
+
+  // ---- a tiny shelter synth: soft, brief, and off when you say so ----
+  let AC = null;
+  let soundOn = true;
+  try { soundOn = localStorage.getItem('second_leash_sound') !== 'off'; } catch (e) {}
+  function ac(){ if (!soundOn) return null;
+    if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC; }
+  function tone(f, delay, dur, type, vol){
+    const ctx = ac(); if (!ctx) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const o = ctx.createOscillator(), gn = ctx.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(vol || 0.06, t0);
+    gn.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(gn); gn.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  const sfx = {
+    tap: () => tone(660, 0, 0.06, 'triangle', 0.045),
+    care: () => { tone(520, 0, 0.07, 'sine', 0.06); tone(784, 0.06, 0.09, 'sine', 0.05); },
+    adopt: () => { tone(523, 0, 0.13, 'triangle', 0.07); tone(659, 0.09, 0.13, 'triangle', 0.07); tone(784, 0.18, 0.22, 'triangle', 0.07); },
+    cash: () => { tone(1175, 0, 0.06, 'square', 0.028); tone(1568, 0.06, 0.11, 'square', 0.028); },
+    page: () => { tone(340, 0, 0.05, 'triangle', 0.04); tone(290, 0.05, 0.06, 'triangle', 0.035); },
+    sad: () => tone(220, 0, 0.16, 'sine', 0.05),
+  };
+  window.__slAudio = () => (AC ? AC.state : 'none');
+  function paintSndBtn(){ const b = document.getElementById('snd-btn'); if (b) b.textContent = soundOn ? '♪ Sound on' : '♪ Sound off'; }
+  document.addEventListener('pointerdown', () => { if (soundOn) ac(); }, { once: true });
+
+  function save(){ try { localStorage.setItem(SKEY, JSON.stringify(G)); } catch (e) {} }
+  function load(){ try { const raw = localStorage.getItem(SKEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+
+  function renderStats(){
+    if (!G || G.phase === 'title'){ statsEl.innerHTML = ''; return; }
+    const occ = SIM.occupancy(G);
+    const hearts = '♥'.repeat(Math.max(0, Math.min(5, Math.round(G.rep / 20)))) + '♡'.repeat(5 - Math.max(0, Math.min(5, Math.round(G.rep / 20))));
+    statsEl.innerHTML =
+      `<span class="stat">Day <b>${Math.min(G.day, SIM.SEASON_DAYS)}</b> of ${SIM.SEASON_DAYS}</span>` +
+      `<span class="stat">Cash <b class="${G.cash < 60 ? 'neg' : ''}">$${G.cash}</b></span>` +
+      `<span class="stat"><span class="heart">${hearts}</span> <b>${G.rep}</b></span>` +
+      `<span class="stat">Kennels <b>${occ.big}/${G.kennels}</b> · Hutches <b>${occ.small}/${G.hutches}</b></span>` +
+      `<span class="stat">Placed <b>${G.stats.placed}</b></span>`;
+  }
+
+  function animalCard(a, mode, idx){
+    const ready = SIM.isReady(a), rd = SIM.readiness(a);
+    const chips = [];
+    for (const t of a.traits) chips.push(`<span class="chip">${esc(C.TRAIT_LABEL[t])}</span>`);
+    if (a.hiddenTrait) chips.push('<span class="chip known">Still learning…</span>');
+    for (const n of a.needs) if (!a.needsDone.includes(n)) chips.push(`<span class="chip need">${esc(C.NEED_LABEL[n])}</span>`);
+    if (a.returned) chips.push(`<span class="chip need">Came back ×${a.returned} — choosy now</span>`);
+    if (ready) chips.push('<span class="chip ready-chip">Ready to adopt</span>');
+    let care = '';
+    if (mode === 'morning' && a.atClinic){
+      care = '<div class="readylabel" style="margin-top:6px">At the clinic — back in the morning</div>';
+    } else if (mode === 'morning'){
+      const done = a.careToday;
+      const btn = (act, label, ok) => `<button class="care-btn ${done === act ? 'done' : ''}" data-care="${a.id}:${act}" ${(!ok || (done && done !== act) || G.careLeft <= 0) ? 'disabled' : ''}>${label}</button>`;
+      const vc = SIM.vetCost(G, a);
+      care = '<div class="care-row">' +
+        (a.needs.includes('vet') && !a.needsDone.includes('vet') ? btn('vet', a.vetMajor ? `Clinic $${vc}` : `Vet $${vc}`, G.cash >= vc) : '') +
+        (a.needs.includes('training') && !a.needsDone.includes('training') ? btn('train', 'Train', true) : '') +
+        btn('social', 'Socialize', true) + btn('rest', 'Rest', true) + '</div>' +
+        (done ? `<div class="readylabel">Cared for today ✓</div>` : '');
+    }
+    const tap = mode === 'open' && !a.atClinic ? `<button class="kennel-tap" data-pick-animal="${a.id}" aria-label="Show ${esc(a.name)}">` : '';
+    const tapEnd = mode === 'open' && !a.atClinic ? '</button>' : '';
+    const PASTELS = ['#F6DFC0', '#DCE9DC', '#F9D9D2', '#E4E7F5', '#FCEFC7', '#DFF0F2'];
+    return `<div class="kennel ${ready ? 'ready' : ''} ${selAnimal === a.id ? 'picked' : ''}" style="animation-delay:${(idx || 0) * 45}ms">
+      <span class="days">${a.daysHere}d</span>${ready ? '<span class="stamp">Ready</span>' : ''}${tap}
+      <span class="photo" style="background:${PASTELS[a.coat % PASTELS.length]}">${face(a)}</span>
+      <div class="kname">${esc(a.name)}</div>
+      <div class="kmeta">${C.SPECIES_LABEL[a.species]} · ${a.age} · ${a.sex === 'female' ? '♀' : '♂'}</div>
+      <div class="readybar"><i style="width:${rd}%"></i></div>
+      <div class="readylabel">${ready ? 'Ready for a home' : 'Settling in — ' + rd + '%'}</div>
+      <div class="chips">${chips.join('')}</div>${tapEnd}${care}</div>`;
+  }
+  function board(mode){
+    const big = G.animals.filter(a => !SIM.isSmall(a.species));
+    const small = G.animals.filter(a => SIM.isSmall(a.species));
+    let cells = big.map((a, i) => animalCard(a, mode, i)).join('');
+    for (let i = big.length; i < G.kennels; i++) cells += '<div class="kennel empty">Empty kennel</div>';
+    let hcells = small.map((a, i) => animalCard(a, mode, i + 2)).join('');
+    for (let i = small.length; i < G.hutches; i++) hcells += '<div class="kennel empty">Empty hutch</div>';
+    const phaseLine = G.phase === 'morning' ? `Morning — ${G.careLeft} care ${G.careLeft === 1 ? 'hour' : 'hours'} left today. Care reveals who an animal really is.`
+      : G.phase === 'open' ? 'Adoption hours — pick a visitor, then an animal, and read the match honestly.'
+      : 'The board, at rest.';
+    return `<div class="board"><h2>The Kennel Board</h2><div class="board-sub">${phaseLine}</div>
+      <div class="kennels">${cells}</div>
+      <div class="hutches"><h2 style="font-size:14.5px;margin-top:2px">The Hutches — small animals</h2>
+      <div class="kennels">${hcells}</div></div></div>`;
+  }
+
+  function lifeText(v){
+    const L = v.life;
+    const home = L.home === 'apartment' ? 'an apartment' : L.home === 'farm' ? 'a farm' : 'a house';
+    return `Lives in ${home} · away about ${L.hoursAway}h a day${L.kids ? ' · kids at home' : ''}${L.otherPets ? ' · has other pets' : ''} · a ${L.energy} household.`;
+  }
+  function visitorCard(v){
+    return `<div class="visitor ${selVisitor === v.id ? 'picked' : ''} ${v.done ? 'gone' : ''}" data-pick-visitor="${v.done ? '' : v.id}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><span class="vname">${esc(v.name)}</span>
+      <span class="vwant">${v.done ? 'Went home happy' : v.wants === 'any' ? 'Open to anyone' : 'Hoping for a ' + C.SPECIES_LABEL[v.wants]}</span></div>
+      <div class="vlife">${esc(lifeText(v))}</div><div class="vlife" style="font-style:italic">${esc(v.note)}</div></div>`;
+  }
+
+  function fitPanel(){
+    const v = G.visitors.find(x => x.id === selVisitor);
+    const a = G.animals.find(x => x.id === selAnimal);
+    if (!v) return '<div class="card"><h3>The front desk</h3><p class="soft">Pick a visitor on the left of the desk, then tap an animal on the board. You\'ll see the match the way you\'d see it in real life — the good, the bad, and the honest total.</p></div>';
+    if (!a) return `<div class="card"><h3><span class="kick">Visitor</span>${esc(v.name)}</h3><p>${esc(lifeText(v))}</p>${v.secret ? `<p>Over the counter, you learn: <b>${esc(C.SECRET_LABEL[v.secret])}</b>. That changes the arithmetic on some animals.</p>` : ''}<p class="soft">${esc(v.note)} Now tap an animal on the board to see how they\'d fit this life.</p></div>`;
+    const fit = SIM.fitFor(a, v, C);
+    const ready = SIM.isReady(a);
+    const lines = fit.lines.map(l => `<div class="fit-line ${l.good ? 'good' : 'bad'}"><span class="mark">${l.good ? '+' : '−'}</span><span>${esc(l.text)}</span></div>`).join('');
+    return `<div class="card"><h3><span class="kick">The match</span>${esc(a.name)} → ${esc(v.name)}</h3>
+      ${v.secret ? `<p class="soft">You learned at the counter: ${esc(v.name.split(' ')[0])} <b>${esc(C.SECRET_LABEL[v.secret])}</b> — it's in the scoring below.</p>` : ''}
+      <div style="display:flex;align-items:baseline;gap:10px"><span class="fit-score">${fit.score}</span><span class="fit-word" style="color:${fit.score >= 62 ? 'var(--sage-d)' : fit.score >= 45 ? 'var(--terra-d)' : '#B03A2E'}">${fit.word}</span></div>
+      ${lines}
+      <p class="soft" style="margin-top:8px">Adoption fee $${SIM.FEES[a.species]}${fit.score >= 80 ? ' — a match this good often adds a donation on top.' : ''}</p>
+      ${ready ? `<button class="big-btn green" id="btn-adopt">Make the match</button>`
+              : `<p class="soft"><b>${esc(a.name)} isn't ready yet</b> — ${a.needs.filter(n => !a.needsDone.includes(n)).map(n => C.NEED_LABEL[n].toLowerCase()).join(', ') || 'still settling in'}. Finish the care in the morning first.</p>`}
+      </div>`;
+  }
+
+  function staffCard(){
+    const rows = G.staff.map(s => `<div class="report-line"><b>${esc(s.name)}</b> — ${esc(C.HAND_LABEL[s.hand])} · $${s.wage}/day<br><span class="soft">${esc(s.note)} (${esc(C.HAND_TEXT[s.hand])}.)</span></div>`).join('');
+    const cand = G.candidate ? `<div class="report-line" style="border-top:2px solid var(--line);margin-top:4px;padding-top:8px"><b>At the door, looking for work:</b> ${esc(G.candidate.name)} — ${esc(C.HAND_LABEL[G.candidate.hand])} · $${G.candidate.wage}/day<br><span class="soft">${esc(G.candidate.note)}</span></div>
+      <button class="ghost-btn" id="btn-hire" style="margin-top:8px">Hire ${esc(G.candidate.name.split(' ')[0])} — wages start tonight</button>` : '';
+    return `<div class="card"><h3><span class="kick">The team</span>Staff — ${SIM.careHours(G)} care hours a day</h3>${rows}${cand}
+      <p class="soft" style="margin-top:6px">Wages run $${SIM.wages(G)} a day. More hands mean more care — and a bigger line in the register.</p></div>`;
+  }
+  function buildingCard(){
+    const rows = C.UPGRADE_DEFS.map(d => {
+      const level = d.key === 'ken' ? G.upgrades.ken : d.key === 'hut' ? G.upgrades.hut : (G.upgrades[d.key] ? 1 : 0);
+      const owned = level >= d.costs.length;
+      const cost = owned ? null : d.costs[level];
+      return `<div class="report-line"><b>${esc(d.label)}</b>${level > 0 && d.costs.length > 1 ? ` (×${level})` : ''} — ${esc(d.text)}<br>` +
+        (owned ? '<span class="soft">Done. It is part of the place now.</span>'
+               : `<button class="care-btn" data-buy="${d.key}" ${G.cash < cost ? 'disabled' : ''} style="margin-top:4px">Build it — $${cost}</button>`) + '</div>';
+    }).join('');
+    return `<div class="card"><h3><span class="kick">The building</span>Improvements</h3>${rows}</div>`;
+  }
+
+  function render(){
+    renderStats();
+    if (!G){ screen.innerHTML = ''; return; }
+    let panel = '';
+    if (toast) panel += `<div class="toast">${toast}</div>`;
+    if (G.phase === 'title'){
+      const has = !!load();
+      screen.innerHTML = `<div class="card title-card"><div style="display:flex;justify-content:center"><span class="bob">${face({ species: 'dog', coat: 1, age: 'adult', traits: [] }, 92)}</span></div>
+        <h2>The front desk is yours.</h2>
+        <p>Thirty days, one small shelter, and a board full of animals waiting on your judgment. Feed them, learn them, and send them home with the right people — the matches are the whole game.</p>
+        <p class="soft">Nobody dies here. The pressure is kennels, dollars, and doing right by both ends of the leash.</p>
+        <button class="big-btn" id="btn-new" style="max-width:340px;margin:12px auto 8px">Start the season</button>
+        ${has ? '<button class="ghost-btn" id="btn-continue" style="max-width:340px;margin:0 auto">Continue the season</button>' : ''}</div>`;
+      $('btn-new').onclick = () => { G = SIM.newGame((Date.now() % 100000) + 7, C); SIM.morningIntake(G, C); G.day = 1; toast = ''; save(); render(); };
+      const bc = $('btn-continue'); if (bc) bc.onclick = () => { G = load(); toast = ''; render(); };
+      return;
+    }
+    if (G.phase === 'over'){
+      const e = SIM.ending(G), s = G.stats;
+      screen.innerHTML = `<div class="card title-card"><h2>Season's end</h2><div class="grade">${esc(e.title)}</div>
+        <p>${esc(e.text)}</p>
+        <p><b>${s.placed}</b> animals placed · <b>${s.great}</b> great matches · <b>${s.poor}</b> poor ones · <b>${s.returns || 0}</b> came back · <b>${s.replaced || 0}</b> of those placed again · <b>${s.turnedAway}</b> turned away for space · final cash <b>$${G.cash}</b> · reputation <b>${G.rep}</b></p>
+        <button class="big-btn" id="btn-new2" style="max-width:340px;margin:12px auto 0">A new season</button></div>`;
+      $('btn-new2').onclick = () => { G = SIM.newGame((Date.now() % 100000) + 7, C); SIM.morningIntake(G, C); G.day = 1; save(); render(); };
+      return;
+    }
+    if (G.phase === 'morning'){
+      panel += G.letters.map(l => `<div class="letter"><div class="from">A letter — ${esc(l.from)}</div>${esc(l.text)}</div>`).join('');
+      panel += `<div class="card"><h3><span class="kick">Morning · Day ${G.day}</span>Who came in, who needs you</h3>` +
+        G.morningReport.map(r => `<div class="report-line">${r}</div>`).join('') +
+        `<p class="soft" style="margin-top:8px">Care for the animals on the board — socializing is how you learn the trait they're hiding. When the board is as ready as you can make it, open the doors.</p>
+        <button class="big-btn" id="btn-open">Open the doors →</button></div>`;
+      panel += staffCard() + buildingCard();
+    } else if (G.phase === 'open'){
+      panel += `<div class="card"><h3><span class="kick">Adoption hours</span>At the desk</h3>` +
+        G.visitors.map(visitorCard).join('') +
+        `<button class="ghost-btn" id="btn-close">Close the doors — end adoption hours</button></div>` + fitPanel();
+    } else if (G.phase === 'register'){
+      panel += G.letters.map(l => `<div class="letter"><div class="from">A letter — ${esc(l.from)}</div>${esc(l.text)}</div>`).join('');
+      const tot = G.dayLedger.reduce((s, l) => s + l.amt, 0);
+      panel += `<div class="card"><span class="stamp stamp-reg">${tot >= 0 ? 'In the black' : 'In the red'}</span><h3><span class="kick">Evening · Day ${G.day}</span>The register</h3>` +
+        G.dayLedger.map(l => `<div class="ledger-line"><span>${esc(l.label)}</span><span class="amt ${l.amt >= 0 ? 'pos' : 'neg'}">${l.amt >= 0 ? '+' : '−'}$${Math.abs(l.amt)}</span></div>`).join('') +
+        `<div class="ledger-total"><span>Day's total</span><span>${tot >= 0 ? '+' : '−'}$${Math.abs(tot)} · cash $${G.cash}</span></div>` +
+        (G.cash < 0 ? '<p class="soft" style="margin-top:8px">The grant covered the season once. The ledger says the season ends here.</p>' : '') +
+        `<button class="big-btn" id="btn-next" style="margin-top:10px">${G.day >= SIM.SEASON_DAYS || G.cash < 0 ? 'See how the season ends →' : 'Start day ' + (G.day + 1) + ' →'}</button></div>`;
+    }
+    screen.innerHTML = `<div id="main"><div id="board-col">${board(G.phase)}</div><div id="panel-col">${panel}</div></div>`;
+    // wire events
+    screen.querySelectorAll('[data-care]').forEach(b => b.onclick = () => {
+      const [id, act] = b.dataset.care.split(':');
+      if (SIM.assignCare(G, +id, act)){ sfx.care(); save(); render(); } });
+    screen.querySelectorAll('[data-pick-visitor]').forEach(el => el.onclick = () => {
+      const id = +el.dataset.pickVisitor; if (id){ sfx.tap(); selVisitor = id; render(); } });
+    screen.querySelectorAll('[data-pick-animal]').forEach(el => el.onclick = () => {
+      sfx.tap(); selAnimal = +el.dataset.pickAnimal; render(); });
+    const bh = $('btn-hire'); if (bh) bh.onclick = () => { if (SIM.hire(G)){ sfx.cash(); toast = `✓ <b>${esc(G.staff[G.staff.length - 1].name)}</b> joins the team.`; save(); render(); } };
+    screen.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      if (SIM.buyUpgrade(G, b.dataset.buy)){ sfx.cash(); toast = '✓ <b>Built.</b> The shelter is bigger than it was this morning.'; save(); render(); } });
+    const bo = $('btn-open'); if (bo) bo.onclick = () => { sfx.page(); SIM.openDoors(G, C); selVisitor = null; selAnimal = null; toast = ''; save(); render(); };
+    const bc2 = $('btn-close'); if (bc2) bc2.onclick = () => { sfx.page(); SIM.closeDay(G, C); toast = ''; save(); render(); };
+    const bn = $('btn-next'); if (bn) bn.onclick = () => { sfx.page(); SIM.nextDay(G, C); selVisitor = null; selAnimal = null; toast = ''; save(); render(); };
+    const ba = $('btn-adopt'); if (ba) ba.onclick = () => {
+      const res = SIM.adopt(G, C, selAnimal, selVisitor);
+      if (res){ sfx.adopt(); const a = res; toast = `✓ <b>Matched.</b> Fee $${res.fee} — ${res.quality === 'great' ? 'and you can feel it: this one will hold.' : res.quality === 'good' ? 'a good, honest match.' : res.quality === 'workable' ? 'workable. The letter in a few days will tell the rest.' : 'your gut says this one strains. The letter will say more.'}`;
+        selAnimal = null; save(); render(); } };
+  }
+
+  G = { phase: 'title' };
+  paintSndBtn();
+  const sb = document.getElementById('snd-btn');
+  if (sb) sb.onclick = () => { soundOn = !soundOn;
+    try { localStorage.setItem('second_leash_sound', soundOn ? 'on' : 'off'); } catch (e) {}
+    paintSndBtn(); if (soundOn) sfx.tap(); };
+  render();
+})();
+</script>
+</body>
+</html>
