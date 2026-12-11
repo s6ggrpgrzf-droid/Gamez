@@ -59,6 +59,13 @@ const SIM = (() => {
   // harder, and sought by the guests who can tell the difference.
   function roomKlass(id){ return id >= 25 ? 'suite' : id >= 17 ? 'deluxe' : 'standard'; }
   const KLASS_STEP = { standard: 0, deluxe: 14, suite: 32 };
+  // Designer Pass 4: the steps are the keeper's now — a deluxe room and
+  // a suite each carry their own price over the card, set on the rate
+  // card in the morning. KLASS_STEP remains only as the default a new
+  // (or migrated) house starts from; klassStepOf is the single source
+  // every charge, label and shop card reads.
+  function klassStepOf(g, klass){ if (!klass || klass === 'standard') return 0; const ks = (g && g.klassStep) || KLASS_STEP; const v = ks[klass]; return Number.isFinite(v) ? v : (KLASS_STEP[klass] || 0); }
+  function rateFor(g, room){ return g.rate + klassStepOf(g, (room && room.klass) || 'standard'); }
   const KLASS_DIRT = { standard: 1, deluxe: 1.15, suite: 1.3 };
   const DOW_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const CLEAN_LEVELS = {
@@ -207,6 +214,12 @@ const SIM = (() => {
     if (g.regular === undefined) g.regular = null;
     if (g.regularGone === undefined) g.regularGone = false;
     if (g.regularLine === undefined) g.regularLine = null;
+    if (g.position === undefined) g.position = null;
+    if (!g.klassStep || typeof g.klassStep !== 'object') g.klassStep = { deluxe: KLASS_STEP.deluxe, suite: KLASS_STEP.suite };
+    if (!g.beats || typeof g.beats !== 'object') g.beats = {};
+    if (!g.named || typeof g.named !== 'object') g.named = {};
+    if (g.namedLines === undefined) g.namedLines = null;
+    if (g.wandaWord === undefined) g.wandaWord = 0;
     if (g.squeeze === undefined) g.squeeze = false;
     if (!g.staff || typeof g.staff !== 'object') g.staff = { hk: null, clerk: null };
     if (g.staff.watch === undefined) g.staff.watch = null;
@@ -560,6 +573,114 @@ const SIM = (() => {
     }
     return broke;
   }
+  // Hotel Ideas 4 — THE THREE WAYS TO SPEND: capital as a stance, not a
+  // shopping list. Three tracks, three levels each. The Rooms make every
+  // judging kinder about the house itself; the Lobby forgives the wait
+  // and brings the road in; the Breakfast feeds the segments that eat.
+  // A season's money walks one way far, or three ways shallow — not all
+  // three to the end. Every level shows on the building.
+  const TRACKS = {
+    rooms: { name: 'The Rooms', levels: [
+      { name: 'Good mattresses, honest lamps', cost: 1400, blurb: 'The rooms feel kept. Condition counts +4 in every judging.' },
+      { name: 'Quiet doors, sealed windows', cost: 2200, blurb: 'Kept, and quieter about it. Condition counts +8 in every judging.' },
+      { name: 'The deep refresh', cost: 3600, blurb: 'Floors, paint, porcelain. Condition counts +12 — the house feels new in its bones.' } ] },
+    lobby: { name: 'The Lobby', levels: [
+      { name: 'Lit and swept', cost: 900, blurb: 'A lobby that looks awake. The wait is forgiven +5, and the road sends 4% more parties.' },
+      { name: 'Coffee, papers, a chair that invites', cost: 1600, blurb: 'The wait is forgiven +10. The road sends 8% more parties.' },
+      { name: 'The porte-cochère glow', cost: 2800, blurb: 'The wait is forgiven +15. The road sends 12% more parties — drive-by trade can see the place is kept.' } ] },
+    breakfast: { name: 'The Breakfast', levels: [
+      { name: 'The honest urn', cost: 700, blurb: 'Real coffee, early. Amenities +4 for families, tourists and long-stays (+2 for the rest). Runs $0.45 a room a night.' },
+      { name: 'Toast and eggs', cost: 1500, blurb: 'A hot counter. Amenities +8 (+4 for the rest). Runs $0.90 a room a night.' },
+      { name: 'The full counter', cost: 2600, blurb: 'The breakfast other houses get reviewed about. Amenities +12 (+6 for the rest). Runs $1.35 a room a night.' } ] }
+  };
+  function trackLvl(g, key){ return (g.tracks && g.tracks[key]) || 0; }
+  function buyTrack(g, key){
+    ensureSeason(g);
+    if (g.phase !== 'morning' || g.over) return { error: 'The catalog only opens in the morning.' };
+    const T = TRACKS[key]; if (!T) return { error: 'No such way.' };
+    if (!g.tracks) g.tracks = { rooms: 0, lobby: 0, breakfast: 0 };
+    const lvl = g.tracks[key] || 0;
+    if (lvl >= 3) return { error: 'That way is walked to its end.' };
+    const step = T.levels[lvl];
+    if (!payWithCredit(g, step.cost)) return { error: 'Not enough cash or credit for that.' };
+    g.tracks[key] = lvl + 1;
+    return { ok: true, track: key, level: lvl + 1, step };
+  }
+  /* ---------- Designer Pass 3: the house's name ----------
+   * Around night 20 the road starts calling the house something, and
+   * the keeper chooses what. One door opens — that kind comes more
+   * often and feels the fit of the place; one door closes — the
+   * opposite kind thins and never quite settles. Once a season, and
+   * it cannot be unchosen. Distinct from the Three Ways: those are
+   * how you spend; this is who you are. */
+  const POSITIONS = {
+    truckers: { id:'truckers', name:'The Truckers’ Stop', seg:'trucker', closed:'tourist',
+      line:'Big rigs at the fence, coffee before dawn, no questions at the desk.',
+      opens:'Truckers come about a seventh more often, and judge the fit kindly — this is their house.',
+      closes:'Route 66 tourists thin out, and never quite settle.' },
+    family: { id:'family', name:'The Family Court', seg:'family', closed:'trucker',
+      line:'Doors that open on cousins, the court full by ten, quiet after nine.',
+      opens:'Families come about a seventh more often, and judge the fit kindly — this is their house.',
+      closes:'Truckers thin out, and never quite settle — too many trikes by the rigs.' },
+    icon: { id:'icon', name:'The Route 66 Icon', seg:'tourist', closed:'family',
+      line:'The sign in every third photograph, the court kept like a postcard.',
+      opens:'Tourists come about a seventh more often, and judge the fit kindly — this is their house.',
+      closes:'Families thin out, and never quite settle — too much fuss, too many cameras.' },
+  };
+  function choosePosition(g, id){
+    ensureSeason(g);
+    if (g.tonight || g.over) return { error: 'Not in a season.' };
+    if (g.phase !== 'morning') return { error: 'The name is chosen in the morning.' };
+    if (g.night < 20) return { error: 'The road hasn’t made up its mind yet.' };
+    if (g.position) return { error: 'The house has its name.' };
+    const P = POSITIONS[id]; if (!P) return { error: 'No such name.' };
+    g.position = { id, night: g.night };
+    return { ok: true, position: P };
+  }
+  /* ---------- Designer Pass 5: the pressure beats ----------
+   * Three times a season the summer stops asking politely. Each beat
+   * is telegraphed three nights out, arrives as a morning decision,
+   * and runs a bounded window with the keeper's stance written into
+   * the pools, the prices and the judging. Unanswered, the cautious
+   * stance applies — the season never waits on an unmade decision. */
+  const BEATS = {
+    war: { id:'war', name:'The Price War', from:15, to:21, telegraph:12, dflt:'hold',
+      head:'The Desert Inn has cut its rate to $49 and put it on a billboard two miles out. For seven nights, the whole road is watching what you do.',
+      options:[
+        { id:'match', name:'Match them', line:'Cap every room at $55, plus its class step — and take the traffic the billboards stir up. The road sends 6% more.' },
+        { id:'hold', name:'Hold your nerve', line:'Price as you please. At $75 or under, the road mostly shrugs (5% thinner). Above it, the Inn eats your lunch (18% thinner).' },
+        { id:'rise', name:'Rise above it', line:'Fewer come (10% thinner) — but everyone who does respects the house that wouldn’t blink, and judges it 3 points kinder.' } ] },
+    closure: { id:'closure', name:'The Road Closure', from:44, to:48, telegraph:41, dflt:'quiet',
+      head:'The county closes the highway at the bridge for five nights, starting tonight. Through traffic dies at the barricade — but the bridge crew needs beds, all five nights.',
+      options:[
+        { id:'crew', name:'Take the crew contract', line:'Six rooms a night at $52, guaranteed, every night of the closure. Boots at 5 a.m. — every other guest hears them (noise judged 5 points harder).' },
+        { id:'quiet', name:'Keep the house quiet', line:'No contract. The road goes silent and the road’s traffic thins to a trickle (45% thinner) — a rested house, an empty till.' } ] },
+    storm: { id:'storm', name:'The Long Storm', from:68, to:70, telegraph:65, dflt:'ride',
+      head:'A storm parks over the county for three nights. The highway empties — except for the stranded, who need exactly what you have.',
+      options:[
+        { id:'shelter', name:'Open the doors — a shelter', line:'Take the stranded at 40% off. They come in numbers (the road thins only 15% instead of half) and every one remembers it: stays judged 5 points kinder.' },
+        { id:'ride', name:'Ride it out', line:'The road empties (traffic halved), but the stranded who do stop pay 30% over the card. They have nowhere else to go.' } ] },
+  };
+  function beatState(g, id){ if (!g.beats || typeof g.beats !== 'object') g.beats = {}; if (!g.beats[id]) g.beats[id] = { stance: null }; return g.beats[id]; }
+  function beatStance(g, id){ const B = BEATS[id]; if (!B) return null; const st = g.beats && g.beats[id] && g.beats[id].stance; return st || B.dflt; }
+  function beatActive(g, id){ const B = BEATS[id]; return !!B && !g.tonight && g.night >= B.from && g.night <= B.to; }
+  function chooseBeat(g, id, stance){
+    ensureSeason(g);
+    if (g.tonight || g.over) return { error: 'Not in a season.' };
+    if (g.phase !== 'morning') return { error: 'A stance is taken in the morning.' };
+    const B = BEATS[id]; if (!B) return { error: 'No such storm.' };
+    if (g.night < B.from) return { error: 'It hasn’t broken yet.' };
+    if (g.night > B.to) return { error: 'It has passed.' };
+    const st = beatState(g, id);
+    if (st.stance) return { error: 'Already answered.' };
+    if (!B.options.some(o => o.id === stance)) return { error: 'No such answer.' };
+    st.stance = stance;
+    if (id === 'closure' && stance === 'crew'){
+      if (!Array.isArray(g.blocks)) g.blocks = [];
+      for (let n = Math.max(B.from, g.night); n <= B.to; n++) g.blocks.push({ night: n, rooms: 6, rate: 52 });
+    }
+    return { ok: true, beat: B, stance };
+  }
   function purchase(g, id){
     ensureSeason(g);
     if (g.phase !== 'morning' || g.over) return { error: 'The catalog only opens in the morning.' };
@@ -652,6 +773,7 @@ const SIM = (() => {
       if (ev.seg && ev.seg[segKey]) f *= ev.seg[segKey];
     }
     if (hasUpgrade(g, 'website')) f *= 1.08;
+    f *= 1 + 0.04 * trackLvl(g, 'lobby'); // Hotel Ideas 4: a lit, kept lobby brings the drive-by trade in
     if (hasUpgrade(g, 'sign')) f *= 1.12;
     if (segKey === 'family' && hasUpgrade(g, 'pool') && seasonArc(night) >= 1) f *= 1 + 0.22 * plantFactor(g, 'pool');
     if (segKey === 'trucker' && hasUpgrade(g, 'truckpad')) f *= 1.15;
@@ -687,8 +809,15 @@ const SIM = (() => {
       if (hasTown(g, 'drivein') && segKey === 'tourist') f *= 1.12;
     }
     const sl = segLevel(g, segKey); if (sl) f *= 1 + 0.03 * sl; // Pass J11: a road that loves you sends more of its own (3% a level, balanced against the value forgiveness in bookProb/scoreStay — see the J11 tuning note in the suite)
+    if (g.position && POSITIONS[g.position.id]){ const P = POSITIONS[g.position.id]; if (segKey === P.seg) f *= 1.15; else if (segKey === P.closed) f *= 0.88; } // Designer Pass 3: the house's name — one door opens, one closes
+    if (!g.tonight){ // Designer Pass 5: the pressure beats bend the road itself
+      if (night >= BEATS.war.from && night <= BEATS.war.to){ const st = beatStance(g, 'war'); f *= st === 'match' ? 1.06 : st === 'rise' ? 0.90 : (g.rate <= 75 ? 0.95 : 0.82); }
+      if (night >= BEATS.closure.from && night <= BEATS.closure.to){ f *= beatStance(g, 'closure') === 'crew' ? 0.70 : 0.55; }
+      if (night >= BEATS.storm.from && night <= BEATS.storm.to){ f *= beatStance(g, 'storm') === 'shelter' ? 0.85 : 0.50; }
+    }
     if (segKey === 'tourist' && g.forecourt && g.forecourt.pump && g.pump && g.pump.mode === 'premium') f *= 0.98; // Pass J12: the premium sign is highway talk
     if (segKey === 'trucker' && g.regular && g.regular.kept >= 3) f *= 1.04; // Earl's word at the truck stops
+    if (segKey === 'tourist' && g.wandaWord && night >= g.wandaWord && night - g.wandaWord <= 10) f *= 1.05; // Designer Pass 2: Wanda's photographs, still travelling the road
     // The road has moods: some nights the highway is generous, some nights it
     // is not, and no rate card changes that. Rolled once per night (createGame,
     // resolveNight); the forecast reports a hint, never the number.
@@ -923,10 +1052,10 @@ const SIM = (() => {
       version: 3, seed: seed >>> 0, rng: seed >>> 0,
       season: seasonNum, calendar: buildCalendar(seasonNum, seed >>> 0), ledger: [], standing: null,
       night: 1, phase: 'morning', cash: 4250, rating: 3.4,
-      rate: 79, ratePremium: null, seasonFactor: seasonArc(1), amenities: 60,
+      rate: 79, ratePremium: null, klassStep: { deluxe: KLASS_STEP.deluxe, suite: KLASS_STEP.suite }, seasonFactor: seasonArc(1), amenities: 60,
       rooms: [], queue: [], processed: 0,
       lastReport: null, lastPlan: null, over: null,
-      guestBook: [], reviewWall: [], inquiry: null, incident: null,
+      guestBook: [], reviewWall: [], inquiry: null, incident: null, position: null, beats: {},
       challenges: freshChallenges(), challengeNote: null, grudges: {},
       phone: null, blocks: [],
       credit: 0, upgrades: [], expansions: 0, cleanLog: [],
@@ -1109,7 +1238,7 @@ const SIM = (() => {
     const s = SEGMENTS[seg];
     let rooms, nights, disc;
     if (seg === 'crew'){ rooms = ri(g, 2, 4); nights = ri(g, 3, 4); disc = 0.82; }
-    else if (seg === 'family'){ rooms = ri(g, 2, 3); nights = 2; disc = 0.88; }
+    else if (seg === 'family'){ rooms = Math.min(ri(g, 4, 8), Math.max(4, g.rooms.length - 2)); nights = ri(g, 2, 3); disc = 0.88; } // Hotel Ideas 3: a reunion is a block, not a couple of rooms
     else { rooms = 1; nights = ri(g, 5, 7); disc = 0.78; }
     const ratePer = clamp(Math.round(s.ref * repMult(g.rating) * disc / 5) * 5, 35, 180);
     const name = guestName(g);
@@ -1305,6 +1434,7 @@ const SIM = (() => {
     if (g.over) return { error: 'The season is over.' };
     if (g.phase !== 'morning') return { error: 'The day is already planned.' };
     g.mktTonight = [];
+    g.bookAccepted = Math.max(0, Math.min(bookRequests(g), (plan && plan.book) | 0)); // the book: promises made this morning
     const pool = housekeepingPool(g, !!plan.extraCleaner);
     let used = 0;
     for (const room of g.rooms){
@@ -1336,6 +1466,12 @@ const SIM = (() => {
     // An unreadable rate keeps the card already standing (the debug team's
     // catch: a NaN rate was accepted and dealt an empty night).
     if (Number.isFinite(plan.rate)) g.rate = clamp(Math.round(plan.rate), 35, 180);
+    // Designer Pass 4: the morning can also move the class steps —
+    // each class priced on its own, from the card to $90 over it.
+    if (plan.klassStep && typeof plan.klassStep === 'object'){
+      if (!g.klassStep || typeof g.klassStep !== 'object') g.klassStep = { deluxe: KLASS_STEP.deluxe, suite: KLASS_STEP.suite };
+      for (const k of ['deluxe', 'suite']) if (Number.isFinite(plan.klassStep[k])) g.klassStep[k] = clamp(Math.round(plan.klassStep[k]), 0, 90);
+    }
     // Pass F3: the premium card. It exists only while a renovated room does;
     // the first morning it can be set, it opens at the standard card + $25.
     if (g.rooms.some(r => r.tier === 'renovated')){
@@ -1377,10 +1513,19 @@ const SIM = (() => {
     // A block inquiry accepted this morning joins the line as guaranteed guests.
     if (plan.inquiryDecision === 'accept' && g.inquiry){
       const inq = g.inquiry;
+      // Hotel Ideas 3 — A PARTY IS ONE GUEST WITH MANY DOORS: a block of
+      // three or more rooms travels as a party. It carries a disposition
+      // (hash-dealt: some parties are sweet, some are prickly, ±8 on every
+      // member's score), its members' scores lean toward the party's own
+      // average, and it reviews ONCE — the organizer's verdict, weighted
+      // like the whole party in a single pull of the rating.
+      if (inq.rooms >= 3){ if (!g.parties) g.parties = {};
+        g.parties[inq.name] = { name: inq.name, seg: inq.seg, total: inq.rooms, expected: inq.rooms,
+          nights: inq.nights, scores: [], posted: false, disp: Math.round((ticketHash(g, 'groupdisp') - 0.5) * 16) }; }
       for (let i = 0; i < inq.rooms; i++){
         const tr = rollTrait(g);
         g.queue.push({ id: 100 + i, segment: inq.seg, name: i === 0 ? inq.name : guestName(g),
-          nights: inq.nights, ratePaid: inq.ratePer, inquiry: true,
+          nights: inq.nights, ratePaid: inq.ratePer, inquiry: true, group: inq.rooms >= 3 ? inq.name : null,
           wantRoom: (i === 0 && inq.regular) ? inq.roomWanted : null,
           trait: tr, want: rollWant(g, inq.seg, tr), line: segLine(g, inq.seg) });
       }
@@ -1395,6 +1540,14 @@ const SIM = (() => {
     return { ok: true, minutesUsed: used, pool };
   }
 
+  function bookRequests(g){ // Hotel Ideas 2: how many parties ask the
+    // book for tonight — hash-dealt, so the morning can print the number
+    // before the desk commits to any of them.
+    if (g.tonight) return 0;
+    const base = g.rooms.length * (0.25 + ticketHash(g, 'bookwant') * 0.45);
+    const mood = g.rating >= 4 ? 1.15 : g.rating < 2.8 ? 0.7 : 1;
+    return Math.max(0, Math.min(g.rooms.length, Math.round(base * mood)));
+  }
   function genQueue(g){
     g.queue = []; g.processed = 0;
     if (!g.guestBook) g.guestBook = [];
@@ -1422,6 +1575,37 @@ const SIM = (() => {
       usedNames.add(entry.name);
       a.name = entry.name; a.returning = true; a.visits = entry.visits + 1;
       if (entry.trait) a.trait = entry.trait;
+      // Hotel Ideas 5 — GUESTS WHO REMEMBER: the returner carries the last
+      // stay with them — its stars, its night, the room, and what went
+      // wrong. The desk card says it plain; the judging remembers it too.
+      a.memory = { stars: entry.lastStars, night: entry.lastNight, worst: entry.lastWorst || null, room: entry.lastRoom || null };
+      a.lastRoom = entry.lastRoom || null;
+    }
+    // The unhappy ones come back too — warily, once. A bad stay forgiven
+    // is a story; a second one is the end of it (the book marks them
+    // burned at checkout and they never take a slot again).
+    for (const a of g.queue){
+      if (a.returning || a.challenge || a.phone || a.inquiry || a.reserved) continue;
+      if (rnd(g) >= 0.10) continue;
+      const pool = g.guestBook.filter(e => e.segment === a.segment && e.lastStars <= 2 && !usedNames.has(e.name) && !CHALLENGE_NAMES[e.name]);
+      if (!pool.length) continue;
+      const entry = pick(g, pool);
+      usedNames.add(entry.name);
+      a.name = entry.name; a.returning = true; a.wary = true; a.visits = entry.visits + 1;
+      if (entry.trait) a.trait = entry.trait;
+      a.memory = { stars: entry.lastStars, night: entry.lastNight, worst: entry.lastWorst || null, room: entry.lastRoom || null };
+      a.lastRoom = entry.lastRoom || null;
+    }
+    // And delight travels: a guest on their third visit or later, who
+    // left happy, sometimes brings a friend — a second party in the
+    // queue tonight, there on their word alone.
+    const bringers = g.queue.filter(a => a.returning && !a.wary && (a.visits || 0) >= 3);
+    for (const a of bringers){
+      if (rnd(g) >= 0.5) continue; // delight travels about half the times it walks in
+      if (g.queue.length >= queueCap(g)) break;
+      const tr = rollTrait(g);
+      g.queue.push({ id: 800 + g.queue.length, segment: a.segment, name: guestName(g), nights: a.nights,
+        ratePaid: a.ratePaid, friendOf: a.name, trait: tr, want: rollWant(g, a.segment, tr), line: segLine(g, a.segment) });
     }
     // Some walk-ins name a price (Pass F4): they will take a room at their
     // ask, or meet the desk's one counter — or they drive on. The floor
@@ -1441,6 +1625,28 @@ const SIM = (() => {
       const t = g.queue[i]; g.queue[i] = g.queue[j]; g.queue[j] = t;
     }
     if (g.queue.length > queueCap(g)) g.queue.length = queueCap(g);
+    // Hotel Ideas 2 — THE BOOK: this morning's accepted reservations are
+    // tonight's first obligations, dealt onto the stream like any other
+    // arrival — but whether each one SHOWS is hash-dealt: about one in
+    // six simply never arrives, and their room goes back to the night.
+    // A reservation housed is a guest. A reservation turned away, or
+    // still standing when the desk closes, is WALKED — settled tonight
+    // at the Suites' price, with a one-star card for the wall.
+    g.bookResult = null;
+    if (!g.tonight && g.bookAccepted > 0){
+      const made = [];
+      for (let i = 0; i < g.bookAccepted; i++){
+        if (ticketHash(g, 'bookshow' + i) < 0.17) continue; // the no-show
+        let tot = 0; for (const k of SEG_KEYS) tot += segmentPool(g, k, g.night);
+        let roll = rnd(g) * tot, seg = SEG_KEYS[0];
+        for (const k of SEG_KEYS){ roll -= segmentPool(g, k, g.night); if (roll <= 0){ seg = k; break; } }
+        const tr = rollTrait(g);
+        made.push({ id: 700 + i, segment: seg, name: guestName(g), nights: SEGMENTS[seg].stay(g),
+          ratePaid: g.rate, trait: tr, want: rollWant(g, seg, tr), line: segLine(g, seg), deal: null, reserved: true });
+      }
+      for (let i = made.length - 1; i >= 0; i--) g.queue.unshift(made[i]);
+      g.bookResult = { booked: g.bookAccepted, showed: made.length, noShow: g.bookAccepted - made.length };
+    }
     // Challenge guests keep their own appointments (Pass F2): they are dealt
     // by the calendar after the shuffle, with no dice rolled, and they stand
     // at the front of the line — they phoned ahead, in their way.
@@ -1457,6 +1663,30 @@ const SIM = (() => {
       g.queue.unshift({ id: 900 + c.first, segment: c.segment, name: c.name, nights: c.nights,
         ratePaid: fairRate, trait: c.trait, want: c.want, line: c.line, deal: null,
         challenge: c.id, returning: st.stays > 0, visits: st.stays + 1 });
+    }
+    // Hotel Ideas 1 — THE GUIDE INSPECTOR: twice a season the Starlight
+    // Guide sends a man to sleep in the house and write it down. He is
+    // dealt hash-side, like the ticket, so the stream never knows: an
+    // ordinary name, an ordinary segment, one quiet tell on his card.
+    // Turn him away and he rebooks the next night, twice — the Guide is
+    // patient, not endless. His review pulls the rating with triple
+    // weight, and at checkout the morning register names him.
+    if (!g.tonight && g.queue.length){
+      if (!g.insp){ const hA = ticketHash(g, 'inspA'), hB = ticketHash(g, 'inspB');
+        g.insp = { a: { night: 16 + Math.floor(hA * 14), tries: 0, placed: false, done: false, stars: 0 },
+                   b: { night: 50 + Math.floor(hB * 16), tries: 0, placed: false, done: false, stars: 0 } }; }
+      for (const slot of [g.insp.a, g.insp.b]){
+        if (slot.done || slot.placed || g.night < slot.night || slot.tries >= 3) continue;
+        const cand = g.queue.filter(a => !a.challenge && !a.inspector);
+        if (!cand.length) break;
+        const a = cand[Math.floor(ticketHash(g, 'insppick' + slot.night + 'x' + slot.tries) * cand.length)];
+        a.inspector = true; slot.tries++;
+        a.tell = ['Asked what time breakfast starts, and wrote it down.',
+                  'Took a photograph of the lobby. For the album, he said.',
+                  'Asked whether the star on the sign means anything.',
+                  'Counted the doors along the front, quiet, like a man checking a fence.'][Math.floor(ticketHash(g, 'insptell') * 4)];
+        break;
+      }
     }
     // Pass P1: some nights, the phone rings at the desk. Dealt here, at
     // the end of the queue's making, so the night's line is already what
@@ -1588,7 +1818,7 @@ const SIM = (() => {
     // Phone bookings and named guests keep the rate they were promised.
     const premium = (a.inquiry || a.challenge || a.settled != null) ? 0
       : (room.tier === 'renovated' ? (g.ratePremium != null ? g.ratePremium - g.rate : 7) : 0)
-      + (room.tier !== 'renovated' ? (KLASS_STEP[room.klass || 'standard'] || 0) : 0);
+      + (room.tier !== 'renovated' ? klassStepOf(g, room.klass || 'standard') : 0);
     // Hotel Pass 2: the class step (deluxe +$14, suite +$32) replaces the
     // old new-wing $8 — the second floor is not new any more, and the
     // upper floors are finer rooms, priced as what they are. A renovated
@@ -1599,7 +1829,7 @@ const SIM = (() => {
     // premium card set under the rate, the stack could drive the price
     // negative and the checkout score to NaN). The max() is the belt: a
     // price is never below zero, whatever a card says.
-    room.guest = { name: a.name, segment: a.segment, nightsLeft: deal ? deal.nights : a.nights, ratePaid: deal ? deal.ratePer : Math.max(0, a.ratePaid + premium),
+    room.guest = { name: a.name, segment: a.segment, nightsLeft: deal ? deal.nights : a.nights, ratePaid: deal ? deal.ratePer : Math.max(0, a.ratePaid + premium), inspector: !!a.inspector, group: a.group || null, memory: a.memory || null, wary: !!a.wary, lastRoom: a.lastRoom || null,
                    dirtAtCheckIn: room.dirt, waitScore: clamp(100 - g.processed * 11, 35, 100),
                    trait: a.trait || null, returning: !!a.returning, visits: a.visits || 0,
                    // A regular who phoned for their room: getting it starts the
@@ -1607,6 +1837,18 @@ const SIM = (() => {
                    recovery: a.wantRoom ? (a.wantRoom === room.id ? 8 : -4) : 0,
                    challenge: a.challenge || null, big: !!a.big, referred: a.referred || null,
                    dealStay: !!deal, dealNights: deal ? deal.nights : 0, rowdyDone: false };
+    // Designer Pass 5: the beats in the price — a matched price war
+    // caps the room, a shelter discounts it, a ridden-out storm lets
+    // the stranded pay for the roof. Promised prices (deals, phone
+    // bookings, challenge appointments) are promises: untouched.
+    if (!deal && !(a.inquiry || a.challenge || a.settled != null)){
+      if (beatActive(g, 'war') && beatStance(g, 'war') === 'match')
+        room.guest.ratePaid = Math.min(room.guest.ratePaid, 55 + klassStepOf(g, room.klass || 'standard'));
+      if (beatActive(g, 'storm'))
+        room.guest.ratePaid = Math.max(0, Math.round(room.guest.ratePaid * (beatStance(g, 'storm') === 'shelter' ? 0.6 : 1.3)));
+    }
+    if (a.inspector && g.insp) for (const slot of [g.insp.a, g.insp.b]) // the Guide's man is in the house
+      if (!slot.done && !slot.placed){ slot.placed = true; break; }
     g.queue = g.queue.filter(q => q.id !== arrivalId);
     g.processed++; g.stats.guests++;
     if (a.viaMkt) (g.mktTonight = g.mktTonight || []).push(a.viaMkt);
@@ -1686,7 +1928,10 @@ const SIM = (() => {
 
   function turnAway(g, arrivalId){
     const a = g.queue.find(q => q.id === arrivalId);
-    if (!a) return { error: 'Nobody there.' };
+    if (!a) return { error: 'Nobody there.' }
+    if (a.group && g.parties && g.parties[a.group]) g.parties[a.group].expected--;
+    if (a.reserved){ if (!g.walkedTonight) g.walkedTonight = []; // a promise refused at the desk is a walk like any other
+      g.walkedTonight.push({ name: a.name, segment: a.segment }); g.stats.walked = (g.stats.walked || 0) + 1; };
     g.queue = g.queue.filter(q => q.id !== arrivalId);
     g.processed++; g.stats.turnedAway++;
     return { ok: true };
@@ -1706,7 +1951,7 @@ const SIM = (() => {
     if (!g.regular) g.regular = { name: 'Earl Dobbins', roomId: 4, kept: 0, missed: 0, streakMiss: 0 };
     const reg = g.regular;
     const room = g.rooms.find(r => r.id === reg.roomId);
-    const premium = Math.min(15, Math.floor(reg.kept / 3) * 5);
+    const premium = Math.min(g.position && POSITIONS[g.position.id] && POSITIONS[g.position.id].seg === 'trucker' ? 20 : 15, Math.floor(reg.kept / 3) * 5); // Designer Pass 3: in a truckers' house, Earl's loyalty runs deeper
     if (room && room.state === 'ready'){
       room.state = 'occupied';
       room.guest = { name: reg.name, segment: 'trucker', nightsLeft: 1, ratePaid: g.rate + premium,
@@ -1726,19 +1971,119 @@ const SIM = (() => {
     }
   }
 
+  /* ---------- Designer Pass 2: the named regulars ----------
+   * Earl proved a face can hold a Friday. These four hold the rest of
+   * the week: each has a night, a want with teeth, a standing rate, and
+   * Earl's own rule — fail them twice running and they are gone. */
+  const NAMED = [
+    { id:'marla', name:'Marla Voss', segment:'longstay', stay:3, maxDirt:15,
+      due:(g,n)=> n >= 31 && (n - 1) % 7 === 2,
+      want:'a quiet room at the far end of the court, properly cleaned',
+      pick:(rooms)=>{ if (!rooms.length) return null;
+        const quiet = rooms.filter(r => r.finish === 'quiet'); const pool = quiet.length ? quiet : rooms;
+        return pool.slice().sort((a,b)=> b.id - a.id)[0]; },
+      pay:(g,p)=> 58 + p,
+      kept:(g,r,p)=> `Marla Voss took Room ${r.id} for her three nights — $${58 + p} a night, the hospital rate, and not a sound asked for.`,
+      missed:()=> `No quiet corner stood ready. Marla Voss booked by the hospital instead — she sleeps when she can.`,
+      wiped:()=> `Marla Voss looked in the door and booked by the hospital instead — a nurse knows a wiped room from a cleaned one.`,
+      gone:()=> `Twice the Starlight had no quiet corner for her. Marla Voss has taken a room by the hospital for the season.` },
+    { id:'hank', name:'Hank Pruitt', segment:'crew', stay:2, hand:true, maxDirt:30,
+      due:(g,n)=> n >= 32 && (n - 1) % 7 === 3,
+      want:'the first room going, properly cleaned — and a second for his hand, if one stands ready',
+      pick:(rooms)=> rooms.slice().sort((a,b)=> a.id - b.id)[0] || null,
+      pay:(g,p)=> 72 + p,
+      kept:(g,r,p,hand)=> hand ? `Hank Pruitt took Room ${r.id} at the crew rate — and his hand took Room ${hand.id} beside him.` : `Hank Pruitt took Room ${r.id} at the crew rate. No second room stood ready for his hand.`,
+      missed:()=> `No room stood ready at all. Hank Pruitt put his crew up at the Suites — a foreman remembers that.`,
+      wiped:()=> `Hank Pruitt took one look at the room and put his crew up at the Suites — a wiped room isn't a cleaned one.`,
+      gone:()=> `Two Mondays running the Starlight had nothing for him. Hank Pruitt's crew works out of the Suites now.` },
+    { id:'wanda', name:'Wanda Pepper', segment:'tourist', stay:2, maxDirt:25,
+      due:(g,n)=> n >= 5 && calOf(g).some(e => e.kind === 'event' && e.from === n),
+      want:'a big room, properly cleaned — she shoots the court at dawn and needs the space',
+      pick:(rooms)=> rooms.filter(r => roomSize(r.id) === 'large').sort((a,b)=> a.id - b.id)[0] || null,
+      pay:(g,p)=> 95 + p,
+      kept:(g,r,p)=> `Wanda Pepper got her big room — camera bag down before the rate was quoted. Her photographs will do the road some good.`,
+      missed:()=> `No big room stood ready. Wanda Pepper drove on to shoot the Desert Inn's sign instead.`,
+      wiped:()=> `Wanda Pepper looked in the door and drove on — she photographs rooms for a living; she knows a wiped one.`,
+      gone:()=> `Twice her big room wasn't there. Wanda Pepper's camera has a new favourite, and it isn't you.` },
+    { id:'okafor', name:'The Okafor family', segment:'family', stay:2, pair:true, maxDirt:25,
+      due:(g,n)=> n >= 30 && (n - 1) % 7 === 1,
+      want:'two doors side by side, both properly cleaned — they will not split the children across a court',
+      pick:(rooms)=>{ const ok = new Set(rooms.map(r => r.id));
+        for (const id of [...ok].sort((a,b)=> a - b)) if (ok.has(id + 1)) return rooms.find(r => r.id === id); return null; },
+      pay:(g,p)=> 78 + p,
+      kept:(g,r,p)=> `The Okafor family took Rooms ${r.id} and ${r.id + 1}, side by side as always — the bags were down before the doors were shut.`,
+      missed:()=> `No two doors side by side stood ready. The Okafor family drove on — they will not split the children across a court.`,
+      wiped:()=> `The Okafor family looked in the doors and drove on — two wiped rooms are not two clean ones.`,
+      gone:()=> `Two Saturdays without a pair of doors. The Okafor family summers at the lake motel now.` },
+  ];
+  function namedState(g, id){
+    if (!g.named || typeof g.named !== 'object') g.named = {};
+    if (!g.named[id]) g.named[id] = { kept:0, missed:0, streakMiss:0, gone:false };
+    return g.named[id];
+  }
+  function settleNamed(g){
+    if (g.tonight || g.over) return;
+    ensureSeason(g);
+    for (const def of NAMED){
+      const st = namedState(g, def.id);
+      if (st.gone || !def.due(g, g.night)) continue;
+      // Word travels before they do: a named regular comes only to a
+      // house the road speaks decently of. Under 3.2 they simply don't
+      // come — no miss charged, no line; loyalty can't be farmed by a
+      // failing house with clean spare rooms. (Balance adjudication,
+      // Designer Pass 2: without the gate, a $150-and-filthy house was
+      // rescued by regulars filling its unsold rooms and laundering
+      // its rating with their good cards.)
+      if (g.rating < 3.2) continue;
+      const premium = Math.min(g.position && POSITIONS[g.position.id] && POSITIONS[g.position.id].seg === def.segment ? 20 : 15, Math.floor(st.kept / 3) * 5); // Designer Pass 3: an aligned house deepens a regular's loyalty
+      // A named regular is kept by care, not by vacancy: the room must be
+      // ready AND properly cleaned (dirt at or under their standard). A
+      // wiped room — quick-cleaned and standing — turns them away with a
+      // different sentence, and it counts the same as a dark one.
+      const ready = g.rooms.filter(r => r.state === 'ready');
+      const eligible = ready.filter(r => r.dirt <= def.maxDirt);
+      const room = def.pick(eligible);
+      if (!Array.isArray(g.namedLines)) g.namedLines = [];
+      if (room){
+        const mk = (rm, who) => { rm.state = 'occupied';
+          rm.guest = { name: who, segment: def.segment, nightsLeft: def.stay, ratePaid: def.pay(g, premium),
+            dirtAtCheckIn: rm.dirt, waitScore: 96, trait: null, returning: true, visits: st.kept,
+            recovery: 6, challenge: null, dealStay: false, dealNights: 0, rowdyDone: false, regularStay: true, named: def.id };
+          g.stats.guests++; };
+        mk(room, def.name);
+        let hand = null;
+        if (def.hand){ hand = g.rooms.filter(r => r.state === 'ready' && r.dirt <= def.maxDirt).sort((a,b)=> a.id - b.id)[0] || null; if (hand) mk(hand, guestName(g)); }
+        if (def.pair){ const second = g.rooms.find(r => r.id === room.id + 1); if (second && second.state === 'ready') mk(second, def.name); }
+        if (def.id === 'wanda') g.wandaWord = g.night;
+        st.kept++; st.streakMiss = 0;
+        g.namedLines.push(def.kept(g, room, premium, hand));
+      } else {
+        st.missed++; st.streakMiss++;
+        if (st.streakMiss >= 2){ st.gone = true; g.namedLines.push(def.gone(g)); }
+        else g.namedLines.push(def.pick(ready) ? def.wiped(g) : def.missed(g)); // a room of their shape stood there — but wiped, not cleaned
+      }
+    }
+  }
+
   function closeDesk(g){
     // The desk closes once, from the desk (the debug team's catch: a
     // morning call settled a phantom night out of an empty queue).
     if (g.over) return { error: 'The season is over.' };
     if (g.phase !== 'arrivals') return { error: 'The desk is not open.' };
     settleRegular(g);
+    settleNamed(g);
     // A knock nobody answered answers itself, and not in your favour.
     if (g.incident && !g.incident.resolved){
       const room = g.rooms.find(r => r.id === g.incident.roomId);
       if (room && room.guest) room.guest.recovery = -14;
     }
     g.incident = null;
-    g.stats.turnedAway += g.queue.length;
+    for (const a of g.queue) if (a.group && g.parties && g.parties[a.group]) g.parties[a.group].expected--;
+    const walked = g.queue.filter(a => a.reserved);
+    if (walked.length){ if (!g.walkedTonight) g.walkedTonight = [];
+      for (const a of walked) g.walkedTonight.push({ name: a.name, segment: a.segment });
+      g.stats.walked = (g.stats.walked || 0) + walked.length; }
+    g.stats.turnedAway += g.queue.length - walked.length;
     g.queue = [];
     return resolveNight(g);
   }
@@ -1765,24 +2110,32 @@ const SIM = (() => {
     if ((room.fittings || []).includes('curtains')) noise += 8;
     noise = 100 - (100 - noise) * (s.tol || 1); // Pass J5: tolerance is per-type — a trucker shrugs off what ends a tourist's night
     if (g.staff && g.staff.watch === 'petra') noise += 4 + (personLevel(g, 'petra') - 1); // her quiet rounds
+    if (beatActive(g, 'closure') && beatStance(g, 'closure') === 'crew' && guest.segment !== 'crew') noise -= 5; // Designer Pass 5: the bridge crew's boots at 5 a.m.
     let amen = g.amenities + plantAmenity(g) + rf(g, -4, 4);
     if (plantBroken(g, 'heater')) amen -= 6;
     if (plantBroken(g, 'ice')) amen -= 2;
     if (hasUpgrade(g, 'pool') && plantFactor(g, 'pool') > 0 && poolRooms(g).includes(room.id)) amen += 5; // Pass J7: beside the pool
     if (hasUpgrade(g, 'breakfast') && room.id <= 2) amen += 4; // Pass J7: beside the breakfast nook
     if (hasTown(g, 'drivein') && (guest.segment === 'family' || guest.segment === 'tourist')) amen += 2; // Pass J10: a night at the pictures counts
+    amen += trackLvl(g, 'breakfast') * (['family', 'tourist', 'longstay'].includes(guest.segment) ? 4 : 2); // Hotel Ideas 4: the segments that eat, fed
     if (ev && ev.amenityPenalty && !hasUpgrade(g, 'ac')) amen -= ev.amenityPenalty;
     const dirtIn = guest.serviced ? Math.max(0, guest.dirtAtCheckIn - 25) : guest.dirtAtCheckIn; // Pass J6: the towel run shows at checkout
     const dirtJudged = dirtIn * (1 + 0.03 * segLevel(g, guest.segment)); // Pass J11: a loyal road notices dirt deeper (3% a level — tuned in-pass: 6% taxed the best houses out of Legend range)
     const comp = {
       clean: 100 - dirtJudged,
-      condition: clamp(room.condition + (room.tier === 'renovated' ? 8 : 0) + (room.finish === 'plush' ? 8 : 0) + ((room.fittings || []).includes('shower') ? 3 : 0), 0, 100),
-      wait: guest.waitScore,
+      condition: clamp(room.condition + (room.tier === 'renovated' ? 8 : 0) + (room.finish === 'plush' ? 8 : 0) + ((room.fittings || []).includes('shower') ? 3 : 0) + 4 * trackLvl(g, 'rooms'), 0, 100), // the Rooms: kept counts
+      wait: clamp(guest.waitScore + 5 * trackLvl(g, 'lobby'), 0, 100), // the Lobby: the wait, forgiven
       amenities: clamp(amen, 0, 100),
       noise: clamp(noise, 30, 100),
       match: matchScore(g, room, guest)
     };
+    // Designer Pass 3: the house's name in the judging — your kind
+    // feels the fit of the place; the closed door's kind never quite does.
+    if (g.position && POSITIONS[g.position.id]){ const P = POSITIONS[g.position.id];
+      if (guest.segment === P.seg) comp.match = clamp(comp.match + 8, 0, 100);
+      else if (guest.segment === P.closed) comp.match = clamp(comp.match - 6, 0, 100); }
     const w = Object.assign({}, s.w);
+    if (guest.wary && guest.memory && guest.memory.worst && w[guest.memory.worst]) w[guest.memory.worst] *= 1.6; // they are watching the thing that went wrong last time
     if (guest.trait === 'light-sleeper') w.noise *= 1.9;
     if (guest.trait === 'neat') w.clean *= 1.7;
     if (guest.trait === 'road-worn') w.amenities *= 1.6;
@@ -1791,8 +2144,23 @@ const SIM = (() => {
     const vf = clamp(Math.pow(s.ref * (1 + 0.03 * segLevel(g, guest.segment)) / guest.ratePaid, 0.65), 0.62, 1.12); // Pass J11: loyalty forgives the rate in the judging, too
     let score = raw * vf;
     if (guest.trait === 'easygoing') score += (72 - score) * 0.35;
-    score += (guest.recovery || 0) + (guest.returning ? 4 : 0);
+    score += (guest.recovery || 0) + (guest.returning ? 4 : 0) + (guest.returning && guest.lastRoom && room.id === guest.lastRoom ? 3 : 0); // their old room, kept for them
+    // Designer Pass 5: the beats in the judging — a house that rose
+    // above a price war, or opened its doors in a storm, is remembered
+    // kindly by the people who were there.
+    if (beatActive(g, 'war') && beatStance(g, 'war') === 'rise') score += 3;
+    if (beatActive(g, 'storm') && beatStance(g, 'storm') === 'shelter') score += 5;
     score = clamp(score, 0, 100);
+    // A party judges as a party: the disposition colours everyone, and
+    // each later score leans toward the family's own running average —
+    // one bad room sours cousins three doors down.
+    if (guest.group && g.parties && g.parties[guest.group]){
+      const P = g.parties[guest.group];
+      score += P.disp;
+      if (P.scores.length){ const avg = P.scores.reduce((a, b) => a + b, 0) / P.scores.length;
+        score += (avg - score) * 0.30; }
+      score = clamp(score, 0, 100);
+    }
     let stars = score >= 85 ? 5 : score >= 70 ? 4 : score >= 55 ? 3 : score >= 40 ? 2 : 1;
     // A comped night is a kept promise: the guest may not have loved it, but
     // they do not post the savage review — and a regular does not strike out.
@@ -1802,6 +2170,24 @@ const SIM = (() => {
     return { comp, score, stars, worst, best };
   }
 
+  function inspReviewText(stars){ // the Guide's man writes like the Guide
+    if (stars >= 5) return 'Professionally run. The room immaculate, the desk unhurried, the coffee hot before it was asked for. The Starlight is doing the old things properly.';
+    if (stars === 4) return 'A sound house. The faults are small, and noted as small. The Guide will list it with confidence.';
+    if (stars === 3) return 'Adequate in the particulars, wanting in the aggregate. The Guide lists it, without enthusiasm.';
+    if (stars === 2) return 'The room was tired, and the desk tired with it. Standards have slipped since the last edition.';
+    return 'Not listable in its present state. The Guide will say so, briefly.';
+  }
+  function inspVerdict(g){ // both visits in: what the season earned
+    if (!g.insp) return null;
+    if (g.insp.a.done !== g.insp.b.done){ const s = g.insp.a.done ? g.insp.a : g.insp.b;
+      return { star: false, text: `The Guide's man slept here once this summer and scored the house ${s.stars}. The second visit never landed — the Guide lists on two stays, or not at all.` }; }
+    if (!g.insp.a.done) return null;
+    const avg = (g.insp.a.stars + g.insp.b.stars) / 2;
+    if (avg >= 4.5) return { star: true, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. The Starlight keeps its star — the one on the sign is earned.` };
+    if (avg >= 3.5) return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Listed, with confidence — the star wants a stronger summer.` };
+    if (avg >= 2.5) return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Listed, without enthusiasm. The star stays in the drawer.` };
+    return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Struck from the Guide for a year. The sign keeps its star; the book takes its own back.` };
+  }
   function reviewText(g, segKey, stars, worst, best){
     const c = (g.content && g.content.reviewFragments) || DEF_FRAGMENTS;
     if (stars >= 4 && c[best] && c[best].good) return pick(g, c[best].good);
@@ -1891,9 +2277,10 @@ const SIM = (() => {
     if (st.lowestRatingAfter20 !== null && st.lowestRatingAfter20 < 2.9 && rating >= 3.8)
       trophies.push({ name: 'The Comeback', text: `Down to ${st.lowestRatingAfter20.toFixed(1)}★ and back up to ${rating.toFixed(1)}★.` });
     if (st.fiveStarReviews >= 25) trophies.push({ name: 'Five-Star Wall', text: `${st.fiveStarReviews} five-star reviews pinned to the board.` });
+    { const iv = inspVerdict(g); if (iv && iv.star) trophies.push({ name: 'The Guide’s Star', text: iv.text }); }
     if (st.incidentsHandled >= 6) trophies.push({ name: 'Calm Hands', text: `${st.incidentsHandled} knocks at the desk, seen to in person.` });
     if (g.upgrades.length >= 8) trophies.push({ name: 'Kept Improving', text: `${g.upgrades.length} lines of the catalog, bought and bolted on.` });
-    return { tier, title, text, cash, rating, trophies, walls, worth };
+    return { tier, title, text, cash, rating, trophies, walls, worth, inspVerdict: inspVerdict(g) };
   }
 
   function resolveNight(g){
@@ -1945,6 +2332,12 @@ const SIM = (() => {
       serviceLine = `${t.name} in Room ${t.roomId} sent up ${t.item} — $${t.price} on the bill, $${t.cost} out of the kitchen.`;
     }
     const regularLine = g.regularLine || ''; g.regularLine = null;
+    const namedLines = Array.isArray(g.namedLines) ? g.namedLines.slice() : []; g.namedLines = null;
+    // Designer Pass 5: the beat, written into the night's register.
+    let beatLine = '';
+    if (beatActive(g, 'war')){ const st = beatStance(g, 'war'); beatLine = `The price war — night ${g.night - BEATS.war.from + 1} of 7. ${st === 'match' ? 'You are matching the Inn, dollar for dollar.' : st === 'rise' ? 'You are rising above it, and the road can see you doing it.' : 'You are holding your nerve.'}`; }
+    else if (beatActive(g, 'closure')){ beatLine = beatStance(g, 'closure') === 'crew' ? 'The road is closed at the bridge, and the crew is in — boots at five, and the till is steady.' : 'The road is closed at the bridge. The highway’s silence is total.'; }
+    else if (beatActive(g, 'storm')){ beatLine = beatStance(g, 'storm') === 'shelter' ? 'The long storm — and the Starlight’s doors stand open to the stranded.' : 'The long storm — the house rides it out, and the stranded pay for the roof.'; }
     let phoneLine = '';
     if (g.phone && g.phone.status === 'taken'){
       if (g.phone.kind === 'wedding') phoneLine = `The phone: the ${g.phone.party} wedding took ${g.phone.filled || 0} room${g.phone.filled === 1 ? '' : 's'} at $${g.phone.rate} a door.`;
@@ -1969,36 +2362,57 @@ const SIM = (() => {
       }
       const guest = room.guest;
       const sc = scoreStay(g, room, occ, occIds);
+      if (guest.group && g.parties && g.parties[guest.group]) // the party's
+        g.parties[guest.group].scores.push(Math.round(sc.score)); // book: every member's stay, kept for the one verdict
       const s = SEGMENTS[guest.segment];
       let review = null;
       let postP = s.post;
       if (guest.trait === 'chatty') postP *= 1.6;
       if (guest.trait === 'easygoing') postP *= 0.6;
       if (guest.returning) postP += 0.2;
-      const posts = rnd(g) < (sc.stars <= 2 ? Math.max(postP, 0.75) : Math.min(postP, 0.95));
+      const posts = guest.group ? false : rnd(g) < (sc.stars <= 2 ? Math.max(postP, 0.75) : Math.min(postP, 0.95)); // a party member never posts alone — the verdict speaks for all of them
       const before = g.rating;
       if (posts){
-        g.rating = clamp(g.rating + 0.12 * (sc.stars - g.rating), 1.5, 5);
-        review = { stars: sc.stars, text: reviewText(g, guest.segment, sc.stars, sc.worst, sc.best),
+        // The Guide's man pulls the rating like three guests in a trench coat.
+        const pull = guest.inspector ? (1 - Math.pow(1 - 0.12, 3)) : 0.12;
+        g.rating = clamp(g.rating + pull * (sc.stars - g.rating), 1.5, 5);
+        review = { stars: sc.stars, text: guest.inspector ? inspReviewText(sc.stars) : reviewText(g, guest.segment, sc.stars, sc.worst, sc.best),
                    name: guest.name, segment: guest.segment, worst: sc.worst };
         g.stats.reviews++;
         if (sc.stars === 5) g.stats.fiveStarReviews++;
         if (sc.stars === 1) g.stats.oneStarReviews++;
         if (!g.reviewWall) g.reviewWall = [];
-        g.reviewWall.push({ night: g.night, name: guest.name, stars: sc.stars, text: review.text, worst: sc.worst });
-        if (g.reviewWall.length > 60) g.reviewWall.shift();
+        g.reviewWall.push({ night: g.night, name: guest.name, stars: sc.stars, text: review.text, worst: sc.worst, inspector: !!guest.inspector });
+        // The Guide's card is pinned: when the wall fills, the oldest
+        // ordinary card comes down — his never does. (Designer Pass 2
+        // debugging: the named regulars' extra cards were pushing his
+        // marked card off the wall before the season could end.)
+        while (g.reviewWall.length > 60){ const ix = g.reviewWall.findIndex(e => !e.inspector); if (ix < 0) break; g.reviewWall.splice(ix, 1); }
       }
       judgeTally.worst[sc.worst] = (judgeTally.worst[sc.worst] || 0) + 1;
       judgeTally.best[sc.best] = (judgeTally.best[sc.best] || 0) + 1;
+      // Pass D1 (Show the judging): keep the six marks and name the
+      // decider — the factor whose weighted shortfall cost the most
+      // stars for THIS guest type, not merely the lowest raw mark.
+      const compR = {}; for (const k of Object.keys(sc.comp)) compR[k] = Math.round(sc.comp[k]);
+      let decider = sc.worst, dLoss = -1;
+      for (const k of Object.keys(sc.comp)){ const loss = (s.w[k] || 0) * (100 - sc.comp[k]); if (loss > dLoss){ dLoss = loss; decider = k; } }
       checkouts.push({ roomId: room.id, name: guest.name, segment: guest.segment,
                        stars: sc.stars, score: Math.round(sc.score), review,
-                       ratingBefore: before, ratingAfter: g.rating });
+                       comp: compR, worst: sc.worst, best: sc.best, decider,
+                       ratingBefore: before, ratingAfter: g.rating, inspector: !!guest.inspector });
+      if (guest.inspector && g.insp){ // the visit is on the Guide's books now
+        for (const slot of [g.insp.a, g.insp.b]) if (slot.placed && !slot.done){ slot.done = true; slot.stars = sc.stars; break; }
+      }
       // The guest book remembers everyone who stayed the course of a visit.
       if (!g.guestBook) g.guestBook = [];
       const bi = g.guestBook.findIndex(e => e.name === guest.name && e.segment === guest.segment);
       if (guest.returning && sc.stars <= 2){ if (bi >= 0) g.guestBook.splice(bi, 1); }
-      else if (bi >= 0){ const e = g.guestBook[bi]; e.visits++; e.lastStars = sc.stars; e.lastScore = Math.round(sc.score); e.lastNight = g.night; e.lastRoom = room.id; if (guest.trait) e.trait = guest.trait; }
-      else g.guestBook.push({ name: guest.name, segment: guest.segment, visits: 1, lastStars: sc.stars, lastScore: Math.round(sc.score), lastNight: g.night, lastRoom: room.id, trait: guest.trait || null });
+      else if (bi >= 0){ const e = g.guestBook[bi]; e.visits++; e.lastStars = sc.stars; e.lastScore = Math.round(sc.score); e.lastNight = g.night; e.lastRoom = room.id; e.lastWorst = sc.worst; if (guest.trait) e.trait = guest.trait; }
+      // (and below, the house's old rule stands: a returner who leaves at
+      // two stars or worse is struck from the book entirely — that removal
+      // IS the burn. There is no third chance to give.)
+      else g.guestBook.push({ name: guest.name, segment: guest.segment, visits: 1, lastStars: sc.stars, lastScore: Math.round(sc.score), lastNight: g.night, lastRoom: room.id, lastWorst: sc.worst, trait: guest.trait || null });
       // Challenge guests (Pass F2): a happy stay — four stars or better —
       // is a kept promise. Two of them, and their business with the desk
       // is done: the unlock is theirs to give, and it is given for good.
@@ -2022,6 +2436,46 @@ const SIM = (() => {
       g.stats.checkouts++;
     }
 
+    // Hotel Ideas 3: a party fully out of the house leaves ONE verdict —
+    // its average stay, starred once, pulling the rating with the weight
+    // of the whole party behind a single card.
+    let groupLine = '';
+    if (g.parties){
+      const GTEXT = { 5: 'They looked after the lot of us. Every room ready, nobody kept waiting. We will be back with more of us.',
+        4: 'A good house for a crowd. Small things went wrong and were put right in front of us.',
+        3: 'Half of us slept fine. The other half have notes.',
+        2: 'A party is only as happy as its worst room, and ours was tired. The desk heard about it at length.',
+        1: 'We came as a party and left as a warning to other parties.' };
+      for (const P of Object.values(g.parties)){
+        if (P.posted || !P.scores.length) continue;
+        if (g.rooms.some(r => r.guest && r.guest.group === P.name)) continue; // still in house
+        P.posted = true;
+        const avg = P.scores.reduce((a, b) => a + b, 0) / P.scores.length;
+        const stars = avg >= 85 ? 5 : avg >= 70 ? 4 : avg >= 55 ? 3 : avg >= 40 ? 2 : 1;
+        const wgt = Math.min(P.scores.length, 6);
+        g.rating = clamp(g.rating + (1 - Math.pow(1 - 0.12, wgt)) * (stars - g.rating), 1.5, 5);
+        if (!g.reviewWall) g.reviewWall = [];
+        g.reviewWall.push({ night: g.night, name: P.name + ' party', stars, text: GTEXT[stars], worst: 'group', group: true });
+        if (g.reviewWall.length > 60) g.reviewWall.shift();
+        g.stats.reviews++; if (stars === 5) g.stats.fiveStarReviews++; if (stars === 1) g.stats.oneStarReviews++;
+        groupLine = `The ${P.name} party's verdict — ${stars} star${stars === 1 ? '' : 's'} for ${P.scores.length} room${P.scores.length === 1 ? '' : 's'} over ${P.nights} night${P.nights === 1 ? '' : 's'}: “${GTEXT[stars]}”`;
+      }
+    }
+    // Hotel Ideas 2: the walks settle. $95 to the Suites for the room,
+    // $15 for the cab, and a one-star card that always posts — a walked
+    // guest writes. The rating takes the ordinary pull toward one star.
+    const walkedList = g.walkedTonight || []; g.walkedTonight = null;
+    let walkCost = 0;
+    for (const w of walkedList){
+      walkCost += 110;
+      g.rating = clamp(g.rating + 0.12 * (1 - g.rating), 1.5, 5);
+      if (!g.reviewWall) g.reviewWall = [];
+      g.reviewWall.push({ night: g.night, name: w.name, stars: 1, walked: true, worst: 'walked',
+        text: 'Booked ahead, drove in at dusk, and was told the room was gone. The Starlight paid the Suites to take me in. I will remember it for that.' });
+      if (g.reviewWall.length > 60) g.reviewWall.shift();
+      g.stats.reviews++; g.stats.oneStarReviews++;
+    }
+    const walkLine = walkedList.length ? `Walked: ${walkedList.map(w => w.name).join(', ')} — $95 a door to the Suites and $15 for the cab, and a one-star card apiece for the wall.` : '';
     if (g.handymanTonight) for (const r of g.rooms) r.condition = clamp(r.condition + 1, 0, 100);
     const plan = g.lastPlan || { minutesUsed: 0, extraCleaner: false };
     const evNow = activeEvent(g, g.night);
@@ -2032,7 +2486,9 @@ const SIM = (() => {
       laundry: roundMoney(2.1 * occ * (hasUpgrade(g, 'laundry') ? 1 - 0.6 * plantFactor(g, 'laundry') : 1)),
       supplies: roundMoney(1.4 * occ)
     };
-    if (hasUpgrade(g, 'breakfast')) costs.breakfast = roundMoney(0.9 * occ); // Fix Pass 2: $3.80 ate the whole amenity gain — the worst buy in the game. The team's $1.90 still landed -$199 against their own test; $0.90 clears it (+396, win 0.61)
+    if (walkCost) costs.walked = roundMoney(walkCost);
+    if (hasUpgrade(g, 'breakfast')) costs.breakfast = roundMoney(0.9 * occ);
+    if (trackLvl(g, 'breakfast')) costs.breakfastTrack = roundMoney(0.45 * trackLvl(g, 'breakfast') * occ); // Hotel Ideas 4: the counter runs every morning // Fix Pass 2: $3.80 ate the whole amenity gain — the worst buy in the game. The team's $1.90 still landed -$199 against their own test; $0.90 clears it (+396, win 0.61)
     if (g.handymanTonight) costs.handyman = handymanCost(g); // Pass J10: the garage owes you
     const staffWage = wageOf(g, 'hk') + wageOf(g, 'clerk') + wageOf(g, 'watch');
     if (staffWage) costs.staff = staffWage;
@@ -2159,7 +2615,7 @@ const SIM = (() => {
     const report = { night: g.night, dow: DOW_NAMES[dowOf(g.night)], revenue, roomRevenue, vendingRevenue, voucherRevenue, foreRevenue, foreLine: foreLines.join(' '), costs, costTotal,
                      profit, cashAfter: g.cash, occupied: occ, checkouts,
                      ratingAfter: g.rating, turnedAwayTotal: g.stats.turnedAway, droveOn: g.droveOn || 0,
-                     phoneDeposit, phoneLine, blockLine, regularLine, squeezeLine, plantLine, levelLine, serviceLine,
+                     phoneDeposit, phoneLine, blockLine, regularLine, namedLines, beatLine, squeezeLine, plantLine, levelLine, serviceLine, walkLine, groupLine,
                      creditDrawn, creditAfter: g.credit };
     if (segLine) report.segLine = segLine;
     if (mktLine) report.mktLine = mktLine;
@@ -2321,10 +2777,10 @@ const SIM = (() => {
   }
 
   return { createGame, forecast, planDay, assignRoom, turnAway, closeDesk, resolveIncident,
-           startNextSeason, buildCalendar, genInquiry, buildTonight,
+           startNextSeason, buildCalendar, genInquiry, buildTonight, NAMED, namedState, POSITIONS, choosePosition, BEATS, beatStance, beatActive, chooseBeat,
            purchase, purchaseExpansion, roomWork, adjustCredit, ensureSeason, hasUpgrade,
            PLANT, buyPlant, servicePlant, settlePlant, plantFactor,
-           PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize, roomKlass, KLASS_STEP,
+           PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize, roomKlass, KLASS_STEP, klassStepOf, rateFor,
            prestige, prestigeDetail, buildValueOf, worthOf, bookProb, guideRows,
            AD_TIERS, mktCost, setFocus, setAdTier, setPackage,
            TOWN, hasTown, buyTown, handymanCost, mortgageOf, segLevel, SEG_XP_AT,
@@ -2335,7 +2791,7 @@ const SIM = (() => {
            activeEvent, calendarEntry, nextCalendar, seasonArc, competitorFactor, segmentPool,
            QUIRKS, FITTINGS, FINISHES, matchScore, scoreStay,
            setStaff, replyToReview, answerDeal, answerHaggle, answerPhone, REPLIES,
-           housekeepingPool, cleanMinutes, queueCap,
+           housekeepingPool, cleanMinutes, queueCap, bookRequests, TRACKS, trackLvl, buyTrack,
            SEASON_NIGHTS, CREDIT_LIMIT,
            BASE_MINUTES, EXTRA_MINUTES, EXTRA_COST, MORTGAGE };
 })();

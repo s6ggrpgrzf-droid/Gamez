@@ -346,8 +346,8 @@ function doorLabel(r){
   for (const f of (r.fittings || [])) if (SIM.FITTINGS[f]) parts.push(SIM.FITTINGS[f].short);
   if (r.finish && SIM.FINISHES[r.finish]) parts.push(SIM.FINISHES[r.finish].short);
   if (r.tier === 'renovated' && G && G.ratePremium != null) parts.push('$' + G.ratePremium);
-  else if (G && r.klass === 'deluxe') parts.push('$' + (G.rate + SIM.KLASS_STEP.deluxe));
-  else if (G && r.klass === 'suite') parts.push('$' + (G.rate + SIM.KLASS_STEP.suite));
+  else if (G && r.klass === 'deluxe') parts.push('$' + SIM.rateFor(G, r));
+  else if (G && r.klass === 'suite') parts.push('$' + SIM.rateFor(G, r));
   return parts.join(' · ');
 }
 function unitHTML(r, phase, opts){
@@ -367,6 +367,14 @@ function unitHTML(r, phase, opts){
 }
 
 function sceneHTML(sky, rooms, phase, opts){
+  // Layout pass: the slim scene is its own little postcard — dawn
+  // sky, the roofline, one row of miniature doors at their states,
+  // and the road. Purpose-built rather than the full building scaled
+  // down: the chart scene's layered strata would not shrink honestly.
+  if (opts && opts.slim){
+    const mini = rooms.map(r => `<span class="minidoor ${r.state}${r.klass && r.klass !== 'standard' ? ' ' + r.klass : ''}">${r.id}</span>`).join('');
+    return `<div id="scene" class="${sky} chart slim"><div class="slim-band"><div class="slim-roof">STARLIGHT</div><div class="slim-doors">${mini}</div><div class="slim-road"></div></div></div>`;
+  }
   let units;
   {
     const floorLabel = fi => ['1', '2', '3 — DELUXE', '4 — SUITES'][fi] || String(fi + 1);
@@ -387,11 +395,14 @@ function sceneHTML(sky, rooms, phase, opts){
   const plantBroken = phase !== 'title' && typeof G !== 'undefined' && G && G.plant && Object.values(G.plant).some(p => p.broken);
   const roofLeft = up('billboard') ? '<div class="mark-billboard">Starlight<i>next right</i></div>' : '';
   const roofRight = `${up('solar') ? '<div class="mark-solar"></div>' : ''}${up('wifi') ? '<svg class="mark-dish" viewBox="0 0 24 24"><path d="M4 14a9 9 0 0 0 9 9L4 14z" fill="#D8CFB8"/><path d="M13 23L19 10" stroke="#D8CFB8" stroke-width="1.6"/><circle cx="19.5" cy="9" r="1.6" fill="#FFC46B"/></svg>' : ''}`;
-  const boards = `${up('laundry') ? '<div class="mark-board left">Laundry</div>' : '<span></span>'}${up('breakfast') ? '<div class="mark-board mid">· Breakfast ·</div>' : '<span></span>'}${up('piewindow') ? '<div class="mark-board right">Fresh Pie</div>' : '<span></span>'}`;
-  const showBoards = up('laundry') || up('breakfast') || up('piewindow');
+  const trk = key => phase !== 'title' && typeof G !== 'undefined' && G && G.tracks ? (G.tracks[key] || 0) : 0;
+  const bkBoard = trk('breakfast') >= 3 ? '· Full Breakfast ·' : trk('breakfast') === 2 ? '· Hot Breakfast ·' : (up('breakfast') || trk('breakfast') === 1) ? '· Breakfast ·' : null;
+  const roomBoard = trk('rooms') >= 3 ? 'The Fine Rooms' : trk('rooms') === 2 ? 'Fine Rooms' : trk('rooms') === 1 ? 'Kept Rooms' : null;
+  const boards = `${up('laundry') ? '<div class="mark-board left">Laundry</div>' : roomBoard ? `<div class="mark-board left">${roomBoard}</div>` : '<span></span>'}${bkBoard ? `<div class="mark-board mid">${bkBoard}</div>` : '<span></span>'}${up('piewindow') ? '<div class="mark-board right">Fresh Pie</div>' : '<span></span>'}`;
+  const showBoards = up('laundry') || !!bkBoard || up('piewindow') || !!roomBoard;
   const walkwayProps = `${up('vending') ? '<div class="mark-vending"><i></i></div>' : ''}${up('deepclean') ? `<div class="mark-cart" style="left:${up('vending') ? 29 : 5}px"><i></i></div>` : ''}${up('pets') ? '<div class="mark-pets"><i></i></div>' : ''}${hasIce ? '<div class="mark-ice"><i></i></div>' : ''}${fore('shop') ? '<div class="mark-board mark-shopboard">Shop</div>' : ''}`;
   const courtMarks = `${up('truckpad') ? '<div class="mark-truckbays"></div>' : ''}${up('security') ? '<div class="mark-lamp" style="left:27%"></div><div class="mark-lamp" style="left:57%"></div>' : ''}${fore('pump') ? '<div class="mark-pump"><i></i><b></b></div>' : ''}${fore('wash') ? '<div class="mark-wash"><i></i></div>' : ''}${plantBroken ? '<div class="mark-smoke"><i></i><i></i><i></i></div>' : ''}`;
-  return `<div id="scene" class="${sky} ${phase === 'title' ? 'attract' : 'chart'} ${up('ac') ? 'has-ac' : ''} ${up('mattress') ? 'has-mattress' : ''}">
+  return `<div id="scene" class="${sky} ${phase === 'title' ? 'attract' : 'chart'}${opts && opts.slim ? ' slim' : ''} ${up('ac') ? 'has-ac' : ''} ${up('mattress') ? 'has-mattress' : ''} ${trk('lobby') ? 'lobby' + trk('lobby') : ''}">
     <div class="skyline"><svg viewBox="0 0 100 26" preserveAspectRatio="none"><path d="M0 26 L0 19 Q12 13 24 17 T48 15 Q58 11 66 14 L67.2 14 L67.2 8.5 L66.4 8.5 Q68 5.5 70 8.5 L69.2 8.5 L69.2 14 L74 15.5 Q86 12 100 17 L100 26 Z" fill="#241D3D"/><rect x="67.55" y="10.5" width="0.5" height="3.5" fill="#241D3D"/><circle cx="67.8" cy="9.2" r="0.55" fill="#FFC46B"/></svg></div>
     <div class="moon"></div>
     ${phase === 'arrivals' ? '<div class="headlights"></div>' : ''}
@@ -471,7 +482,7 @@ function initDraft(){
     if (used + SIM.cleanMinutes(G, lvl) > pool0) lvl = 'skip';
     cleans[r.id] = lvl; used += SIM.cleanMinutes(G, lvl);
   }
-  draft = { rate: Math.round(55 + G.rating * 7), premiumRate: null, cleans, services: [], extraCleaner: false, sel: null, inquiryDecision: null, moving: false, handyman: false, vouchers: false };
+  draft = { rate: Math.round(55 + G.rating * 7), premiumRate: null, klassStep: { deluxe: SIM.klassStepOf(G, 'deluxe'), suite: SIM.klassStepOf(G, 'suite') }, cleans, services: [], extraCleaner: false, sel: null, inquiryDecision: null, moving: false, handyman: false, vouchers: false, book: 0 };
 }
 function draftMinutes(){
   let m = 0;
@@ -481,7 +492,7 @@ function draftMinutes(){
 }
 function applyDraftToPlan(){
   // The sim's contract is a map {roomId: level} — draft.cleans already is one.
-  SIM.planDay(G, { rate: draft.rate, premiumRate: draft.premiumRate, cleans: draft.cleans, services: draft.services || [], extraCleaner: draft.extraCleaner, inquiryDecision: draft.inquiryDecision, handyman: draft.handyman, vouchers: draft.vouchers });
+  SIM.planDay(G, { rate: draft.rate, premiumRate: draft.premiumRate, klassStep: draft.klassStep, cleans: draft.cleans, services: draft.services || [], extraCleaner: draft.extraCleaner, inquiryDecision: draft.inquiryDecision, handyman: draft.handyman, vouchers: draft.vouchers, book: draft.book || 0 });
 }
 
 /* ---------- screens ---------- */
@@ -545,9 +556,22 @@ function reportHTML(){
   const NN = CONTENT.nightNotes;
   const note = rep.night >= 57 ? NN[24 + (rep.night - 57) % 12] : NN[(rep.night - 1) % 24];
   const row = (label, v, cls) => `<div class="led ${cls || ''}"><span>${label}</span><b>${money(v)}</b></div>`;
+  const FACTOR_SHORT = { clean: 'Clean', condition: 'Wear', wait: 'Wait', amenities: 'Amen.', noise: 'Noise', match: 'Fit' };
+  const FACTOR_SENT = { clean: 'The cleaning', condition: 'The wear and tear', wait: 'The wait at the desk', amenities: 'The amenities', noise: 'The noise', match: 'The room fit' };
   const co = rep.checkouts.map(x => {
     const cls = x.score >= 80 ? 'hi' : x.score >= 60 ? 'mid' : 'lo';
-    return `<div class="co"><b>${esc(x.name)}</b> <span class="segtag">${SIM.SEGMENTS[x.segment].label}</span> <span class="cst ${cls}">${stars(x.stars)}</span></div>`;
+    let bars = '';
+    if (x.comp){
+      const chips = Object.keys(FACTOR_SHORT).map(k => {
+        const v = Math.max(0, Math.min(100, x.comp[k]));
+        const kind = k === x.decider && x.stars <= 3 ? ' dec' : (k === x.best && x.stars >= 4 ? ' best' : '');
+        return `<span class="cob${kind}"><span class="bar"><i style="width:${v}%"></i></span>${FACTOR_SHORT[k]} ${v}</span>`;
+      }).join('');
+      bars = `<div class="co-bars">${chips}</div>` +
+        (x.stars <= 3 && x.decider ? `<div class="co-dec">${FACTOR_SENT[x.decider]} decided it.</div>` : '') +
+        (x.stars >= 5 && x.best ? `<div class="co-dec good">${FACTOR_SENT[x.best]} carried it.</div>` : '');
+    }
+    return `<div class="cow"><div class="co"><b>${esc(x.name)}</b> <span class="segtag">${SIM.SEGMENTS[x.segment].label}</span> <span class="cst ${cls}">${stars(x.stars)}</span>${x.inspector ? ' <span class="chtag">★ The Guide’s inspector — that was him</span>' : ''}</div>${bars}</div>`;
   }).join('');
   const reviews = rep.checkouts.map((x, ci) => ({ x, ci })).filter(({ x }) => x.review);
   const myReply = G.reply && G.reply.night === G.night ? G.reply : null;
@@ -566,8 +590,12 @@ function reportHTML(){
     <div class="reg-head">Last night — ${esc(rep.dow)}</div>
     <div class="reg-sub">${rep.occupied}/${G.rooms.length} rooms filled · rating now ${rep.ratingAfter.toFixed(1)}★${rep.droveOn ? ` · ${rep.droveOn} drove on over the price` : ''}</div>
     ${rep.phoneLine ? `<div class="reg-sub">${esc(rep.phoneLine)}</div>` : ''}
+    ${rep.walkLine ? `<div class="reg-sub">${esc(rep.walkLine)}</div>` : ''}
+    ${rep.groupLine ? `<div class="reg-sub">${esc(rep.groupLine)}</div>` : ''}
     ${rep.blockLine ? `<div class="reg-sub">${esc(rep.blockLine)}</div>` : ''}
     ${rep.regularLine ? `<div class="reg-sub">${esc(rep.regularLine)}</div>` : ''}
+    ${(rep.namedLines || []).map(l => `<div class="reg-sub">${esc(l)}</div>`).join('')}
+    ${rep.beatLine ? `<div class="reg-sub">${esc(rep.beatLine)}</div>` : ''}
     ${rep.squeezeLine ? `<div class="reg-sub${G.squeeze ? ' squeeze-line' : ''}">${esc(rep.squeezeLine)}</div>` : ''}
     ${rep.plantLine ? `<div class="reg-sub">${esc(rep.plantLine)}</div>` : ''}
     ${rep.levelLine ? `<div class="reg-sub">${esc(rep.levelLine)}</div>` : ''}
@@ -594,7 +622,7 @@ function reportHTML(){
     <div class="led total"><span>Night's result</span><b>${money(rep.profit)}</b></div>
     ${rep.creditDrawn ? `<div class="led"><span>Credit line drawn overnight</span><b>${money(rep.creditDrawn)}</b></div>` : ''}
     ${G.cashHistory && G.cashHistory.length > 1 ? `<div class="sparkrow"><span>The till, night by night</span>${sparkSVG(G.cashHistory, 210, 34)}</div>` : ''}
-    ${rep.checkouts.length ? `<div class="reg-title" style="margin-top:14px">Checked out</div>${co}` : ''}
+    ${rep.checkouts.length ? `<div class="reg-title" style="margin-top:14px">Checked out</div><div class="hk-note" style="margin:0 0 6px">How each guest judged the night — six marks out of 100, weighed the way their kind weighs them. On a poor card, the outlined mark is the one that decided the stars.</div>${co}` : ''}
     ${reviews.length ? `<div class="reg-title" style="margin-top:14px">Comment cards</div>${replyHint}${rev}` : ''}
     <div class="reg-note">${esc(note)}</div>
   </div>`;
@@ -604,6 +632,8 @@ function renderMorning(){
   SIM.ensureSeason(G); // the morning's controls write sim state (advertising above all): the state must exist before they render — a fresh or older save had no mkt until the first desk-open, and every advertising button silently refused
   if (!draft) initDraft();
   const premCount = G.rooms.filter(r => r.tier === 'renovated').length;
+  const deluxeCount = G.rooms.filter(r => r.klass === 'deluxe').length;
+  const suiteCount = G.rooms.filter(r => r.klass === 'suite').length;
   if (premCount && draft.premiumRate == null) draft.premiumRate = G.ratePremium != null ? G.ratePremium : Math.min(220, draft.rate + 25);
   const dirty = G.rooms.filter(r => r.state === 'dirty');
   const used = draftMinutes();
@@ -635,6 +665,28 @@ function renderMorning(){
       <div class="hk-note">No answer by desk time, and they book elsewhere.</div>
     </div>` : '';
 
+  // Designer Pass 3: the naming card — offered from the morning of
+  // night 20 until the keeper chooses. One door opens, one closes,
+  // and the choice stands for the season.
+  const posCard = (!G.position && !G.tonight && !G.over && G.night >= 20) ? `<div class="paper inquiry">
+      <div class="reg-title">The road is naming the house</div>
+      <div class="inq-text">Twenty nights in, the highway has started calling the Starlight something — and the name is yours to pick. It will bend who comes, and how at home they feel, for the rest of the summer. One door opens. One door closes. There is no renaming it later.</div>
+      ${Object.values(SIM.POSITIONS).map(P => `<div class="inq-terms" style="margin-top:10px"><b>${P.name}</b> — ${P.line}<br>${P.opens}<br>${P.closes}</div>
+      <div class="inq-stamps"><button class="stamp" data-pos="${P.id}">Become ${P.name}</button></div>`).join('')}
+    </div>` : '';
+
+  // Designer Pass 5: the pressure-beat card — shown while a beat runs
+  // and its stance is untaken. The cautious default applies meanwhile;
+  // the card waits until the window closes.
+  const beatDue = Object.values(SIM.BEATS).find(B => !G.tonight && !G.over && G.night >= B.from && G.night <= B.to && !(G.beats && G.beats[B.id] && G.beats[B.id].stance));
+  const beatCard = beatDue ? `<div class="paper inquiry">
+      <div class="reg-title">${esc(beatDue.name)}</div>
+      <div class="inq-text">${esc(beatDue.head)}</div>
+      ${beatDue.options.map(o => `<div class="inq-terms" style="margin-top:10px"><b>${esc(o.name)}</b> — ${esc(o.line)}</div>
+      <div class="inq-stamps"><button class="stamp" data-beat="${beatDue.id}:${o.id}">${esc(o.name)}</button></div>`).join('')}
+      <div class="hk-note">Leave it unanswered and the cautious way applies itself — but the window won't wait past night ${beatDue.to}.</div>
+    </div>` : '';
+
   const cal = SIM.calendarEntry(G, G.night);
   const nxt = SIM.nextCalendar(G, G.night);
   const seasonCard = `<div class="paper seasoncard">
@@ -646,8 +698,11 @@ function renderMorning(){
       ${!G.tonight && G.placards ? `<div class="season-next" style="margin-top:6px"><b>The placards</b> — the highway association's goals for this house:<br>${G.placards.dealt.map(id => { const p = SIM.PLACARDS.find(x => x.id === id); const won = G.placards.won[id]; return `${won ? '✓' : '·'} ${esc(p.name)} — ${esc(p.line)} <i>$${p.bounty}${won ? ` · won night ${won}` : ''}</i>`; }).join('<br>')}</div>` : ''}
       ${nxt ? `<div class="season-next">Coming night ${nxt.from}${nxt.to > nxt.from ? '–' + nxt.to : ''}: ${esc(nxt.name)} — in ${nxt.from - G.night} night${nxt.from - G.night === 1 ? '' : 's'}.</div>` : ''}
       ${(G.blocks || []).map(b => `<div class="season-next">On the books: the film crew holds <b>${b.rooms} rooms on night ${b.night}</b> at $${b.rate} a door — filled from the ready rooms when the desk opens.${b.night === G.night ? ' That is tonight: clean for them first.' : ''}</div>`).join('')}
+      ${G.position && SIM.POSITIONS[G.position.id] ? `<div class="season-next">The house's name — <b>${SIM.POSITIONS[G.position.id].name}</b>: ${SIM.POSITIONS[G.position.id].line} Chosen on night ${G.position.night}; it stands for the season.</div>` : ''}
+      ${!G.tonight && !G.over ? Object.values(SIM.BEATS).map(B => { const st = (G.beats || {})[B.id]; if (st && st.stance && G.night > B.to) return ''; if (G.night >= B.telegraph && G.night < B.from) return `<div class="season-next">Coming night ${B.from}: <b>${B.name}</b> — ${B.id === 'war' ? 'the Desert Inn is printing a billboard.' : B.id === 'closure' ? 'the county bridge crew is measuring the road.' : 'the forecast has been saying the same word for three days.'}</div>`; if (G.night >= B.from && G.night <= B.to) return `<div class="season-next"><b>${B.name}</b> — night ${G.night - B.from + 1} of ${B.to - B.from + 1}. Your stance: <b>${B.options.find(o => o.id === SIM.beatStance(G, B.id)).name}</b>${st && st.stance ? '' : ' (the cautious way, until you answer)'}.</div>`; return ''; }).join('') : ''}
       ${!G.tonight && !G.regularGone && G.night >= 28 && (G.night - 1) % 7 === 6 ? `<div class="season-next">Tomorrow night is a Friday: <b>Earl Dobbins</b> drives his route and Room 4 is his. Keep it empty and cleaned, and he'll keep coming.</div>` : ''}
       ${!G.tonight && !G.regularGone && G.night >= 29 && (G.night - 1) % 7 === 0 ? `<div class="season-next">Tonight: <b>Earl Dobbins</b>, his Friday room — <b>Room 4</b>. Leave it empty and ready at the desk and he takes it at the card, no fuss.${G.regular && G.regular.kept ? ` He has kept <b>${G.regular.kept} ${G.regular.kept === 1 ? 'Friday' : 'Fridays'}</b> so far.` : ''}${G.regular && G.regular.streakMiss === 1 ? ` <b>He drove on last Friday — one more dark Friday and he takes his route elsewhere.</b>` : ''}</div>` : ''}
+      ${!G.tonight && !G.over ? (SIM.NAMED || []).map(def => { const st = (G.named || {})[def.id]; if (st && st.gone) return ''; const dueT = def.due(G, G.night), dueTm = def.due(G, G.night + 1); if (!dueT && !dueTm) return ''; return `<div class="season-next">${dueT ? `Tonight: <b>${def.name}</b> — ${def.want}.` : `Tomorrow night: <b>${def.name}</b> — ${def.want}.`}${G.rating < 3.2 ? ` <b>But word travels — at ${G.rating.toFixed(1)} stars they won't come. Lift the rating and they will.</b>` : ''}${st && st.kept ? ` Kept <b>${st.kept}</b> so far.` : ''}${st && st.streakMiss === 1 ? ` <b>Missed last time — one more and they're gone.</b>` : ''}</div>`; }).join('') : ''}
       ${!G.tonight && (G.credit >= 6000 || G.cash < 0) ? `<div class="season-next"><b>The squeeze is on.</b> The line stands at $${G.credit.toLocaleString('en-US')} of $8,000${G.cash < 0 ? ', and the cash is under water' : ''}. The phone will ring more; the deals on the desk will run meaner. Claw the line back under $6,000 and it eases.</div>` : ''}
       ${!G.tonight ? `<div class="season-next" style="margin-top:6px"><b>The place, all told</b> — ${money(SIM.worthOf(G))}: ${money(G.cash)} in the drawer, ${money(SIM.buildValueOf(G))} standing in the walls${G.credit > 0 ? `, less ${money(G.credit)} still owed on the line` : ''}. The summer is graded on all of it, not the drawer alone.</div>` : ''}
       <div class="season-goal">Starlight Legend asks <b>$30,000 all told and 4.2★</b> by Night 84; Season Saved, <b>$20,000 and 3.5★</b>. ${G.credit > 0 ? `Credit line: <b>${money(G.credit)}</b> of $8,000 drawn.` : 'The $8,000 credit line sits untouched in its envelope.'}</div>
@@ -742,6 +797,17 @@ function renderMorning(){
       </div>
       <div class="forecast">Expect <b>~${fcLo}–${fcHi} parties</b> tonight${segNames ? ` — mostly ${esc(segNames)}` : ''}. ${moodLine}</div>
       <div class="rc-note">${inHouse} room${inHouse === 1 ? '' : 's'} already in house · ${ready} ready to sell.${evidence}</div>
+      ${(() => { const want = SIM.bookRequests(G); if (!want) return '';
+        if (draft.book == null) draft.book = 0;
+        return `<div class="rc-book">
+        <div class="rc-prem-label">The book — reservations for tonight</div>
+        <div class="rc-top">
+          <button class="stepbtn" id="book-down" aria-label="Take fewer reservations">−</button>
+          <div class="rate-big sm">${draft.book} of ${want}</div>
+          <button class="stepbtn" id="book-up" aria-label="Take more reservations">+</button>
+        </div>
+        <div class="rc-note">${want} part${want === 1 ? 'y' : 'ies'} asked to be on the book at tonight's card. A reservation is a promise: house them, or walk them — $110 a door to the Suites, and a one-star card for the wall. About one in six never shows.</div>
+      </div>`; })()}
       ${premCount ? `<div class="rc-prem">
         <div class="rc-prem-label">Premium card — renovated rooms</div>
         <div class="rc-top">
@@ -750,6 +816,24 @@ function renderMorning(){
           <button class="stepbtn" id="prate-up" aria-label="Raise premium rate">+</button>
         </div>
         <div class="rc-note">${premCount} renovated room${premCount === 1 ? '' : 's'} let at this card instead — and their guests judge the room against what they paid for it.</div>
+      </div>` : ''}
+      ${deluxeCount ? `<div class="rc-prem">
+        <div class="rc-prem-label">Deluxe rooms — the second floor</div>
+        <div class="rc-top">
+          <button class="stepbtn" id="drate-down" aria-label="Lower deluxe price">−</button>
+          <div class="rate-big sm">$${draft.rate + draft.klassStep.deluxe}</div>
+          <button class="stepbtn" id="drate-up" aria-label="Raise deluxe price">+</button>
+        </div>
+        <div class="rc-note">${deluxeCount} deluxe rooms let at this price — $${draft.klassStep.deluxe} over the card. Price them on their own: a trucker night needn't drag the second floor down with it.</div>
+      </div>` : ''}
+      ${suiteCount ? `<div class="rc-prem">
+        <div class="rc-prem-label">Suites — the third floor</div>
+        <div class="rc-top">
+          <button class="stepbtn" id="srate-down" aria-label="Lower suite price">−</button>
+          <div class="rate-big sm">$${draft.rate + draft.klassStep.suite}</div>
+          <button class="stepbtn" id="srate-up" aria-label="Raise suite price">+</button>
+        </div>
+        <div class="rc-note">${suiteCount} suites let at this price — $${draft.klassStep.suite} over the card. Their guests judge the value hard; the road's best payers look for them.</div>
       </div>` : ''}
     </div>`;
   const houseCard = `<div class="paper">
@@ -769,14 +853,16 @@ function renderMorning(){
       <button data-mtab="office" class="${uiTab === 'office' ? 'on' : ''}">The Office</button>
     </div>`;
 
-  app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning') + deskOpen(`
+  app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning', uiTab === 'house' ? undefined : { slim: true }) + deskOpen(`
     ${tabBarHTML}
     ${uiTab === 'tonight' ? coachCard() : ''}
     ${uiTab === 'office' ? reportHTML() : ''}
-    ${uiTab === 'tonight' ? inspCard + bankCard + chNoteCard + standCard + ticketCard + plantCard + guideCard : ''}
     ${uiTab === 'office' ? seasonCard : ''}
     ${uiTab === 'tonight' ? inqCard : ''}
+    ${uiTab === 'tonight' ? beatCard : ''}
+    ${uiTab === 'tonight' ? posCard : ''}
     ${uiTab === 'tonight' ? rateCard : ''}
+    ${uiTab === 'tonight' ? inspCard + bankCard + chNoteCard + standCard + ticketCard + plantCard + guideCard : ''}
     ${uiTab === 'office' ? mktCard : ''}
     ${uiTab === 'house' ? houseCard : ''}
     ${uiTab === 'office' ? deskRowHTML : ''}
@@ -789,10 +875,19 @@ function renderMorning(){
   const rdEl = document.getElementById('rate-down'), ruEl = document.getElementById('rate-up');
   if (rdEl) rdEl.onclick = () => { draft.rate = Math.max(35, draft.rate - 5); sfx('tick'); render(); };
   if (ruEl) ruEl.onclick = () => { draft.rate = Math.min(180, draft.rate + 5); sfx('tick'); render(); };
+  const ddEl = document.getElementById('drate-down'), duEl = document.getElementById('drate-up');
+  if (ddEl) ddEl.onclick = () => { draft.klassStep.deluxe = Math.max(0, draft.klassStep.deluxe - 2); sfx('tick'); render(); };
+  if (duEl) duEl.onclick = () => { draft.klassStep.deluxe = Math.min(90, draft.klassStep.deluxe + 2); sfx('tick'); render(); };
+  const sdEl = document.getElementById('srate-down'), suEl = document.getElementById('srate-up');
+  if (sdEl) sdEl.onclick = () => { draft.klassStep.suite = Math.max(0, draft.klassStep.suite - 2); sfx('tick'); render(); };
+  if (suEl) suEl.onclick = () => { draft.klassStep.suite = Math.min(90, draft.klassStep.suite + 2); sfx('tick'); render(); };
   document.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { uiTab = b.dataset.mtab; sfx('tick'); render(); });
   const prDown = document.getElementById('prate-down'), prUp = document.getElementById('prate-up');
   if (prDown) prDown.onclick = () => { draft.premiumRate = Math.max(35, draft.premiumRate - 5); sfx('tick'); render(); };
   if (prUp) prUp.onclick = () => { draft.premiumRate = Math.min(220, draft.premiumRate + 5); sfx('tick'); render(); };
+  const bkDown = document.getElementById('book-down'), bkUp = document.getElementById('book-up');
+  if (bkDown) bkDown.onclick = () => { draft.book = Math.max(0, (draft.book || 0) - 1); sfx('tick'); render(); };
+  if (bkUp) bkUp.onclick = () => { draft.book = Math.min(SIM.bookRequests(G), (draft.book || 0) + 1); sfx('tick'); render(); };
   const beEl = document.getElementById('btn-extra');
   if (beEl) beEl.onclick = () => { draft.extraCleaner = !draft.extraCleaner; sfx('tick'); render(); };
   const bv = document.getElementById('btn-vouchers'); if (bv) bv.onclick = () => { draft.vouchers = !draft.vouchers; sfx('tick'); render(); };
@@ -830,6 +925,8 @@ function renderMorning(){
   };
   document.getElementById('btn-quit').onclick = () => { save(); G = null; draft = null; render(); };
   document.querySelectorAll('[data-inq]').forEach(b => b.onclick = () => { draft.inquiryDecision = b.dataset.inq; sfx('stamp'); render(); });
+  document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { const r = SIM.choosePosition(G, b.dataset.pos); if (r.ok) { sfx('stamp'); save(); } render(); });
+  document.querySelectorAll('[data-beat]').forEach(b => b.onclick = () => { const [id, stance] = b.dataset.beat.split(':'); const r = SIM.chooseBeat(G, id, stance); if (r.ok){ sfx('stamp'); save(); } render(); });
   document.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { const [idx, tone] = b.dataset.reply.split(':'); const r = SIM.replyToReview(G, Number(idx), tone); if (r.error) alert(r.error); else sfx('stamp'); save(); render(); });
   wireCoach();
   const bcEl = document.getElementById('btn-calendar'), btEl = document.getElementById('btn-catalog');
@@ -1094,7 +1191,7 @@ function renderCatalog(){
       // settlement formula at the new room count, so the card and the
       // register cannot disagree again.
       const klassName = (G.expansions || 0) === 0 ? 'deluxe' : 'suite';
-      const klassStep = SIM.KLASS_STEP[klassName];
+      const klassStep = SIM.klassStepOf(G, klassName);
       const mortgageAfter = SIM.mortgageOf(Object.assign({}, G, { rooms: G.rooms.concat(Array.from({ length: ex.rooms }, () => ({}))) }));
       const poolGain = SIM.housekeepingPool({ ...G, rooms: G.rooms.concat(Array(ex.rooms).fill(G.rooms[0])) }) - SIM.housekeepingPool(G);
       return `<div class="shoprow${locked ? ' locked' : ''}">${shopGlyph('expansion', false)}<div class="shop-main"><div class="shop-name">${esc(ex.name)}</div>
@@ -1105,6 +1202,17 @@ function renderCatalog(){
         ${locked ? `<span class="locktag">Night ${ex.unlock} · ${toGo} night${toGo === 1 ? '' : 's'} to go</span>` : `<button class="stamp" data-expand="1">Build — $${ex.cost.toLocaleString('en-US')} · +$${mortgageAfter - mortgageNow} a night</button>`}</div>`;
     })()
       : '<div class="emptycard">Thirty-two rooms — the whole house is built.</div>';
+  // Hotel Ideas 4: the three ways, first in the catalog — a stance before a shopping list.
+  const trackRows = Object.keys(SIM.TRACKS).map(key => {
+    const T = SIM.TRACKS[key], lvl = SIM.trackLvl(G, key), done = lvl >= 3, step = done ? null : T.levels[lvl];
+    const pips = '●'.repeat(lvl) + '○'.repeat(3 - lvl);
+    return `<div class="shoprow"><div class="shop-main"><div class="shop-name">${esc(T.name)} <span class="trackpips">${pips}</span>${done ? ' <span class="ownedtag">Walked to its end</span>' : ''}</div>
+      <div class="shop-blurb">${done ? esc(T.levels[2].blurb) : `<b>${esc(step.name)}</b> — ${esc(step.blurb)}`}</div></div>
+      ${done ? '' : `<button class="stamp" data-track="${key}">Buy — $${step.cost.toLocaleString('en-US')}</button>`}</div>`;
+  }).join('');
+  const waysBody = `<div class="cat-gist">Money walks three ways here, and a season rarely affords all three to the end. The Rooms make the judging kinder about the house itself. The Lobby forgives the wait and brings the road in. The Breakfast feeds the guests who eat. Every step shows on the building.</div>
+      ${trackRows}`;
+  const sumWays = 'Walked ' + ['rooms', 'lobby', 'breakfast'].map(k => SIM.trackLvl(G, k) + '/3').join(' · ');
   const tonightBody = `<div class="shoprow">${shopGlyph('wrench', false)}<div class="shop-main"><div class="shop-name">Handyman on rounds</div>
       <div class="shop-blurb">$${SIM.handymanCost(G)} tonight. He walks the house and tightens what rattles (+1 condition everywhere), and knocks at the desk get rarer.</div></div>
       <button class="stamp ${draft && draft.handyman ? 'on' : ''}" data-handyman="1">${draft && draft.handyman ? 'Booked' : 'Book him'}</button></div>`;
@@ -1154,6 +1262,7 @@ function renderCatalog(){
       <div class="reg-head">Order in the morning; it is yours by the desk.</div>
       <div class="catbar"><span>In the till <b>${money(G.cash)}</b></span><span>Credit <b>${money(G.credit)}</b> of $8,000</span><button class="stamp sm" id="btn-bankjump">The bank envelope ↓</button></div>
       ${prestigeBlock}
+      ${section('ways', 'The three ways', sumWays, waysBody)}
       ${section('shop', 'Upgrades', sumShop, items)}
       ${section('build', 'Build', sumBuild, buildBody)}
       ${section('tonight', 'Tonight', 'Handyman on rounds — $' + SIM.handymanCost(G), tonightBody)}
@@ -1169,6 +1278,7 @@ function renderCatalog(){
   if (keepScroll) window.scrollTo(0, keepScroll);
   if (catOpen){ const target = document.getElementById('cat-' + catOpen); catOpen = ''; if (target) setTimeout(() => target.scrollIntoView({ block: 'start' }), 40); }
   document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const r = SIM.purchase(G, b.dataset.buy); if (r.error) alert(r.error); else { sfx('coin'); if (r.comboLit) lastCombo = { name: r.comboLit, line: r.comboLine, id: r.item ? r.item.id : null }; save(); render(); } });
+  document.querySelectorAll('[data-track]').forEach(b => b.onclick = () => { const r = SIM.buyTrack(G, b.dataset.track); if (r.error) alert(r.error); else { sfx('coin'); save(); render(); } });
   const bj = document.getElementById('btn-bankjump');
   if (bj) bj.onclick = () => { const t = document.getElementById('cat-bank'); if (t) t.scrollIntoView({ block: 'start' }); };
   const pm = document.getElementById('btn-prestige-more');
@@ -1401,7 +1511,7 @@ function phoneCardHTML(){
 }
 
 function renderArrivals(){
-  if (!draft) draft = { rate: G.rate, premiumRate: null, cleans: {}, services: [], extraCleaner: false, sel: null, inquiryDecision: null, moving: false, handyman: false, vouchers: false };
+  if (!draft) draft = { rate: G.rate, premiumRate: null, cleans: {}, services: [], extraCleaner: false, sel: null, inquiryDecision: null, moving: false, handyman: false, vouchers: false, book: 0 };
   const q = G.queue;
   const riseNow = queueRise; queueRise = false;
   // A thin night gets a line of weather (Singles Pass D): one or two
@@ -1415,11 +1525,22 @@ function renderArrivals(){
       : hint === 'busy' ? `<div class="desk-note thin">A thin ${dow} at the desk — the road is busy, but tonight they're passing the sign by.</div>`
       : `<div class="desk-note thin">A thin ${dow} — ${q.length === 1 ? 'one party' : 'two parties'}, and the lot mostly yours by midnight.</div>`;
   }
+  // Layout pass: the door strip — inside the selected guest's card,
+  // every ready door as a chip at its real price, so the guest and
+  // their doors are on the same screen. A chip forwards its tap to
+  // the scene's own door, so there is one assignment path, not two.
+  const doorStripHTML = a => {
+    const ready = G.rooms.filter(r => r.state === 'ready');
+    if (!ready.length) return '<div class="doorstrip"><span class="ds-none">No doors stand ready — the house is full, or waiting on housekeeping.</span></div>';
+    const sorted = ready.slice().sort((x, y) => ((y.id === a.wantRoom) - (x.id === a.wantRoom)) || x.id - y.id);
+    return `<div class="doorstrip"><div class="ds-label">Put ${esc(a.name.split(' ')[0])} in —</div><div class="ds-row">${sorted.map(r => `<button class="dchip${r.id === a.wantRoom ? ' want' : ''}" data-door="${r.id}">${r.id} · ${r.klass === 'deluxe' ? 'Deluxe' : r.klass === 'suite' ? 'Suite' : 'Standard'} · $${SIM.rateFor(G, r)}${r.id === a.wantRoom ? ' · their room' : ''}</button>`).join('')}</div></div>`;
+  };
   const cards = q.map((a, i) => `
     <div class="guest ${draft && draft.sel === a.id ? 'sel' : ''}" data-guest="${a.id}">
-      <div class="g-name">${esc(a.name)} <span class="segtag">${SIM.SEGMENTS[a.segment].label}</span>${a.trait ? ` <span class="traittag">${SIM.TRAITS[a.trait].label}</span>` : ''}${a.returning ? ` <span class="rettag">Back again · stay #${a.visits}</span>` : ''}${a.inquiry ? ` <span class="blocktag">Block booking</span>` : ''}${a.phone ? ` <span class="blocktag">Off the bus</span>` : ''}${a.challenge ? ` <span class="chtag">★ A name to keep</span>` : ''}</div>
+      <div class="g-name">${esc(a.name)} <span class="segtag">${SIM.SEGMENTS[a.segment].label}</span>${a.trait ? ` <span class="traittag">${SIM.TRAITS[a.trait].label}</span>` : ''}${a.returning ? ` <span class="rettag">Back again · stay #${a.visits}</span>` : ''}${a.inquiry ? ` <span class="blocktag">Block booking</span>` : ''}${a.reserved ? ` <span class="blocktag">On the book</span>` : ''}${a.group ? ` <span class="blocktag">The ${esc(a.group)} party</span>` : ''}${a.phone ? ` <span class="blocktag">Off the bus</span>` : ''}${a.challenge ? ` <span class="chtag">★ A name to keep</span>` : ''}</div>
       <div class="g-sub">${a.dealTaken && a.deal ? `${a.deal.nights} nights · $${a.deal.ratePer}/night — the deal` : `${a.nights} night${a.nights > 1 ? 's' : ''} · $${a.ratePaid}/night${a.pkg ? ` · ${esc(a.pkg)}` : ''}${a.referred ? ` · sent by ${esc(a.referred)}` : ''}${a.viaMkt ? ` · ${a.viaMkt === 'radio' ? 'off the radio spot' : a.viaMkt === 'paper' ? 'read it in the paper' : 'the campaign brought them'}` : ''}`}</div>
       ${a.line ? `<div class="g-line">“${esc(a.line)}”</div>` : ''}
+      ${a.tell ? `<div class="g-hint">${esc(a.tell)}</div>` : ''}${a.memory ? `<div class="g-hint">${a.wary ? `Stayed night ${a.memory.night} — left at ${a.memory.stars}★${a.memory.worst ? ` over ${{ clean: 'the dirt', condition: 'the tired room', wait: 'the wait at the desk', amenities: 'what wasn’t there', noise: 'the noise', match: 'the wrong room' }[a.memory.worst] || 'the stay'}` : ''}. Watching it this time.` : `Stayed night ${a.memory.night} — left at ${a.memory.stars}★. Visit ${a.visits || 2} — the book remembers them kindly.`}</div>` : ''}${a.friendOf ? `<div class="g-hint">Came up on ${esc(a.friendOf)}’s word — their friend brought them.</div>` : ''}
       ${a.trait ? `<div class="g-hint">${SIM.TRAITS[a.trait].hint}</div>` : ''}
       ${a.want && ((SIM.QUIRKS[a.want] || {}).ask || (SIM.FITTINGS[a.want] || {}).ask) ? `<div class="wanttag">Hoping for ${(SIM.QUIRKS[a.want] || SIM.FITTINGS[a.want]).ask}.</div>` : ''}
       ${a.wantRoom ? `<div class="wanttag roomtag">Phoned ahead — asked for Room ${a.wantRoom}, theirs from last time.</div>` : ''}
@@ -1428,6 +1549,7 @@ function renderArrivals(){
       ${a.haggle ? `<div class="wanttag haggle">Names <b>$${a.haggle.ask}</b> — “Best I can do.” <button class="stamp sm" data-haggle-take="${a.id}">Take $${a.haggle.ask}</button> <button class="stamp sm" data-haggle-counter="${a.id}">Counter $${Math.round((a.haggle.ask + a.ratePaid) / 2 / 5) * 5}</button> <button class="stamp sm" data-haggle-pass="${a.id}">Let them drive on</button></div>` : ''}
       ${a.settled ? `<div class="wanttag settled">Settled at $${a.settled} — the price is agreed.</div>` : ''}
       ${draft && draft.sel === a.id ? `<span class="turnaway" data-turn="${a.id}">turn away</span>` : ''}
+      ${draft && draft.sel === a.id ? doorStripHTML(a) : ''}
     </div>`).join('');
   const selArrival = draft && draft.sel ? G.queue.find(a => a.id === draft.sel) : null;
   app.innerHTML = sceneHTML('sky-desk', G.rooms, 'arrivals', { labels: !!selArrival, want: selArrival ? selArrival.want : null, wantRoom: selArrival ? selArrival.wantRoom : null }) + deskOpen(`
@@ -1460,6 +1582,15 @@ function renderArrivals(){
     draft.sel = draft.sel === Number(el.dataset.guest) ? null : Number(el.dataset.guest);
     deskSay = null;
     sfx('tick'); render();
+  });
+  // Layout pass: a door-strip chip forwards its tap to the scene's
+  // own door — one assignment path, and no bubble into the card's
+  // select toggle.
+  document.querySelectorAll('[data-door]').forEach(el => el.onclick = e => {
+    e.stopPropagation();
+    if (exitBusy) return;
+    const door = document.querySelector(`#scene [data-room="${el.dataset.door}"]`);
+    if (door) door.click();
   });
   document.querySelectorAll('[data-turn]').forEach(el => el.onclick = e => {
     e.stopPropagation();
@@ -1581,6 +1712,7 @@ function renderOver(){
       <p class="end-prose">${G.stats.nights || 84} nights, ${G.stats.roomNights || 0} room-nights sold — ${occPct}% of the season's doors — and ${G.stats.fullHouses || 0} full houses. ${G.stats.guests || 0} guests hosted, ${G.stats.reviews || 0} reviews left.</p>
       <p class="end-prose">By summer's end the house stood at ${G.rooms.length} rooms, with ${(G.upgrades || []).length} of ${SIM.UPGRADES.length} catalog pieces bought, ${G.forecourt ? Object.keys(G.forecourt).length : 0} standing on the forecourt, ${(G.town || []).length} kept in town and ${Object.keys(G.plant || {}).length} machines in the plant. The roads, by standing: ${Object.keys(SIM.SEGMENTS).map(s => `${SIM.SEGMENTS[s].label} ${SIM.segLevel(G, s)}`).join(' · ')}.</p>
       ${G.cashHistory && G.cashHistory.length > 1 ? `<div class="sparkrow"><span>The till, night by night</span>${sparkSVG(G.cashHistory, 260, 40)}</div>` : ''}
+      ${e.inspVerdict ? `<p class="end-prose">${esc(e.inspVerdict.text)}</p>` : ''}
       ${trophies ? `<div class="reg-title" style="margin-top:14px">Trophies</div>${trophies}` : ''}
       ${G.placards && Object.keys(G.placards.won).length ? `<div class="reg-title" style="margin-top:14px">Placards won</div>${Object.entries(G.placards.won).map(([id, n]) => { const p = SIM.PLACARDS.find(x => x.id === id); return p ? `<div class="trophy"><span class="trophy-star">✓</span><span><b>${esc(p.name)}</b> — came down on night ${n}, $${p.bounty} in the envelope.</span></div>` : ''; }).join('')}` : ''}
       ${best ? `<div class="reg-title" style="margin-top:14px">The kindest card</div>${cardFor(best)}` : ''}

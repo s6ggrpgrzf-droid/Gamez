@@ -65,6 +65,13 @@ button{ font:inherit; }
 .roofline{ background:var(--walnut); color:var(--cream); font-family:'Alfa Slab One',serif; letter-spacing:.42em;
   font-size:11px; text-align:center; padding:5px 0 4px 10px; border-bottom:2px solid var(--brass); border-radius:3px 3px 0 0; }
 .awning{ height:9px; background:repeating-linear-gradient(90deg,var(--teal) 0 13px,#E9D6B0 13px 26px); border-bottom:2px solid rgba(58,44,34,.45); box-shadow:0 2px 3px rgba(0,0,0,.30); }
+/* Hotel Ideas 4: the lobby's light, worn on the building — a kept lobby
+   glows under its own awning, deeper with every step of the way. */
+#scene.lobby1 .awning{ box-shadow:0 3px 8px rgba(255,196,107,.35), 0 2px 3px rgba(0,0,0,.30); }
+#scene.lobby2 .awning{ box-shadow:0 4px 12px rgba(255,196,107,.55), 0 2px 3px rgba(0,0,0,.30); }
+#scene.lobby3 .awning{ box-shadow:0 5px 16px rgba(255,196,107,.75), 0 2px 3px rgba(0,0,0,.30); }
+#scene.lobby3 .roofline{ text-shadow:0 0 9px rgba(255,196,107,.55); }
+.trackpips{ color:var(--gold,#C9A86A); letter-spacing:2px; font-size:11px; }
 .wall{ background:linear-gradient(to bottom,#F2E4C8,#EFE0BC); padding:10px 9px 0; }
 .units{ display:flex; gap:5px; }
 .unit{ flex:1 1 0; position:relative; background:none; border:none; padding:0; cursor:default; -webkit-tap-highlight-color:transparent; }
@@ -134,6 +141,18 @@ button{ font:inherit; }
 .led.out b{ color:var(--red); }
 .led.total{ border-top:2px solid var(--ink); border-bottom:none; margin-top:3px; padding-top:6px; font-weight:600; }
 .co{ font-family:'Source Serif 4',serif; font-size:15px; padding:5px 0; border-bottom:1px solid rgba(51,38,26,.07); display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+.cow{ padding:5px 0; border-bottom:1px solid rgba(51,38,26,.07); }
+.cow .co{ border-bottom:none; padding:0; }
+.co-bars{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; }
+.cob{ display:inline-flex; align-items:center; gap:5px; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:#6B5B45; }
+.cob .bar{ width:42px; height:5px; border-radius:3px; background:rgba(51,38,26,.13); overflow:hidden; display:inline-block; flex:none; }
+.cob .bar i{ display:block; height:100%; background:#9A7B2D; border-radius:3px; }
+.cob.dec{ color:#B3402A; font-weight:700; }
+.cob.dec .bar{ outline:1.5px solid #B3402A; outline-offset:1px; }
+.cob.dec .bar i{ background:#B3402A; }
+.cob.best .bar i{ background:#5F7D3A; }
+.co-dec{ font-family:'Source Serif 4',serif; font-style:italic; font-size:12.5px; color:#B3402A; margin-top:3px; }
+.co-dec.good{ color:#5F7D3A; }
 .co .cst{ letter-spacing:1.5px; font-size:12px; }
 .cst.hi{ color:#9A7B2D; } .cst.mid{ color:var(--ember); } .cst.lo{ color:var(--red); }
 .segtag{ font-family:'Archivo',sans-serif; font-size:10px; font-weight:800; letter-spacing:.1em; background:var(--teal); color:var(--paper); padding:3px 8px; border-radius:999px; text-transform:uppercase; white-space:nowrap; }
@@ -1440,3 +1459,38 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
   .catbar{ position:static; }
   .cat-sec{ scroll-margin-top:12px; }
 }
+/* ---------- Layout pass (2026-12-11) ----------
+   The full building keeps the title screen and the House tab, where
+   it is the point. On the decision tabs (Tonight / Office) the scene
+   becomes a postcard strip — the same building, scaled to a band,
+   its doors scenery (the House tab is where doors are worked), so
+   the morning's decisions start in the first screenful. The action
+   bar becomes a true dock: solid, shadowed, with the panel padded
+   so any line of text can be scrolled clear of it. The desk gains a
+   door strip inside the selected guest's card, so a guest and their
+   doors are finally on the same screen. */
+#scene.slim{ height:138px; }
+.slim-band{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; }
+.slim-roof{ font-family:'Alfa Slab One',serif; letter-spacing:.42em; font-size:10px; color:#F2E4C8; text-align:center; padding:5px 0 4px 10px; background:rgba(20,16,12,.6); border-bottom:2px solid rgba(198,164,94,.65); }
+.slim-doors{ display:flex; gap:3px; padding:7px 8px 0; }
+.minidoor{ flex:1 1 0; min-width:0; text-align:center; font-size:8.5px; font-weight:700; padding:5px 0 4px; border-radius:2px 2px 0 0; background:#1E4340; color:#E9D6B0; border:1px solid rgba(0,0,0,.35); border-bottom:none; }
+.minidoor.occupied{ background:#8A5A2A; }
+.minidoor.dirty{ background:#3A3230; color:#9C8F7A; }
+.minidoor.deluxe{ box-shadow:inset 0 2px 0 #C6A45E; }
+.minidoor.suite{ box-shadow:inset 0 2px 0 #E2703A; }
+.slim-road{ height:10px; background:#14100C; border-top:2px solid rgba(198,164,94,.4); }
+.actionbar{ background:#0A0F1C; border-top:1px solid rgba(198,164,94,.28); box-shadow:0 -10px 22px rgba(0,0,0,.42); }
+#panel{ padding-bottom:72px; }
+.deskbar{ flex-wrap:nowrap; gap:10px; align-items:center; }
+.deskbar .db-house{ white-space:nowrap; }
+.deskbar .sndbtn{ flex:none; margin-left:auto; }
+@media (max-width:480px){
+  .deskbar .db-house{ display:none; }
+  .deskbar{ font-size:13px; }
+}
+.doorstrip{ margin-top:10px; border-top:1px dashed rgba(198,164,94,.35); padding-top:8px; }
+.ds-label{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#C6A45E; margin-bottom:6px; }
+.ds-row{ display:flex; flex-wrap:wrap; gap:6px; }
+.dchip{ background:#16233C; color:#F2E4C8; border:1px solid rgba(198,164,94,.5); border-radius:999px; padding:6px 10px; font-size:12.5px; cursor:pointer; }
+.dchip.want{ border-color:#E2703A; background:#2A1E15; }
+.ds-none{ font-size:12.5px; color:#B9C4D6; }
