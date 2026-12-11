@@ -106,14 +106,66 @@ button{ font:inherit; }
   border-left:2.5px solid rgba(239,227,188,.9); border-right:2.5px solid rgba(239,227,188,.9);
   border-bottom:2.5px solid rgba(239,227,188,.9); border-radius:0 0 3px 3px; }
 .pool::after{ content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 38%,rgba(246,238,209,.18) 50%,transparent 62%); }
-.car{ position:absolute; bottom:0.8%; width:12.5%; height:10.5%; z-index:6; }
-.car::before{ content:''; position:absolute; left:0; right:0; bottom:0; height:52%; background:var(--car);
-  border-radius:3px 5px 3px 3px; box-shadow:inset 0 -3px 5px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.4); }
-.car i{ position:absolute; left:19%; bottom:44%; width:47%; height:40%; background:var(--car); border-radius:5px 7px 0 0; }
-.car i::after{ content:''; position:absolute; left:12%; right:12%; top:16%; height:52%; border-radius:2px;
-  background:linear-gradient(160deg,#B9CDD6,#7E97A5); }
-.car::after{ content:''; position:absolute; left:9%; right:9%; bottom:-7%; height:12%; border-radius:50%;
-  background:radial-gradient(ellipse at 18% 50%,#14100C 0 26%,transparent 27%),radial-gradient(ellipse at 82% 50%,#14100C 0 26%,transparent 27%); }
+/* VISUAL PASS 1 — the court cars, drawn properly. The count logic is
+   untouched (courtCars still deals one car per occupied room, capped at
+   six, at the same bays); this is the paint: period silhouettes — a long
+   sedan with a swept fin, a wagon with a pillared glasshouse, a pickup
+   with a shaded bed — two-tone roofs, a chrome strip carrying the lamps,
+   real wheels with hubcaps, and lamps that light at dusk and after dark
+   the way the sign's glow does. Front is right; .flip deals the car in
+   facing the other way, lamps and all. */
+.car{ position:absolute; bottom:0.8%; width:12.5%; height:10.5%; z-index:6;
+  background:radial-gradient(ellipse 54% 11% at 50% 98%, rgba(10,6,3,.5), transparent 70%); }
+.car.flip{ transform:scaleX(-1); }
+/* the body: a long slab, lit along its top edge, shaded at the sill */
+.car::before{ content:''; position:absolute; left:0; right:0; bottom:9%; height:44%; background:var(--car);
+  border-radius:4px 7px 4px 4px;
+  box-shadow:inset 0 2px 1px rgba(246,238,209,.30), inset 0 -4px 5px rgba(0,0,0,.38), 0 1px 2px rgba(0,0,0,.4); }
+/* wheels: a dark tyre and a pale hubcap at each end */
+.car::after{ content:''; position:absolute; left:3%; right:3%; bottom:-2%; height:26%;
+  background:
+    radial-gradient(ellipse 6% 26% at 17% 50%, #D8D2C4 0 62%, transparent 63%),
+    radial-gradient(ellipse 13.5% 56% at 17% 50%, #14100C 0 88%, transparent 89%),
+    radial-gradient(ellipse 6% 26% at 83% 50%, #D8D2C4 0 62%, transparent 63%),
+    radial-gradient(ellipse 13.5% 56% at 83% 50%, #14100C 0 88%, transparent 89%); }
+/* the sedan's glasshouse, set back on the body */
+.car i{ position:absolute; left:23%; bottom:49%; width:47%; height:40%; background:var(--car); border-radius:6px 9px 1px 1px; }
+.car i::after{ content:''; position:absolute; left:10%; right:10%; top:14%; height:54%; border-radius:2px;
+  background:linear-gradient(160deg,#B9CDD6,#7E97A5); box-shadow:inset 0 0 0 1px rgba(20,16,12,.18); }
+/* the sedan's fin, swept up over the rear fender */
+.car.sedan i::before{ content:''; position:absolute; left:-17%; bottom:-16%; width:24%; height:46%;
+  background:var(--car); clip-path:polygon(0 8%, 100% 66%, 100% 100%, 0 100%);
+  box-shadow:inset 0 2px 1px rgba(246,238,209,.30); }
+/* the wagon: a long glasshouse with a pillar through its glass */
+.car.wagon i{ left:9%; width:66%; height:43%; border-radius:4px 6px 1px 1px; }
+.car.wagon i::after{ left:7%; right:7%;
+  background:linear-gradient(90deg, transparent 0 45%, var(--car) 45% 51%, transparent 51% 100%),
+    linear-gradient(160deg,#B9CDD6,#7E97A5); }
+/* the pickup: a tall cab up front, the bed a shaded panel behind it */
+.car.pickup i{ left:56%; width:31%; height:47%; border-radius:3px 6px 1px 1px; }
+.car.pickup i::after{ left:14%; right:10%; top:12%; height:48%; }
+.car.pickup i::before{ content:''; position:absolute; right:104%; bottom:-85%; width:158%; height:94%;
+  background:linear-gradient(180deg, rgba(0,0,0,.17), rgba(0,0,0,.17)), var(--car);
+  border-radius:2px 0 0 2px; box-shadow:inset 0 2px 0 rgba(246,238,209,.32), inset 0 -3px 4px rgba(0,0,0,.30); }
+/* two-tone: a cream roof over the glasshouse */
+.car.twotone i{ background:linear-gradient(180deg,#EFE3BC 0 29%, var(--car) 30% 100%); }
+/* the chrome strip, carrying a headlamp at the front and a tail lamp at the rear */
+.car b{ position:absolute; left:1%; right:1%; bottom:31%; height:6%; min-height:2px; border-radius:2px;
+  background:linear-gradient(180deg,#EDEAE0,#969CA2 60%,#6E747A); opacity:.85; }
+.car b::before{ content:''; position:absolute; right:-2%; top:50%; width:7%; aspect-ratio:1; border-radius:50%;
+  transform:translateY(-115%); background:#E8DFC8; box-shadow:inset 0 0 0 1px rgba(20,16,12,.25); }
+.car b::after{ content:''; position:absolute; left:-2%; top:50%; width:5.5%; aspect-ratio:1; border-radius:50%;
+  transform:translateY(-75%); background:#A83A2C; box-shadow:inset 0 0 0 1px rgba(20,16,12,.25); }
+/* after dark the lamps light, and the headlamp spills a little on the court */
+#scene.sky-desk .car, #scene.sky-night .car{
+  background:radial-gradient(ellipse 36% 11% at 88% 97%, rgba(255,210,140,.22), transparent 70%),
+    radial-gradient(ellipse 54% 11% at 50% 98%, rgba(10,6,3,.5), transparent 70%); }
+#scene.sky-desk .car b::before, #scene.sky-night .car b::before{ background:#FFE2A8;
+  box-shadow:0 0 8px 3px rgba(255,210,140,.65), inset 0 0 0 1px rgba(120,80,20,.35); }
+#scene.sky-desk .car b::after, #scene.sky-night .car b::after{ background:#FF5A40;
+  box-shadow:0 0 7px 2px rgba(255,90,64,.55), inset 0 0 0 1px rgba(90,20,10,.35); }
+/* winter lays a line of snow along every roof in the court */
+#scene.winter .car i{ box-shadow:inset 0 3px 0 rgba(237,244,250,.85); }
 
 /* ============ THE DESK ============ */
 #desk{ background:linear-gradient(to bottom,#4A3826,var(--walnut) 14%); padding:0 12px 28px; }
@@ -1517,3 +1569,175 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
 #scene.slim.winter .slim-roof{ box-shadow:inset 0 6px 0 rgba(237,244,250,.97), inset 0 11px 0 rgba(237,244,250,.32); }
 #scene.slim.winter .slim-doors{ box-shadow:inset 0 3px 0 rgba(237,244,250,.55); }
 #scene.slim.winter .slim-road{ box-shadow:inset 0 6px 0 rgba(237,244,250,.38); }
+/* ============ VISUAL PASS 2: DOOR IDENTITY ============
+   Class and past, worn on the door itself. Class is a brass kick
+   plate at the foot of the door — deluxe wears one in champagne
+   brass with the inset panel line turned to match; a suite's plate
+   stands taller, brighter, with a soft glow, and its panel line is
+   full gold. The frame border stays the finish's to tell, and the
+   state colours (ready/dirty/occupied) are untouched, so a door's
+   state reads exactly as it always did. A past is one small plaque
+   at the door's top corner: a brass diamond for a fixed past (the
+   Singer's room, the Low Room, the Writer's, the Honeymoon, the
+   temperamental shower), a gold star for a room the road has named.
+   Staleness is a dull dust-mark at the foot's far corner — neglect,
+   not heraldry — and can stand beside either plaque. The slim
+   postcard's minidoors keep their inset trim lines only: at that
+   size a plaque would be noise, and their numbers are the story. */
+#scene .unit.k-deluxe .u-door::before,
+#scene .unit.k-suite .u-door::before{ content:''; position:absolute; left:0; right:0; bottom:0; height:4px; z-index:2;
+  background:linear-gradient(90deg,#8A6A2A,#E9C979 50%,#8A6A2A); border-radius:0 0 3px 3px; }
+#scene .unit.k-suite .u-door::before{ height:6px; background:linear-gradient(90deg,#A87F2E,#FFE1A0 50%,#A87F2E);
+  box-shadow:0 -1px 7px rgba(255,209,128,.55); }
+#scene .unit.k-deluxe .u-door::after{ border-color:rgba(233,201,121,.75); }
+#scene .unit.k-suite .u-door::after{ border-color:rgba(255,225,160,.95); }
+.u-past{ position:absolute; z-index:3; pointer-events:none; }
+.past-fixed{ top:4px; left:4px; width:6px; height:6px; background:#E9C979; transform:rotate(45deg);
+  box-shadow:0 0 0 1px rgba(20,16,12,.45), 0 0 4px rgba(233,201,121,.5); }
+.past-named{ top:0; left:2px; font-size:10px; line-height:1; color:#FFD980;
+  text-shadow:0 0 5px rgba(255,209,128,.9), 0 1px 1px rgba(20,16,12,.6); }
+.past-stale{ bottom:8px; right:3px; width:7px; height:7px; border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #B4A88F, #6E6350 75%);
+  box-shadow:0 0 0 1px rgba(20,16,12,.4); opacity:.92; }
+/* ============ VISUAL PASS 3: EVENING MOOD ============
+   The desk already had a dusk gradient on paper — and the chart
+   never shows it. The working building stands in flow at full
+   width in front of the sky, so the evening was graded on a band
+   of navy over the roofline while the wall below kept noon's
+   cream, the empty glass kept daylight blue, and desk and
+   nightfall rendered near-identical. The mood now lives where
+   the eye actually is. The last light pools low over the court
+   in the sky itself (the title postcard, which stands clear of
+   the building, takes the full wash); at the desk the wall goes
+   amber with the hour, empty glass goes deep, and a lit window
+   warms against it — so the house visibly warms as it fills, off
+   the same occ state that always lit the windows. The neon sign
+   keeps the title (Hotel Pass 1 retired its badge from the
+   chart: at hotel height its seat is somebody's door), so its
+   glow language comes to the desk on the house's name instead —
+   the roofline letters lit the way the lobby's best step already
+   lit them. Nightfall is the same house later: sky, wall, court
+   and pool all a step deeper and quieter. Dawn is not touched —
+   every rule below keys off sky-desk or sky-night alone, and
+   winter keeps its frozen pool and snow-washed court. */
+#scene.sky-desk{ background:
+  radial-gradient(ellipse 62% 46% at 17% 64%, rgba(242,160,61,.52), rgba(226,112,58,.20) 48%, transparent 72%),
+  linear-gradient(to bottom,#232C4E 0%,#38345E 34%,#5A4066 58%,#A85A48 78%,#E2703A 90%,#F2A03D 100%);
+  background-size:100% 165%; }
+#scene.chart.sky-desk{ background:
+  radial-gradient(ellipse 62% 46% at 17% 64%, rgba(242,160,61,.52), rgba(226,112,58,.20) 48%, transparent 72%),
+  linear-gradient(to bottom,#232C4E 0%,#38345E 34%,#5A4066 58%,#A85A48 78%,#E2703A 90%,#F2A03D 100%); }
+#scene.sky-night{ background:linear-gradient(to bottom,#0A0F24 0%,#18223F 48%,#2A2145 78%,#47335C 100%); }
+#scene.chart.sky-night{ background:linear-gradient(to bottom,#0A0F24 0%,#18223F 48%,#2A2145 78%,#47335C 100%); }
+/* the wall takes the hour's light */
+#scene.sky-desk .wall{ background:linear-gradient(to bottom,#EDD7AC,#E0C48F); }
+#scene.sky-night .wall{ background:linear-gradient(to bottom,#DCC08C,#C9A869); }
+/* empty glass goes deep; a lit window warms against it */
+#scene.sky-desk .unit:not(.occ):not(.dark):not(.dirty) .u-window{ background:linear-gradient(160deg,#1E3D4A,#0E1B23); }
+#scene.sky-night .unit:not(.occ):not(.dark):not(.dirty) .u-window{ background:linear-gradient(160deg,#152630,#080F16); }
+#scene.sky-desk .unit.occ .u-window{ background:radial-gradient(ellipse at 50% 64%,#FFE9BE,#FFC46B 52%,#DE9A3E);
+  box-shadow:0 0 18px rgba(255,190,92,.65), 0 7px 16px 3px rgba(255,196,107,.35); }
+#scene.sky-night .unit.occ .u-window{ background:radial-gradient(ellipse at 50% 64%,#FFDFA8,#F4B95E 55%,#CC8A33);
+  box-shadow:0 0 15px rgba(255,178,84,.5), 0 7px 14px 3px rgba(255,180,90,.28); }
+/* the house's name, lit over the desk */
+#scene.sky-desk .roofline{ color:#F6E3B4; text-shadow:0 0 10px rgba(255,196,107,.45), 0 0 26px rgba(255,150,60,.22); }
+#scene.sky-night .roofline{ color:#EFDBA8; text-shadow:0 0 9px rgba(255,196,107,.38), 0 0 22px rgba(255,150,60,.18); }
+/* the sign on its postcard, up to its own standard */
+#scene.sky-desk .n-halo, #scene.sky-night .n-halo{ opacity:.42; }
+#scene.sky-night .n-halo{ opacity:.36; }
+#scene.sky-desk .sign-glow, #scene.sky-night .sign-glow{ background:radial-gradient(ellipse at 50% 40%,rgba(255,90,60,.46),rgba(255,90,60,.15) 46%,transparent 68%); }
+/* the court's water and ground after dark — winter's ice and snow keep their own */
+#scene.sky-desk:not(.winter) .pool{ background:linear-gradient(165deg,#3E8296 0%,#2A6A78 38%,#1D4A5A 72%,#14333F 100%); }
+#scene.sky-night:not(.winter) .pool{ background:linear-gradient(165deg,#2A5A6E 0%,#1D4A5A 45%,#122C38 100%); }
+#scene.sky-night:not(.winter) .court{ background:linear-gradient(to bottom,#5F4630 0%,#4A3524 34%,#241811 100%); }
+/* ============ VISUAL PASS 4: WINTER DRESSING ============
+   The Winter Pass dressed the cold in one inset line on the
+   roofline, a frozen pool and a washed court — and the slim
+   postcard got its snow caps. But the full building, the one the
+   keeper works in, kept summer's face: the wall stayed warm
+   cream at a winter dawn and no floor but the roof wore snow.
+   This stratum dresses the whole house. Snow lies where the
+   architecture gives it a seat — a deeper cap with its blue-grey
+   shade line on the roofline and the awning, a ledge of it under
+   every floor's doors in the chart, a line along the walkway and
+   the court's edge — and a fringe of icicles hangs under the
+   awning, irregular teeth clipped from one gradient, the flat
+   language's way. Winter daylight goes colder: the dawn sky
+   greys, the wall trades warm cream for porcelain, and an empty
+   room's glass frosts — while a lit window keeps Pass 3's warmth,
+   so the house still visibly warms as it fills. Evenings are not
+   touched: every cold-light rule keys off sky-dawn alone, and
+   Pass 3 keeps the desk and the night. Snow sits on architecture
+   only — never over a door number, a state chip, a Pass 2 plaque
+   or a floor label; the ledge strips live in the gaps between
+   floors, the icicles in the wall's top padding, clear of the
+   first floor's label. Summer is not in this stratum's address:
+   every rule keys off .winter. */
+/* deeper caps: snow with its shade line, roof and awning */
+#scene.winter .roofline{ box-shadow:inset 0 6px 0 rgba(240,247,252,.97), inset 0 9px 0 rgba(169,195,214,.5); }
+#scene.winter .awning{ box-shadow:inset 0 5px 0 rgba(240,247,252,.95), inset 0 8px 0 rgba(169,195,214,.45), 0 2px 3px rgba(0,0,0,.30); }
+/* icicles under the awning, hanging into the wall's top padding */
+#scene.winter .wall{ position:relative; }
+#scene.winter .wall::before{ content:''; position:absolute; left:3px; right:3px; top:0; height:10px; z-index:6; pointer-events:none;
+  background:linear-gradient(to bottom, rgba(243,248,252,.98), rgba(214,232,246,.88) 55%, rgba(190,216,236,.7));
+  -webkit-clip-path:polygon(0% 0%,100% 0%,100% 22%,98.5% 49.7%,96.9% 22%,94.3% 72.4%,91.7% 22%,90.5% 78.8%,89.3% 22%,86.3% 50.7%,83.2% 22%,81.3% 75.6%,79.4% 22%,78.3% 71.4%,77.2% 22%,74.4% 87.2%,71.6% 22%,70% 57.1%,68.3% 22%,65.1% 61.8%,61.9% 22%,60.6% 89.9%,59.2% 22%,57% 97.8%,54.8% 22%,53.3% 46%,51.8% 22%,48.9% 98.3%,45.9% 22%,44.7% 82.5%,43.4% 22%,41.4% 86.7%,39.3% 22%,36.2% 54.4%,33.1% 22%,31.3% 68.2%,29.5% 22%,28.4% 75.1%,27.2% 22%,24.7% 65%,22.2% 22%,20.3% 79.3%,18.3% 22%,16.9% 93.6%,15.5% 22%,12.8% 83.5%,10% 22%,8.4% 53.4%,6.8% 22%,4.5% 53.9%,2.1% 22%,0.8% 86.2%,0% 22%);
+  clip-path:polygon(0% 0%,100% 0%,100% 22%,98.5% 49.7%,96.9% 22%,94.3% 72.4%,91.7% 22%,90.5% 78.8%,89.3% 22%,86.3% 50.7%,83.2% 22%,81.3% 75.6%,79.4% 22%,78.3% 71.4%,77.2% 22%,74.4% 87.2%,71.6% 22%,70% 57.1%,68.3% 22%,65.1% 61.8%,61.9% 22%,60.6% 89.9%,59.2% 22%,57% 97.8%,54.8% 22%,53.3% 46%,51.8% 22%,48.9% 98.3%,45.9% 22%,44.7% 82.5%,43.4% 22%,41.4% 86.7%,39.3% 22%,36.2% 54.4%,33.1% 22%,31.3% 68.2%,29.5% 22%,28.4% 75.1%,27.2% 22%,24.7% 65%,22.2% 22%,20.3% 79.3%,18.3% 22%,16.9% 93.6%,15.5% 22%,12.8% 83.5%,10% 22%,8.4% 53.4%,6.8% 22%,4.5% 53.9%,2.1% 22%,0.8% 86.2%,0% 22%); }
+/* a ledge of snow under every floor's doors, in the gap between floors */
+#scene.chart.winter .units.wing::after{ content:''; position:absolute; left:-4px; right:-4px; bottom:-6px; height:5px;
+  border-radius:3px; pointer-events:none;
+  background:linear-gradient(to bottom, rgba(243,248,252,.96) 0 55%, rgba(169,195,214,.65) 56% 100%); }
+/* snow settled on the walkway's edge and along the court's brow */
+#scene.winter .walkway{ box-shadow:inset 0 3px 0 rgba(240,247,252,.8); }
+#scene.winter .court{ box-shadow:inset 0 4px 0 rgba(237,244,250,.30); }
+#scene.winter .road{ box-shadow:inset 0 2px 0 rgba(237,244,250,.35); }
+/* the cold cast: a greyer dawn, a porcelain wall, frost on empty glass */
+#scene.winter.sky-dawn:not(.slim){ background:linear-gradient(to bottom,#3E3A55 0%,#5E5468 30%,#9A6A62 58%,#C77A52 76%,#E09A5C 92%,#EDBE8A 100%); }
+#scene.winter.sky-dawn .wall{ background:linear-gradient(to bottom,#E8ECEF,#D9E1E8); }
+#scene.chart.winter.sky-dawn .unit:not(.occ):not(.dark) .u-window{ background:linear-gradient(160deg,#54748C,#2A4258); }
+/* ============ VISUAL PASS 5: CARD CHROME ============
+   Every card on the morning was the same navy window with the
+   same hairline frame, and the gold eyebrow did all the work of
+   saying what kind of thing it was — so a choice and an
+   announcement weighed the same in the scroll. The cards now
+   declare themselves by their builders, not by a parallel list:
+   the ones that ask something of the keeper carry the shared
+   .decision class where they are built — the block inquiry, the
+   naming fork and the pressure beat (all three already kin under
+   .inquiry), the desk ticket while it waits for an answer, and
+   the winter offer on the season's last page. A decision wears
+   the house's brass: the terminal frame's dark gap kept, its
+   hairline doubled in brass — dark brass at the card, champagne
+   outside it — the surface lifted a step off the panel navy, and
+   a small brass diamond seated on the top edge, the fob's own
+   mark. Nothing inside moves or recolors; the words and the
+   stamps are untouched, and the ambient cards — the season, the
+   rate, the housekeeping plan, the word-gets-out toggles, the
+   morning's announcements — keep the plain frame exactly. The
+   desk's own asks were already dressed for asking (the knock's
+   coral ring, the phone's walnut and brass, the moment's dusk
+   violet) and are not re-dressed here.
+   The register has been paper since G2; this stratum binds it
+   like the ledger it claims to be — a champagne hairline outside
+   the dark gap, the frame language of the navy windows carried
+   into paper's metals — and rules a double line under its head,
+   the way a ledger head is ruled. Ink colors are G2's and are
+   not touched. */
+.paper.decision{ background:linear-gradient(180deg,#18293F,#13203A); border-color:#8A6A34;
+  box-shadow:0 0 0 3px #0A101E, 0 0 0 4px #8A6A34, 0 0 0 6px #0A101E, 0 0 0 7px rgba(198,164,94,.55), 0 24px 44px rgba(0,0,0,.58); }
+.paper.decision::after{ content:''; position:absolute; top:-5px; right:18px; width:8px; height:8px;
+  transform:rotate(45deg); background:var(--brass); box-shadow:0 0 0 2px #0A101E; }
+.paper.register{ box-shadow:0 0 0 1px #C9B489, 0 0 0 4px #0A101E, 0 0 0 5px rgba(198,164,94,.45), 0 16px 32px rgba(5,8,18,.5); }
+.paper.register .reg-head{ border-bottom:3px double rgba(122,90,32,.55); padding-bottom:6px; }
+/* The judging layer's inks (Pass 1) were mixed a touch light for
+   the sheet's darker stop — measured on the rendered page, the
+   five-star green sat at 4.1:1, the poor-card red at 4.4:1 and
+   the carried-it green at 3.6:1 against the 4.5:1 the rest of
+   the sheet holds. Deepened here, same hues, register only. */
+.paper.register .cst.hi{ color:#17603C; }
+.paper.register .cst.lo{ color:#A03622; }
+.paper.register .cob.dec{ color:#A03622; }
+.paper.register .cob.dec .bar{ outline-color:#A03622; }
+.paper.register .cob.dec .bar i{ background:#A03622; }
+.paper.register .co-dec{ color:#A03622; }
+.paper.register .co-dec.good{ color:#47652A; }
+.paper.register .cob.best .bar i{ background:#47652A; }

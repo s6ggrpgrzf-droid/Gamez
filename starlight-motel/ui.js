@@ -358,6 +358,17 @@ function unitHTML(r, phase, opts){
   let cls = 'unit';
   if (uiFlash === r.id) cls += ' just-in';
   if (r.finish) cls += ' fin-' + r.finish;
+  // VISUAL PASS 2: the door wears its class and its past. The class is
+  // the sim's own klass (roomKlass by door number); the plaque follows
+  // doorLabel's precedence — a fixed past takes it, a name the road
+  // gave the room shows only where no fixed past stands, and staleness
+  // gets its own mark at the foot, which can stand beside either.
+  if (r.klass === 'deluxe') cls += ' k-deluxe';
+  else if (r.klass === 'suite') cls += ' k-suite';
+  let pastMark = '';
+  if (r.history && SIM.HISTORIES[r.history]) pastMark = '<span class="u-past past-fixed"></span>';
+  else if ((r.glow || 0) >= 2) pastMark = '<span class="u-past past-named">★</span>';
+  if (r.stale) pastMark += '<span class="u-past past-stale"></span>';
   if (opts && opts.want && (r.quirk === opts.want || (r.fittings || []).includes(opts.want)) && r.state === 'ready') cls += ' wantmatch';
   if (opts && opts.wantRoom && r.id === opts.wantRoom && r.state === 'ready') cls += ' wantmatch';
   if (r.state === 'occupied') cls += ' occ';
@@ -365,7 +376,7 @@ function unitHTML(r, phase, opts){
   if (phase === 'arrivals' && draft && r.state === 'ready' && (draft.sel || draft.moving)) cls += ' pickable';
   return `<button class="${cls}" data-room="${r.id}" aria-label="Room ${r.id}">
     <span class="u-opening"></span>
-    <span class="u-in"><span class="u-window"></span><span class="u-door"><span class="u-num">${r.id}</span><span class="u-knob"></span></span></span>
+    <span class="u-in"><span class="u-window"></span><span class="u-door"><span class="u-num">${r.id}</span><span class="u-knob"></span>${pastMark}</span></span>
     ${opts && opts.labels && doorLabel(r) ? `<span class="u-quirk">${doorLabel(r)}</span>` : ''}
   </button>`;
 }
@@ -436,6 +447,11 @@ function sceneHTML(sky, rooms, phase, opts){
 // walkway, so the motel reads occupied before a single card is read.
 // Morning shows last night's count (the register remembers who stayed).
 const CAR_COLORS = ['#9C5A44', '#6E8296', '#D6C096', '#7E9068', '#8A6A50', '#5C6C7E'];
+// VISUAL PASS 1: each car is also dealt a shape from the same night's
+// rotation — sedan, wagon or pickup — a two-tone roof for some, and a
+// facing (odd bays nose the other way). Pure paint: the count, the bays
+// and the colours are exactly what they were.
+const CAR_KINDS = ['sedan', 'wagon', 'sedan', 'pickup', 'wagon', 'sedan'];
 function courtCars(phase, rooms){
   let n = rooms.filter(r => r.state === 'occupied').length;
   if (phase === 'morning' && typeof G !== 'undefined' && G && G.lastReport) n = G.lastReport.occupied;
@@ -446,7 +462,10 @@ function courtCars(phase, rooms){
   let out = '';
   for (let i = 0; i < n; i++){
     const c = CAR_COLORS[(night * 3 + i * 2) % CAR_COLORS.length];
-    out += `<div class="car" style="left:${spots[i]}%;--car:${c}"><i></i></div>`;
+    const kind = CAR_KINDS[(night + i) % CAR_KINDS.length];
+    const tone = kind !== 'pickup' && (night + i * 3) % 2 === 0 ? ' twotone' : '';
+    const flip = i % 2 === 1 ? ' flip' : '';
+    out += `<div class="car ${kind}${tone}${flip}" style="left:${spots[i]}%;--car:${c}"><i></i><b></b></div>`;
   }
   return out;
 }
@@ -665,7 +684,7 @@ function renderMorning(){
   const inHouse = G.rooms.filter(r => r.state === 'occupied').length;
   const ready = G.rooms.filter(r => r.state === 'ready').length;
 
-  const inqCard = G.inquiry ? `<div class="paper inquiry">
+  const inqCard = G.inquiry ? `<div class="paper inquiry decision">
       <div class="reg-title">A note by the phone — block inquiry</div>
       <div class="inq-text">${esc(G.inquiry.text)}</div>
       <div class="inq-terms">${G.inquiry.rooms} room${G.inquiry.rooms > 1 ? 's' : ''} · ${G.inquiry.nights} nights · $${G.inquiry.ratePer}/room/night · $${G.inquiry.rooms * G.inquiry.nights * G.inquiry.ratePer} all told if they stay</div>
@@ -679,7 +698,7 @@ function renderMorning(){
   // Designer Pass 3: the naming card — offered from the morning of
   // night 20 until the keeper chooses. One door opens, one closes,
   // and the choice stands for the season.
-  const posCard = (!G.position && !G.tonight && !G.over && G.night >= 20) ? `<div class="paper inquiry">
+  const posCard = (!G.position && !G.tonight && !G.over && G.night >= 20) ? `<div class="paper inquiry decision">
       <div class="reg-title">The road is naming the house</div>
       <div class="inq-text">Twenty nights in, the highway has started calling the Starlight something — and the name is yours to pick. It will bend who comes, and how at home they feel, for the rest of the season. One door opens. One door closes. There is no renaming it later.</div>
       ${Object.values(SIM.POSITIONS).map(P => `<div class="inq-terms" style="margin-top:10px"><b>${P.name}</b> — ${P.line}<br>${P.opens}<br>${P.closes}</div>
@@ -690,7 +709,7 @@ function renderMorning(){
   // and its stance is untaken. The cautious default applies meanwhile;
   // the card waits until the window closes.
   const beatDue = Object.values(SIM.BEATS).find(B => !G.tonight && !G.over && G.seasonKind !== 'winter' && G.night >= B.from && G.night <= B.to && !(G.beats && G.beats[B.id] && G.beats[B.id].stance));
-  const beatCard = beatDue ? `<div class="paper inquiry">
+  const beatCard = beatDue ? `<div class="paper inquiry decision">
       <div class="reg-title">${esc(beatDue.name)}</div>
       <div class="inq-text">${esc(beatDue.head)}</div>
       ${beatDue.options.map(o => `<div class="inq-terms" style="margin-top:10px"><b>${esc(o.name)}</b> — ${esc(o.line)}</div>
@@ -784,7 +803,7 @@ function renderMorning(){
       ${G.guide.pos <= 2 ? '<div class="inq-text" style="margin-top:6px">Travellers are carrying the guide this week — the road runs thicker for it.</div>' : ''}
     </div>` : '';
 
-  const ticketCard = (G.serviceTicket && G.serviceTicket.status === 'waiting') ? `<div class="paper inspection">
+  const ticketCard = (G.serviceTicket && G.serviceTicket.status === 'waiting') ? `<div class="paper inspection decision">
       <div class="reg-title">A Ticket at the Desk</div>
       <div class="inq-text">${esc(G.serviceTicket.name)} in Room ${G.serviceTicket.roomId} left a ticket: ${esc(G.serviceTicket.item)}, $${G.serviceTicket.price} on the bill. Send it up tonight and the kitchen is out $6 — and they will remember it kindly. Let it go, and the night is the night.</div>
       <div class="inc-stamps"><button class="stamp" data-ticket="send">Send it up — $${G.serviceTicket.price}</button><button class="stamp skip" data-ticket="let">Let it go</button></div>
@@ -1792,7 +1811,7 @@ function renderOver(){
       ${fav ? `<div class="reg-sub" style="margin-top:12px">The book's most faithful name: ${esc(fav.name)} — ${fav.visits} stay${fav.visits === 1 ? '' : 's'}.</div>` : ''}
       ${(G.ledger && G.ledger.length) ? `<div class="reg-title" style="margin-top:14px">From the Keeper's Ledger</div>${G.ledger.map(ledgerRow).join('')}` : ''}
     </div>
-    ${G.seasonKind !== 'winter' ? `<div class="paper" style="margin-top:12px">
+    ${G.seasonKind !== 'winter' ? `<div class="paper decision" style="margin-top:12px">
       <div class="reg-title">Or — the house stays open</div>
       <p class="end-prose">The book can close for the winter, the way it always has. Or the Starlight can do the thing it has never done: stay open into the cold. <b>Seventy nights of winter</b>, in this same house — the rooms and their pasts, the crew with their levels and their stories, the book, the roads' standing, and the till exactly as it stands, less ${money(SIM.winterizeFee(G.rooms.length))} to winterize. The cold brings its own road: fewer tourists, more truckers, crews and long-stays, snow that strands travellers at your desk — and a boiler bill, burst pipes in the deep cold, and the Suites dark across the highway till spring. Earl winters in Arizona; the winter keeps its own book of names. The house's name is yours to choose again. Two seasons under one sign, if you want them.</p>
     </div>
