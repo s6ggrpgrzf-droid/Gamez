@@ -187,6 +187,56 @@ const SIM = (() => {
     if (night <= 77) return 0.93;
     return 0.88;
   }
+  // ---------- Winter Pass: the second act ----------
+  // A summer ends and the keeper may take the same house into winter:
+  // seventy nights, a different road, the name and the regulars carried
+  // into the cold. Winter is a seasonKind, not a new game — every system
+  // the summer built (histories, the crew's hearts, the named book, the
+  // desk's moments) reads the kind and answers in its own weather.
+  const WINTER_NIGHTS = 70;
+  function isWinter(g){ return !!g && g.seasonKind === 'winter'; }
+  function seasonNights(g){ return (g && g.nightsTotal) || SEASON_NIGHTS; }
+  function winterArc(night){
+    if (night <= 7) return 0.92;
+    if (night <= 17) return 0.97;
+    if (night <= 24) return 1.10; // the holiday road
+    if (night <= 32) return 0.86; // the new year lull
+    if (night <= 47) return 0.94; // the deep cold
+    if (night <= 54) return 1.00;
+    if (night <= 63) return 0.96;
+    return 1.03; // the light coming back
+  }
+  function arcOf(g, night){ return isWinter(g) ? winterArc(night) : seasonArc(night); }
+  const WINTER_CALENDAR = [
+    { id:'suitesdark', from:1, to:1, name:'Across the Highway', kind:'notice', note:'The Starling Suites is dark for the winter — the chains don’t winter on this road. Whatever the cold sends down the highway this season, it sends to you.' },
+    { id:'firstcold', from:1, to:3, name:'The First Cold Snap', kind:'event', note:'The cold arrives all at once, the way it does out here. The boiler starts its winter’s work, and the heating bill starts with it.' },
+    { id:'firstsnow', from:8, to:10, name:'The First Snow', kind:'event', all:0.78, seg:{ tourist:0.40, family:0.55, trucker:1.20, longstay:1.25 }, price:1.20, note:'Snow on the highway. The road thins to the ones who must travel — and the ones caught out in it pay gladly for a roof. Some of tonight’s leavers won’t be able to leave.' },
+    { id:'holidayroad', from:18, to:24, name:'The Holiday Road', kind:'event', all:1.06, seg:{ family:1.35, tourist:1.25, longstay:1.10 }, note:'The holiday week. Families crossing the county to other people’s tables, and every one of them watching the light go by four.' },
+    { id:'newyearlull', from:25, to:31, name:'The New Year Lull', kind:'event', all:0.82, note:'The quietest week of the year. The road empties, the till slows, and the house ticks over on whoever the cold sends.' },
+    { id:'inspectionW', from:38, to:38, name:'Health Inspection', kind:'notice', note:'The inspector braves the cold this morning. Last week’s cleanliness decides it — every room, slept in or standing dirty: under 45 earns a $400 fine, 80 or better earns a framed certificate.' },
+    { id:'bigsnow', from:40, to:42, name:'The Big Snow', kind:'event', all:0.72, seg:{ tourist:0.35, family:0.50, trucker:1.25, longstay:1.30 }, price:1.25, note:'The big one. The highway closes in everything but name — the stranded come in on foot from their cars, and a warm room is worth what you ask for it.' },
+    { id:'deepcold', from:33, to:47, name:'The Deep Cold', kind:'event', utilities:1.25, note:'Two weeks the thermometer gives up. The boiler runs day and night, the heating bill doubles down — and pipes are the house’s nightly prayer. An empty room is a cold room, and cold rooms burst.' },
+    { id:'pipeline', from:50, to:54, name:'Pipeline Crew Contract', kind:'event', seg:{ crew:1.60 }, note:'A pipeline crew works the winter line out past the base. Mud, frost, and money — they want beds all week.' },
+    { id:'thaw', from:55, to:58, name:'The Thaw', kind:'event', all:0.88, seg:{ tourist:1.15 }, note:'The melt comes all at once. Water runs off every roof in the county, the creek rises — and the low room remembers what it is. The heating, at least, gets a rest.' }
+  ];
+  // The cold, as a number the whole house can read: 0 a mild night,
+  // 1 a cold one (the boiler earns its money), 2 the deep cold (the
+  // boiler runs all night and the pipes are at risk). Snow windows
+  // bite to 2 whatever the week; the thaw rests at 0; and some plain
+  // nights bite a level deeper than the calendar says, hash-dealt so
+  // the desk can be told in the morning and not after.
+  function coldLevel(g, night){
+    if (!isWinter(g)) return 0;
+    const ev = activeEvent(g, night);
+    if (ev && ev.id === 'thaw') return 0;
+    if (ev && (ev.id === 'firstsnow' || ev.id === 'bigsnow')) return 2;
+    let lvl = (night >= 33 && night <= 47) ? 2 : 1;
+    if (lvl === 1 && ticketHash(g, 'coldbite' + night) < 0.18) lvl = 2;
+    return lvl;
+  }
+  function heatPerRoom(level){ return level >= 2 ? 3.2 : level === 1 ? 1.6 : 0; }
+  function snowNight(g){ const ev = activeEvent(g, g.night); return isWinter(g) && !!ev && (ev.id === 'firstsnow' || ev.id === 'bigsnow'); }
+  function winterizeFee(rooms){ return 250 + 10 * (rooms || 16); }
   function ensureSeason(g){
     // The book itself, before anything inside it (the debug team's catch:
     // a save with no stats object soft-locked the desk, because every
@@ -219,6 +269,13 @@ const SIM = (() => {
     if (!g.beats || typeof g.beats !== 'object') g.beats = {};
     if (!g.named || typeof g.named !== 'object') g.named = {};
     if (g.namedLines === undefined) g.namedLines = null;
+    if (g.histLines === undefined) g.histLines = null;
+    for (const r of g.rooms){ // Expansion Pass 1: a room's past — old saves are dealt the fixed pasts by door number, and no earned ones
+      if (r.history === undefined) r.history = bornHistory(r.id);
+      if (typeof r.glow !== 'number') r.glow = 0;
+      if (typeof r.skipStreak !== 'number') r.skipStreak = 0;
+      if (typeof r.stale !== 'boolean') r.stale = false;
+    }
     if (g.wandaWord === undefined) g.wandaWord = 0;
     if (g.squeeze === undefined) g.squeeze = false;
     if (!g.staff || typeof g.staff !== 'object') g.staff = { hk: null, clerk: null };
@@ -241,6 +298,13 @@ const SIM = (() => {
     if (typeof g.vouchersTonight !== 'boolean') g.vouchersTonight = false;
     for (const r of g.rooms) if (!r.size) r.size = roomSize(r.id);
     if (!g.people || typeof g.people !== 'object') g.people = {};
+    for (const who of Object.keys(g.people)) personRec(g, who); // Staff Pass: old saves gain hearts at the settled mark — no history invented, nobody arrives tired or warned
+    if (g.crewLines === undefined) g.crewLines = null;
+    if (g.moment === undefined) g.moment = null;
+    if (!g.momentSeen || typeof g.momentSeen !== 'object') g.momentSeen = {};
+    if (!Array.isArray(g.momentFx)) g.momentFx = [];
+    if (g.momentLines === undefined) g.momentLines = null;
+    if (g.momentWord === undefined) g.momentWord = null;
     if (!g.shifts || typeof g.shifts !== 'object') g.shifts = { hk: 'day', clerk: 'night' };
     if (g.staff.hk === true) g.staff.hk = 'mabel'; else if (g.staff.hk === false) g.staff.hk = null;
     if (g.staff.clerk === true) g.staff.clerk = 'eddie'; else if (g.staff.clerk === false) g.staff.clerk = null;
@@ -248,7 +312,11 @@ const SIM = (() => {
     for (const pid of ['pool', 'laundry', 'vending'])
       if (Array.isArray(g.upgrades) && g.upgrades.includes(pid) && !g.plant[pid]) g.plant[pid] = { c: 80, broken: false };
     if (typeof g.season !== 'number' || g.season < 1) g.season = 1;
-    if (!Array.isArray(g.calendar) || !g.calendar.length) g.calendar = buildCalendar(g.season, g.seed);
+    if (g.seasonKind === undefined) g.seasonKind = 'summer'; // Winter Pass: every save before the cold is a summer save
+    if (g.seasonKind === 'winter' && !g.nightsTotal) g.nightsTotal = WINTER_NIGHTS;
+    if (g.winterFee === undefined) g.winterFee = null;
+    if (typeof g.startCash !== 'number') g.startCash = 4250;
+    if (!Array.isArray(g.calendar) || !g.calendar.length) g.calendar = g.seasonKind === 'winter' ? WINTER_CALENDAR.slice() : buildCalendar(g.season, g.seed);
     if (!Array.isArray(g.ledger)) g.ledger = [];
     if (g.standing === undefined) g.standing = null;
     if (typeof g.roadMood !== 'number') g.roadMood = 1;
@@ -271,6 +339,7 @@ const SIM = (() => {
   }
   function hasUpgrade(g, id){ return Array.isArray(g.upgrades) && g.upgrades.includes(id); }
   function competitorFactor(g, night){
+    if (isWinter(g)) return 1; // Winter Pass: the Suites are dark till spring — no drag, no soft opening, no rival
     if (night < 36) return 1;
     // The Suites take almost nothing from a 4★ house, an eighth from a middling
     // one — and a tired house bleeds: below 3.4 the shiny place takes a fifth,
@@ -291,24 +360,56 @@ const SIM = (() => {
   // g.staff holds person ids ('mabel'), with
   // the E3 boolean shape migrated by ensureSeason (true = the steady hand).
   const PEOPLE = {
-    darlene: { role:'hk', name:'Darlene Voss', wage:24, minutes:190,
-      gift:'Thorough — +190 housekeeping minutes a day, the deepest pool on the book.', },
-    mabel:   { role:'hk', name:'Mabel Okafor', wage:20, minutes:160,
-      gift:'Steady — +160 minutes at the lowest wage on the book, no surprises either way.', },
-    rosa:    { role:'hk', name:'Rosa Delgado', wage:22, minutes:175,
-      gift:'Fast — +175 minutes a day, a nose behind Darlene for two dollars less a night.', },
-    eddie:   { role:'clerk', name:'Eddie Kowalski', wage:16, soften:7,
-      gift:'A night owl — a knock he has half-answered lands seven points softer.', },
-    frankie: { role:'clerk', name:'Frankie Boone', wage:19, soften:11,
-      gift:'A silver tongue — a knock he has half-answered lands eleven points softer still.', },
-    wanda:   { role:'clerk', name:'Wanda Pierce', wage:15, soften:5,
-      gift:'By the book — a knock she has half-answered lands five points softer, at the lowest wage on the book.', },
-    hollis:  { role:'watch', name:'Hollis Brandt', wage:17, deter:0.38, eject:true,
-      gift:'A presence — trouble at the desk runs 38% rarer, and he can walk a loud party out.', },
-    petra:   { role:'watch', name:'Petra Lindqvist', wage:16, deter:0.20, eject:true,
-      gift:'Quiet rounds — the house stays hushed under her: every stay judges the noise four points kinder.', },
-    doyle:   { role:'watch', name:'Doyle Riggs', wage:21, deter:0.58, eject:true,
+    darlene: { role:'hk', name:'Darlene Voss', wage:24, minutes:190, pron:'she',
+      gift:'Thorough — +190 housekeeping minutes a day, the deepest pool on the book.',
+      hand:{ deep:-3, standard:-3, quick:-3 },
+      handLine:'Her hand: every clean she works reads three points cleaner. Thorough is not a slogan with Darlene.',
+      goal:'Saving for a deposit on her sister’s old place out by the lake — a door of her own, eventually.',
+      arc1:'Darlene has started leaving the radio off while she works — she is pricing lake houses in her head, and the deposit jar on her dresser is past halfway.',
+      arc2:'Darlene made the deposit. The lake place is hers come autumn — she is not leaving, she says; a woman still needs a wage. But she works like someone with a door of her own now.', },
+    mabel:   { role:'hk', name:'Mabel Okafor', wage:20, minutes:160, pron:'she',
+      gift:'Steady — +160 minutes at the lowest wage on the book, no surprises either way.',
+      handLine:'Her hand: none — steady is the whole of it. What lifts her lifts her half as much; what wears her down wears her half as much, too.',
+      goal:'Putting a little by for her grandson’s first truck — nothing fancy, just something that starts.',
+      arc1:'Mabel showed the desk a photograph of a truck in a yard two counties over. “He doesn’t know,” she said. “That’s the point of a surprise.”',
+      arc2:'The truck is bought — a grandson in the next county is driving Mabel’s savings around and waving at every motel he passes. She permits herself one smile about it a day.', },
+    rosa:    { role:'hk', name:'Rosa Delgado', wage:22, minutes:175, pron:'she',
+      gift:'Fast — +175 minutes a day, a nose behind Darlene for two dollars less a night.',
+      hand:{ deep:0, standard:3, quick:3 },
+      handLine:'Her hand: a standard or a quick under Rosa reads three points dirtier — she hurries. A deep clean gets her whole attention. And the rush barely tires her: strain builds at half pace on Rosa.',
+      goal:'Saving seed money for a tamale cart of her own, come winter — her mother’s recipes, her name painted on the side.',
+      arc1:'Rosa has begun timing herself against the clock-tower bell, and winning. The cart money sits in an envelope marked in two languages: NOT FOR ANYTHING ELSE.',
+      arc2:'Rosa’s envelope is full. Come winter there will be a cart with her name painted on it — and she has promised the Starlight first taste of everything, forever.', },
+    eddie:   { role:'clerk', name:'Eddie Kowalski', wage:16, soften:7, pron:'he',
+      gift:'A night owl — a knock he has half-answered lands seven points softer.',
+      goal:'Working nights to pay for a correspondence course in bookkeeping — days are for sleeping, and for sums.',
+      arc1:'Eddie’s course books have started appearing under the desk, weighted down with the key for Room 12. He is, by his own report, “dangerous with a ledger now.”',
+      arc2:'Eddie passed his bookkeeping certificate with marks he read out at the desk twice. He still works the nights — “the course was for the knowing, not the leaving.”', },
+    frankie: { role:'clerk', name:'Frankie Boone', wage:19, soften:11, pron:'he',
+      gift:'A silver tongue — a knock he has half-answered lands eleven points softer still.',
+      goal:'Saving for a ring — there is a girl in the next town, and a plan, and a jeweller who knows him by name.',
+      arc1:'Frankie has taken to asking couples at the desk how long, and writing nothing down, and smiling at nothing. The jeweller’s layaway receipt lives in his wallet like a ticket.',
+      arc2:'The ring is bought, the question asked, and the answer — the desk is told in confidence — was yes before he had finished asking it. Frankie Boone is to be married in the spring.', },
+    wanda:   { role:'clerk', name:'Wanda Pierce', wage:15, soften:5, pron:'she',
+      gift:'By the book — a knock she has half-answered lands five points softer, at the lowest wage on the book.',
+      goal:'Keeping a promise to her late husband: the mortgage on the little house paid clean before she is sixty.',
+      arc1:'Wanda brought in the mortgage statement to show the desk — the figure circled, the date underlined. “He always said we’d burn it in the yard,” she said. “I’m keeping the burning part too.”',
+      arc2:'The mortgage is paid. There was a small fire in Wanda’s yard, attended by neighbours, and a statement went up in smoke exactly as promised. She works the desk, she says, because she likes the desk.', },
+    hollis:  { role:'watch', name:'Hollis Brandt', wage:17, deter:0.38, eject:true, pron:'he',
+      gift:'A presence — trouble at the desk runs 38% rarer, and he can walk a loud party out.',
+      goal:'Saving for a used camper — winters in the desert, he says, where the nights are quieter than this one.',
+      arc1:'Hollis has a camper brochure folded to one page in his coat. On his rounds he walks past the space behind the office where it would park, measuring it with his eyes.',
+      arc2:'The camper stands behind the office now, levelled and hooked up. Hollis sleeps in it between shifts some nights. “Research,” he says.', },
+    petra:   { role:'watch', name:'Petra Lindqvist', wage:16, deter:0.20, eject:true, pron:'she',
+      gift:'Quiet rounds — the house stays hushed under her: every stay judges the noise four points kinder.',
+      goal:'Sending money home to her sister in Gothenburg, and studying for a security licence of her own — properly papered.',
+      arc1:'Petra’s phrasebook has been joined by a licence manual, which she reads on the quiet rounds in the light of the ice machine.',
+      arc2:'The licence came through — Petra Lindqvist, properly papered, with a stamp she showed the desk exactly once and then put away like money.', },
+    doyle:   { role:'watch', name:'Doyle Riggs', wage:21, deter:0.58, eject:true, pron:'he',
       gift:'Ex-cop — trouble at the desk runs 58% rarer, and his ejects are final.',
+      goal:'Topping up his boy’s academy fund — a pensioner’s contribution, one night at a time.',
+      arc1:'Doyle’s boy sent a photograph from the academy — boots, grin, his father’s jaw. It stands by the register now, where Doyle can see it on the slow hours.',
+      arc2:'The boy graduated near the top of his class, and Doyle took the night off to stand at the back and not cry, which he did anyway. The photograph by the register has a second one beside it now.',
       }
   };
   function staffPerson(g, role){
@@ -322,11 +423,12 @@ const SIM = (() => {
     if (g.phase !== 'morning' || g.over) return { error: 'Hiring happens in the morning.' };
     const p = PEOPLE[who];
     if (!p || p.role !== role) return { error: 'No such person for that job.' };
+    if (g.people && g.people[who] && g.people[who].quit) return { error: `${p.name} is done with the Starlight — the book won't offer that name again this summer.` };
     if (!g.staff) g.staff = { hk: null, clerk: null };
     if (g.staff[role]) return { error: `${staffPerson(g, role).name} holds that job — let them go first.` };
     g.staff[role] = who;
-    if (!g.people) g.people = {};
-    if (!g.people[who]) g.people[who] = { xp: 0 };
+    personRec(g, who);
+    pushCrewLine(g, `${p.name} has taken the ${role === 'hk' ? 'housekeeping' : role === 'clerk' ? 'night desk' : 'night watch'} job.`);
     return { ok: true, staff: g.staff };
   }
   // ---------- Pass J4: THE ROSTER ----------
@@ -349,6 +451,93 @@ const SIM = (() => {
     if (!p) return 0;
     return Math.round(p.wage * (1 + 0.06 * (personLevel(g, g.staff[role]) - 1)));
   }
+  // ---------- Staff Pass (designer programme 2): THE CREW AS PEOPLE ----------
+  // The book's names were always people; now they keep a heart as well
+  // as a level. Mood runs 0–100 and starts settled (72) — the neutral
+  // band where the work reads exactly as it always has, so a fresh
+  // hire changes nothing until the season works on them. Heavy nights
+  // (the housekeeper's minutes near the pool's edge; a near-full house
+  // for the night staff) build strain and wear mood down; light nights
+  // restore it and clear the strain. At 80 the work gains a little care
+  // (−2 dirt on a housekeeper's cleans); at 30 it starts to show (+5
+  // dirt, a clerk's softening thins by 2, a watchman's deterrence
+  // fades a fifth). At 15 a person asks for a word — the warning is
+  // always spoken before the keys ever come back — and one more
+  // unrelieved night at the bottom is the last one. A person who quits
+  // leaves the book for the summer. Each person also carries a goal;
+  // the register tells it in two beats, at twenty nights worked and
+  // at sixty, the way it tells a level.
+  const MOOD_FRESH = 72, MOOD_GOOD = 80, MOOD_WORN = 30, MOOD_QUIT = 15;
+  function personRec(g, who){
+    if (!g.people) g.people = {};
+    if (!g.people[who]) g.people[who] = { xp: 0 };
+    const rec = g.people[who];
+    if (typeof rec.mood !== 'number') rec.mood = MOOD_FRESH;
+    if (typeof rec.strain !== 'number') rec.strain = 0;
+    if (typeof rec.warned !== 'boolean') rec.warned = false;
+    if (typeof rec.arc !== 'number') rec.arc = 0;
+    return rec;
+  }
+  function moodOf(g, who){
+    const rec = g.people && g.people[who];
+    return rec && typeof rec.mood === 'number' ? rec.mood : MOOD_FRESH;
+  }
+  function moodWord(m){ return m >= MOOD_GOOD ? 'In good heart' : m >= 55 ? 'Steady' : m > MOOD_WORN ? 'Tired' : 'Worn thin'; }
+  // The housekeeper's hand in the dirt: her trait and her heart, in one
+  // figure, read by the morning's cleans. Evening turn works no cleans.
+  function hkDirtAdjust(g, lvlKey){
+    const who = g.staff && g.staff.hk;
+    if (!who || typeof who !== 'string' || (g.shifts && g.shifts.hk === 'evening')) return 0;
+    const p = PEOPLE[who];
+    let adj = 0;
+    if (p && p.hand) adj += p.hand[lvlKey] || 0;
+    const m = moodOf(g, who);
+    if (m >= MOOD_GOOD) adj -= 2; else if (m <= MOOD_WORN) adj += 5;
+    return adj;
+  }
+  function settleCrew(g, occ){
+    if (!g.staff || !g.people) return;
+    const plan = g.lastPlan || { minutesUsed: 0, extraCleaner: false };
+    const poolTonight = housekeepingPool(g, !!plan.extraCleaner);
+    for (const role of ['hk', 'clerk', 'watch']){
+      const who = g.staff[role];
+      if (!who || typeof who !== 'string') continue;
+      const p = PEOPLE[who]; if (!p) continue;
+      const rec = personRec(g, who);
+      let heavy = false, light = false;
+      if (role === 'hk' && !(g.shifts && g.shifts.hk === 'evening')){
+        const share = poolTonight ? plan.minutesUsed / poolTonight : 0;
+        heavy = share >= 0.85; light = share <= 0.45;
+      } else {
+        const occShare = g.rooms.length ? occ / g.rooms.length : 0;
+        heavy = occShare >= 0.75; light = occShare <= 0.35;
+      }
+      const before = rec.mood;
+      let delta;
+      if (heavy){ delta = -(6 + 2 * Math.floor(rec.strain)); rec.strain = Math.round((rec.strain + (who === 'rosa' ? 0.5 : 1)) * 10) / 10; }
+      else if (light){ delta = 7; rec.strain = 0; }
+      else delta = 1;
+      if (who === 'mabel') delta = Math.round(delta / 2); // steady: the swings land at half strength, both ways
+      rec.mood = Math.max(0, Math.min(100, rec.mood + delta));
+      if (rec.arc === 0 && rec.xp >= 20){ rec.arc = 1; if (p.arc1) pushCrewLine(g, p.arc1); }
+      else if (rec.arc === 1 && rec.xp >= 60){ rec.arc = 2; if (p.arc2) pushCrewLine(g, p.arc2); }
+      if (before > MOOD_WORN && rec.mood <= MOOD_WORN)
+        pushCrewLine(g, `${p.name} is running on fumes — the tiredness is starting to show in the work.`);
+      if (rec.mood <= MOOD_QUIT){
+        if (!rec.warned){
+          rec.warned = true;
+          pushCrewLine(g, `${p.name} has asked for a word, and had it: one more stretch run like this and ${p.pron === 'she' ? 'she’ll' : 'he’ll'} hand in ${p.pron === 'she' ? 'her' : 'his'} keys. Ease the load — lighter mornings, the second cleaner, a quieter house — or start reading the book again.`);
+        } else if (!light){
+          g.staff[role] = null;
+          rec.quit = g.night;
+          pushCrewLine(g, `${p.name} has handed in ${p.pron === 'she' ? 'her' : 'his'} keys. ${p.name.split(' ')[0]} is done with the Starlight, and the book will not offer that name again this summer.`);
+        }
+      } else if (rec.warned && rec.mood > 25){
+        rec.warned = false;
+        pushCrewLine(g, `${p.name} has taken the word back — the colour has come back into the work, and the keys stay where they are.`);
+      }
+    }
+  }
   function setShift(g, role, shift){
     ensureSeason(g);
     if (g.phase !== 'morning' || g.over) return { error: 'The roster is set in the morning.' };
@@ -365,7 +554,9 @@ const SIM = (() => {
     if (g.phase !== 'morning' || g.over) return { error: 'Letting go happens in the morning.' };
     if (role !== 'hk' && role !== 'clerk' && role !== 'watch') return { error: 'No such job.' };
     if (!g.staff) g.staff = { hk: null, clerk: null, watch: null };
+    const gone = staffPerson(g, role);
     g.staff[role] = null;
+    if (gone) pushCrewLine(g, `${gone.name} was let go this morning.`);
     return { ok: true, staff: g.staff };
   }
   function housekeepingPool(g, extra){
@@ -663,9 +854,10 @@ const SIM = (() => {
   };
   function beatState(g, id){ if (!g.beats || typeof g.beats !== 'object') g.beats = {}; if (!g.beats[id]) g.beats[id] = { stance: null }; return g.beats[id]; }
   function beatStance(g, id){ const B = BEATS[id]; if (!B) return null; const st = g.beats && g.beats[id] && g.beats[id].stance; return st || B.dflt; }
-  function beatActive(g, id){ const B = BEATS[id]; return !!B && !g.tonight && g.night >= B.from && g.night <= B.to; }
+  function beatActive(g, id){ const B = BEATS[id]; return !!B && !isWinter(g) && !g.tonight && g.night >= B.from && g.night <= B.to; } // Winter Pass: the beats are summer weather; the winter has its own
   function chooseBeat(g, id, stance){
     ensureSeason(g);
+    if (isWinter(g)) return { error: 'The winter has its own weather.' };
     if (g.tonight || g.over) return { error: 'Not in a season.' };
     if (g.phase !== 'morning') return { error: 'A stance is taken in the morning.' };
     const B = BEATS[id]; if (!B) return { error: 'No such storm.' };
@@ -703,7 +895,7 @@ const SIM = (() => {
     if (g.night < ex.unlock) return { error: `The crew can start on night ${ex.unlock}.` };
     if (!payWithCredit(g, ex.cost)) return { error: 'Not enough cash or credit to build.' };
     for (let i = 0; i < ex.rooms; i++){
-      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', klass: roomKlass(g.rooms.length + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1) });
+      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', klass: roomKlass(g.rooms.length + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1), history: bornHistory(g.rooms.length + 1), glow: 0, skipStreak: 0, stale: false });
     }
     g.expansions++;
     return { ok: true, expansion: ex };
@@ -766,7 +958,7 @@ const SIM = (() => {
 
   function segmentPool(g, segKey, night){
     const s = SEGMENTS[segKey];
-    let f = seasonArc(night) * competitorFactor(g, night);
+    let f = arcOf(g, night) * competitorFactor(g, night);
     const ev = activeEvent(g, night);
     if (ev){
       if (ev.all) f *= ev.all;
@@ -775,7 +967,7 @@ const SIM = (() => {
     if (hasUpgrade(g, 'website')) f *= 1.08;
     f *= 1 + 0.04 * trackLvl(g, 'lobby'); // Hotel Ideas 4: a lit, kept lobby brings the drive-by trade in
     if (hasUpgrade(g, 'sign')) f *= 1.12;
-    if (segKey === 'family' && hasUpgrade(g, 'pool') && seasonArc(night) >= 1) f *= 1 + 0.22 * plantFactor(g, 'pool');
+    if (segKey === 'family' && hasUpgrade(g, 'pool') && arcOf(g, night) >= 1) f *= 1 + 0.22 * plantFactor(g, 'pool');
     if (segKey === 'trucker' && hasUpgrade(g, 'truckpad')) f *= 1.15;
     if (segKey === 'tourist' && hasUpgrade(g, 'truckpad')) f *= 1.06;
     if (segKey === 'family' && hasUpgrade(g, 'pets')) f *= 1.08;
@@ -789,6 +981,7 @@ const SIM = (() => {
     if (g.reply && g.reply.night === night) f *= g.reply.mult;
     else if (g.reply && g.reply.night === night - 1) f *= Math.sqrt(g.reply.mult); // the word is still travelling, fainter
     if (g.guideWord && night >= g.guideWord.from && night <= g.guideWord.until) f *= g.guideWord.mult; // Pass J8: the guide is being carried this week
+    if (g.momentWord && g.momentWord.seg === segKey && night >= g.momentWord.from && night <= g.momentWord.until) f *= g.momentWord.mult; // Moments Pass: a story told at the desk, still travelling that road
     if (g.mkt){
       if (g.mkt.focus[segKey]) f *= 1.25; // Pass J9: a campaign talks to one road at a time
       f *= AD_TIERS[g.mkt.ad || 0].mult;  // Pass J9: the paper, the radio
@@ -801,7 +994,7 @@ const SIM = (() => {
     // its expected arrivals; the marketing card says why, and what
     // counters it. A season decided by night 56 now has to keep
     // earning its ending for two more weeks.
-    if (night >= 57 && night <= 70 && !(g.mkt && ((g.mkt.ad || 0) > 0 || Object.values(g.mkt.focus || {}).some(Boolean)))) f *= 0.90;
+    if (!isWinter(g) && night >= 57 && night <= 70 && !(g.mkt && ((g.mkt.ad || 0) > 0 || Object.values(g.mkt.focus || {}).some(Boolean)))) f *= 0.90;
     if (g.town && g.town.length){ // Pass J10: what you put into the town comes back as traffic
       if (hasTown(g, 'piecase') && (segKey === 'family' || segKey === 'tourist')) f *= 1.06;
       if (hasTown(g, 'garage') && segKey === 'trucker') f *= 1.08;
@@ -810,6 +1003,10 @@ const SIM = (() => {
     }
     const sl = segLevel(g, segKey); if (sl) f *= 1 + 0.03 * sl; // Pass J11: a road that loves you sends more of its own (3% a level, balanced against the value forgiveness in bookProb/scoreStay — see the J11 tuning note in the suite)
     if (g.position && POSITIONS[g.position.id]){ const P = POSITIONS[g.position.id]; if (segKey === P.seg) f *= 1.15; else if (segKey === P.closed) f *= 0.88; } // Designer Pass 3: the house's name — one door opens, one closes
+    if (isWinter(g)){ // Winter Pass: the winter road is a different road — the pleasure traffic stays home, the working road and the long-stays carry the season
+      const WF = { tourist: 0.55, family: 0.72, trucker: 1.15, crew: 1.10, longstay: 1.35 };
+      if (WF[segKey]) f *= WF[segKey];
+    }
     if (!g.tonight){ // Designer Pass 5: the pressure beats bend the road itself
       if (night >= BEATS.war.from && night <= BEATS.war.to){ const st = beatStance(g, 'war'); f *= st === 'match' ? 1.06 : st === 'rise' ? 0.90 : (g.rate <= 75 ? 0.95 : 0.82); }
       if (night >= BEATS.closure.from && night <= BEATS.closure.to){ f *= beatStance(g, 'closure') === 'crew' ? 0.70 : 0.55; }
@@ -1050,7 +1247,7 @@ const SIM = (() => {
     const seasonNum = (typeof season === 'number' && season > 0) ? Math.floor(season) : 1;
     const g = {
       version: 3, seed: seed >>> 0, rng: seed >>> 0,
-      season: seasonNum, calendar: buildCalendar(seasonNum, seed >>> 0), ledger: [], standing: null,
+      season: seasonNum, seasonKind: 'summer', startCash: 4250, calendar: buildCalendar(seasonNum, seed >>> 0), ledger: [], standing: null,
       night: 1, phase: 'morning', cash: 4250, rating: 3.4,
       rate: 79, ratePremium: null, klassStep: { deluxe: KLASS_STEP.deluxe, suite: KLASS_STEP.suite }, seasonFactor: seasonArc(1), amenities: 60,
       rooms: [], queue: [], processed: 0,
@@ -1069,7 +1266,7 @@ const SIM = (() => {
     };
     const conds = [88, 82, 79, 76, 74, 71, 68, 65, 90, 86, 83, 80, 77, 75, 72, 69];
     for (let i = 0; i < 16; i++){
-      g.rooms.push({ id: i + 1, state: 'ready', dirt: ri(g, 0, 6), condition: conds[i], tier: 'standard', klass: roomKlass(i + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(i + 1) });
+      g.rooms.push({ id: i + 1, state: 'ready', dirt: ri(g, 0, 6), condition: conds[i], tier: 'standard', klass: roomKlass(i + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(i + 1), history: bornHistory(i + 1), glow: 0, skipStreak: 0, stale: false });
     }
     g.roadMood = rollRoadMood(g);
     ensureSeason(g); // born complete: every backfilled field (mkt, town, shop…) exists from night 1, not from the first desk-open
@@ -1127,6 +1324,55 @@ const SIM = (() => {
     }
     return g.quirkDeck.pop();
   }
+  // ---------- Expansion Pass 1: rooms with histories ----------
+  // A quirk is what a room IS; a history is what a room has LIVED. Five
+  // doors carry a fixed past, dealt by door number so the house is the
+  // same house every season — the low room by the creek, the writer's
+  // quiet end, the singer's room, the shower that will not behave, the
+  // honeymoon room. The new floors are born with no past at all: a room
+  // up there earns one or stays a number. Two pasts are earned in play —
+  // a room with a name (two five-star nights out of the same door) and
+  // a room gone stale (left standing dirty two mornings running) — and
+  // every past is in the judging, where the bars can show it.
+  const HISTORIES = {
+    'singer':    { name:'The Singer’s Room',         short:'Singer’s',  seg:{ tourist:10, family:6 },
+                   story:'A country singer slept here in ’74 and wrote the room into the second verse. The road asks for it by number — tourists most, families too.' },
+    'honeymoon': { name:'The Honeymoon Room',        short:'Honeymoon', seg:{ family:10, tourist:6 },
+                   story:'Forty years of first nights under the same sign. Couples coming through with the family — and road-trippers with romance in mind — take to it.' },
+    'writer':    { name:'The Writer’s Room',         short:'Writer’s',  seg:{ longstay:10 }, noise:5,
+                   story:'A novelist wintered here once and asked for the far end of the court, and quiet. It keeps its quiet still — long-stays settle into it.' },
+    'flood':     { name:'The Low Room',              short:'Low room',
+                   story:'The low door on the court, nearest the creek. In fair weather it is only a room. When the sky turns and the water rises, this is the door it comes under.' },
+    'shower':    { name:'The Temperamental Shower',  short:'Temperamental shower',
+                   story:'The shower runs scalding, then cold, then scalding, and has outlasted three plumbers. Guests judge the room by it — unless a rainfall shower is fitted, which settles it for good.' },
+    'glow':      { name:'A Room With a Name',        short:'Named room',
+                   story:'Two five-star nights out of this door. The road talks about it now, and guests judge the fit kinder for the asking.' },
+    'stale':     { name:'Gone Stale',                short:'Stale',
+                   story:'Left standing dirty too long. The air in it has turned, and a wipedown will not fix it — it wants a real clean, standard or deep.' }
+  };
+  const HISTORY_BY_ID = { 2:'flood', 3:'writer', 7:'singer', 9:'shower', 12:'honeymoon' };
+  function bornHistory(id){ return HISTORY_BY_ID[id] || null; }
+  function stormNight(g){ const ev = activeEvent(g, g.night); return (ev && ev.id === 'storm') || (ev && ev.id === 'thaw') || beatActive(g, 'storm'); } // Winter Pass: the thaw is the low room's other weather — meltwater comes under the same door
+  function pushHistLine(g, line){ if (!Array.isArray(g.histLines)) g.histLines = []; if (g.histLines.length < 4) g.histLines.push(line); }
+  function pushCrewLine(g, line){ if (!Array.isArray(g.crewLines)) g.crewLines = []; if (g.crewLines.length < 3) g.crewLines.push(line); }
+  // The register speaks when a past decided a card: a penalised factor
+  // named the decider on a poor night, or a lifted one carried a great
+  // one. Anything less is weather, and the register does not report weather.
+  function historyNote(g, room, sc, decider){
+    const H = HISTORIES[room.history];
+    if (sc.stars <= 2 && decider === 'condition'){
+      if (room.history === 'shower' && !(room.fittings || []).includes('shower')) return `Room ${room.id}’s temperamental shower told against it — the card said so, in so many words.`;
+      if (room.history === 'flood' && stormNight(g)) return `The low room in a storm — Room ${room.id} judged like a boat. The water decided that card.`;
+      if (room.stale) return `Room ${room.id} has gone stale, and the guest could smell it standing in the doorway.`;
+    }
+    if (sc.stars >= 5 && sc.best === 'match'){
+      if (H && H.seg) return `${H.name} carried the night — Room ${room.id}’s past was the best of the stay.`;
+      if ((room.glow || 0) >= 2) return `Room ${room.id}’s name carried the night — they got the room the road talks about, and it was.`;
+    }
+    if (sc.stars >= 5 && sc.best === 'noise' && room.history === 'writer') return `The writer’s room kept its quiet — Room ${room.id}’s past was the best of the stay.`;
+    return null;
+  }
+
   // ---------- Pass F2: challenge guests (after Hot Springs Story) ----------
   // Three named guests keep their own appointments with the desk. Each must
   // leave happy — four stars or better — twice; then they put the Starlight
@@ -1189,6 +1435,9 @@ const SIM = (() => {
       const ev = activeEvent(g, g.night);
       if (ev && ev.id === 'heat' && room.quirk === 'icebox') m += 8;
     }
+    const H = HISTORIES[room.history];
+    if (H && H.seg && H.seg[guest.segment]) m += H.seg[guest.segment]; // Expansion Pass 1: the room's past is part of the fit
+    if ((room.glow || 0) >= 2) m += 6; // a room with a name — the road asks for it by number
     const fits = room.fittings || [];
     for (const fid of fits){
       const f = FITTINGS[fid];
@@ -1347,7 +1596,7 @@ const SIM = (() => {
     if (hasUpgrade(g, 'security')) p *= 0.7;
     if (g.handymanTonight) p *= 0.8;
     const watchP = staffPerson(g, 'watch');
-    if (watchP) p *= 1 - Math.min(0.6, (watchP.deter || 0) + 0.02 * (personLevel(g, g.staff.watch) - 1));
+    if (watchP) p *= 1 - Math.min(0.6, ((watchP.deter || 0) + 0.02 * (personLevel(g, g.staff.watch) - 1)) * (moodOf(g, g.staff.watch) <= MOOD_WORN ? 0.8 : 1)); // Staff Pass: a worn-thin watchman's presence fades a fifth
     return p;
   }
   function resolveIncident(g, action, targetRoomId){
@@ -1393,7 +1642,8 @@ const SIM = (() => {
     else return { error: 'Unknown response.' };
     const clerkP = staffPerson(g, 'clerk');
     if (clerkP && guest.recovery > 0 && !(g.shifts && g.shifts.clerk === 'morning'))
-      guest.recovery += (clerkP.soften || 4) + Math.floor((personLevel(g, g.staff.clerk) - 1) / 2);
+      guest.recovery += (clerkP.soften || 4) + Math.floor((personLevel(g, g.staff.clerk) - 1) / 2)
+        - (moodOf(g, g.staff.clerk) <= MOOD_WORN ? 2 : 0); // Staff Pass: a worn-thin clerk's softening thins with them
     inc.resolved = action;
     ensureSeason(g); g.stats.incidentsHandled++;
     // Pass F5: a trouble ridden out is remembered by name; a trouble seen
@@ -1418,7 +1668,7 @@ const SIM = (() => {
     const free = g.rooms.filter(r => r.state === 'ready').length;
     const occupied = g.rooms.filter(r => r.state === 'occupied').length;
     const moodHint = mood >= 1.08 ? 'busy' : mood <= 0.93 ? 'quiet' : 'ordinary';
-    return { total, bySeg, free, occupied, arc: seasonArc(g.night),
+    return { total, bySeg, free, occupied, arc: arcOf(g, g.night),
              lo: Math.max(0, Math.floor(total * 0.72)), hi: Math.ceil(total * 1.38),
              moodHint, mood,
              event: activeEvent(g, g.night), competitor: competitorFactor(g, g.night) };
@@ -1451,9 +1701,24 @@ const SIM = (() => {
     if (used > pool) return { error: 'Not enough housekeeping minutes for that plan.' };
     for (const room of g.rooms){
       if (room.state !== 'dirty') continue;
-      const lvl = CLEAN_LEVELS[plan.cleans[room.id]] || CLEAN_LEVELS.skip;
+      const lvlKey = plan.cleans[room.id] || 'skip';
+      const lvl = CLEAN_LEVELS[lvlKey] || CLEAN_LEVELS.skip;
       if (lvl.dirt !== null){ room.dirt = lvl.dirt; room.state = 'ready';
         if (staffPerson(g, 'hk') && !(g.shifts && g.shifts.hk === 'evening')){ const hkLvl = personLevel(g, g.staff.hk); if (hkLvl > 1) room.dirt = Math.max(0, room.dirt - (hkLvl - 1) * 2); }
+        // Staff Pass: the hand that worked the room is in the dirt it
+        // leaves — Darlene's thoroughness, Rosa's hurry, and whatever
+        // heart the season has left in whoever holds the job.
+        if (staffPerson(g, 'hk')){ const adj = hkDirtAdjust(g, lvlKey); if (adj) room.dirt = Math.max(0, room.dirt + adj); }
+        // Expansion Pass 1: a cleaned room's neglect is forgiven — but
+        // a stale room is only scoured by a real clean. A quick wipe
+        // leaves the air turned, the way it leaves everything else.
+        room.skipStreak = 0;
+        if (room.stale && lvlKey !== 'quick'){ room.stale = false; pushHistLine(g, `Room ${room.id} got a proper clean this morning — the staleness is scoured out of it.`); }
+      } else {
+        // Expansion Pass 1: left standing again. Two mornings of it
+        // and the room has a past it did not ask for.
+        room.skipStreak = (room.skipStreak || 0) + 1;
+        if (room.skipStreak >= 2 && !room.stale){ room.stale = true; pushHistLine(g, `Room ${room.id} has stood uncleaned two mornings running — it has gone stale, and guests will judge it until it gets a real clean.`); }
       }
     }
     // Fix Pass 4: a room left standing dirty is part of the week's
@@ -1699,7 +1964,7 @@ const SIM = (() => {
       // back from the bank's dearest money takes every call it can get.
       if (rnd(g) < ((g.credit >= 6000 || g.cash < 0) ? 0.8 : 0.34)){
         let kind = pick(g, ['wedding', 'bus', 'scout']);
-        if (kind === 'scout' && g.night + 3 > SEASON_NIGHTS) kind = 'wedding';
+        if (kind === 'scout' && g.night + 3 > seasonNights(g)) kind = 'wedding';
         if (kind === 'wedding'){
           g.phone = { kind, status: 'ringing', rooms: 3 + Math.floor(rnd(g) * 3),
             rate: Math.round(g.rate * 0.85 / 5) * 5,
@@ -1763,6 +2028,45 @@ const SIM = (() => {
         if (mult <= 1) continue;
         if (ticketHash(g, 'mkt' + a.id) < 1 - 1 / mult)
           a.viaMkt = focusOn ? 'campaign:' + a.segment : (g.mkt.ad === 2 ? 'radio' : 'paper');
+      }
+    }
+    // Moments Pass: the returns walk in like anyone — a name the desk
+    // made a promise to, dealt onto the line at its making. (Dealt
+    // here and not at settlement: a guest has to arrive before the
+    // desk can house them. The arrival carries its memory with it —
+    // assignRoom folds it into the stay's recovery, and the judging
+    // does the rest.)
+    if (Array.isArray(g.momentFx) && g.momentFx.length){
+      const due = g.momentFx.filter(f => f.kind === 'return' && f.night <= g.night);
+      if (due.length){
+        g.momentFx = g.momentFx.filter(f => !(f.kind === 'return' && f.night <= g.night));
+        due.forEach((f, i) => {
+          g.queue.unshift({ id: 960 + i, segment: f.segment, name: f.name, nights: f.nights || 1,
+            ratePaid: g.rate, trait: null, want: rollWant(g, f.segment, null), line: f.line || segLine(g, f.segment),
+            deal: null, momentReturn: true, returning: true, visits: 2, momentRecovery: f.recovery || 0 });
+          if (f.arriveLine) pushMomentLine(g, f.arriveLine);
+        });
+      }
+    }
+    // Moments Pass: some evenings, somebody stands at the desk with a
+    // story in it. Hash-dealt, like the ticket and the inspector, so
+    // the stream never knows; never in the season's first days, never
+    // on a pressure beat's nights, never the same story twice in a
+    // summer, and never twice close together — a moment every few
+    // nights, and no more than that.
+    g.moment = null;
+    if (!g.tonight && !g.over && g.night >= 6){
+      ensureSeason(g);
+      const fired = Object.values(g.momentSeen || {});
+      const lastFired = fired.length ? Math.max.apply(null, fired) : 0;
+      const beatNight = beatActive(g, 'war') || beatActive(g, 'closure') || beatActive(g, 'storm');
+      if (!beatNight && g.night - lastFired >= 3 && ticketHash(g, 'moment') < 0.26){
+        const fresh = ALL_MOMENTS.filter(m => !(g.momentSeen || {})[m.id] && !!m.winter === isWinter(g)); // Winter Pass: each season is dealt its own deck
+        if (fresh.length){
+          const def = fresh[Math.floor(ticketHash(g, 'momentpick') * fresh.length)];
+          g.moment = { id: def.id, answered: null };
+          g.momentSeen[def.id] = g.night;
+        }
       }
     }
   }
@@ -1834,7 +2138,7 @@ const SIM = (() => {
                    trait: a.trait || null, returning: !!a.returning, visits: a.visits || 0,
                    // A regular who phoned for their room: getting it starts the
                    // stay warm (+8); any other door starts it slightly owed (−4).
-                   recovery: a.wantRoom ? (a.wantRoom === room.id ? 8 : -4) : 0,
+                   recovery: (a.wantRoom ? (a.wantRoom === room.id ? 8 : -4) : 0) + (a.momentRecovery || 0), // Moments Pass: a promised return arrives already remembering how the desk treated them
                    challenge: a.challenge || null, big: !!a.big, referred: a.referred || null,
                    dealStay: !!deal, dealNights: deal ? deal.nights : 0, rowdyDone: false };
     // Designer Pass 5: the beats in the price — a matched price war
@@ -1944,7 +2248,7 @@ const SIM = (() => {
   // three kept Fridays he pays $5 more, and the truckers hear his word.
   // Leave the room dark or let it twice running and he takes his route
   // to the Desert Inn for the rest of the season.
-  function regularDue(g){ return !g.tonight && !g.over && g.night >= 29 && (g.night - 1) % 7 === 0; }
+  function regularDue(g){ return !isWinter(g) && !g.tonight && !g.over && g.night >= 29 && (g.night - 1) % 7 === 0; } // Winter Pass: Earl winters in Arizona — Room 4 stands empty of him till spring, and no miss is charged for a season he never promised
   function settleRegular(g){
     if (!regularDue(g) || g.regularGone) return;
     ensureSeason(g);
@@ -2016,6 +2320,59 @@ const SIM = (() => {
       wiped:()=> `The Okafor family looked in the doors and drove on — two wiped rooms are not two clean ones.`,
       gone:()=> `Two Saturdays without a pair of doors. The Okafor family summers at the lake motel now.` },
   ];
+  /* ---------- Winter Pass: the winter book ----------
+   * The named cast keeps winter hours. Marla's hospital runs a winter
+   * rota and she comes from the second week; Hank's crew winters on
+   * the pipeline run-up; the Okafor family come for the holidays and
+   * only the holidays; and Silas Brandt is new — a trucker with a
+   * standing Friday run all winter, Earl's shape in a colder coat.
+   * Earl himself winters in Arizona and Wanda Pepper with her sister
+   * in New Mexico: neither is in this book, and no miss is charged
+   * for an absence that was announced. The kept/missed/gone machinery
+   * is Earl's own, unchanged — and a name lost in the summer stays
+   * lost: the state is keyed by name, and winter reads the same book. */
+  const WINTER_NAMED = [
+    { id:'marla', name:'Marla Voss', segment:'longstay', stay:3, maxDirt:15,
+      due:(g,n)=> n >= 10 && (n - 1) % 7 === 2,
+      want:'a quiet room at the far end of the court, properly cleaned — the hospital’s winter rota has her on nights',
+      pick:(rooms)=>{ if (!rooms.length) return null;
+        const quiet = rooms.filter(r => r.finish === 'quiet'); const pool = quiet.length ? quiet : rooms;
+        return pool.slice().sort((a,b)=> b.id - a.id)[0]; },
+      pay:(g,p)=> 58 + p,
+      kept:(g,r,p)=> `Marla Voss took Room ${r.id} for her three nights — $${58 + p} a night, the hospital rate. The winter rota is crueller than the summer one, she says, and the quiet end is the only sleep she trusts.`,
+      missed:()=> `No quiet corner stood ready. Marla Voss booked by the hospital instead — winter nights are long, and she sleeps when she can.`,
+      wiped:()=> `Marla Voss looked in the door and booked by the hospital instead — a nurse knows a wiped room from a cleaned one, in any season.`,
+      gone:()=> `Twice the Starlight had no quiet corner for her. Marla Voss has taken a room by the hospital for the winter.` },
+    { id:'silas', name:'Silas Brandt', segment:'trucker', stay:1, maxDirt:20,
+      due:(g,n)=> n >= 8 && (n - 1) % 7 === 0,
+      want:'the first room going, properly cleaned — his Friday run ends here all winter, whatever the sky is doing',
+      pick:(rooms)=> rooms.slice().sort((a,b)=> a.id - b.id)[0] || null,
+      pay:(g,p)=> 64 + p,
+      kept:(g,r,p)=> `Silas Brandt kept his Friday — Room ${r.id}, $${64 + p}, chains off and coffee on. He runs this road all winter, and the Starlight is where the run ends.`,
+      missed:()=> `No room stood ready. Silas Brandt chained up and drove on into the dark — a man with a schedule keeps it.`,
+      wiped:()=> `Silas Brandt took one look at the room and drove on — twenty winters of roadhouses have taught him a wiped room at a glance.`,
+      gone:()=> `Two Fridays running the Starlight had nothing for him. Silas Brandt has moved his Friday to the Desert Inn for the winter.` },
+    { id:'okafor', name:'The Okafor family', segment:'family', stay:2, pair:true, maxDirt:25,
+      due:(g,n)=> n >= 16 && n <= 23 && (n - 1) % 7 === 1,
+      want:'two doors side by side, both properly cleaned — they are in for the holidays, and they will not split the children across a court',
+      pick:(rooms)=>{ const ok = new Set(rooms.map(r => r.id));
+        for (const id of [...ok].sort((a,b)=> a - b)) if (ok.has(id + 1)) return rooms.find(r => r.id === id); return null; },
+      pay:(g,p)=> 78 + p,
+      kept:(g,r,p)=> `The Okafor family took Rooms ${r.id} and ${r.id + 1}, side by side as always — in for the holidays, with a tree in the back of the car and the bags down before the doors were shut.`,
+      missed:()=> `No two doors side by side stood ready. The Okafor family drove on to the aunt’s — they will not split the children across a court, not even for Christmas.`,
+      wiped:()=> `The Okafor family looked in the doors and drove on — two wiped rooms are not two clean ones, whatever the season.`,
+      gone:()=> `The holidays came and the Starlight had no pair of doors for them. The Okafor family is spending Christmas at the aunt’s, and a family remembers where it wasn’t wanted.` },
+    { id:'hank', name:'Hank Pruitt', segment:'crew', stay:2, hand:true, maxDirt:30,
+      due:(g,n)=> n >= 45 && (n - 1) % 7 === 3,
+      want:'the first room going, properly cleaned — and a second for his hand, if one stands ready. The pipeline crew winters out past the base and he is scouting beds ahead of it',
+      pick:(rooms)=> rooms.slice().sort((a,b)=> a.id - b.id)[0] || null,
+      pay:(g,p)=> 72 + p,
+      kept:(g,r,p,hand)=> hand ? `Hank Pruitt took Room ${r.id} at the crew rate — and his hand took Room ${hand.id} beside him. The pipeline winters here, if the beds hold.` : `Hank Pruitt took Room ${r.id} at the crew rate. No second room stood ready for his hand.`,
+      missed:()=> `No room stood ready at all. Hank Pruitt put his crew up at the Suites’ winter annex — a foreman remembers that, in any weather.`,
+      wiped:()=> `Hank Pruitt took one look at the room and put his crew up elsewhere — a wiped room isn't a cleaned one, and frost doesn't hide it.`,
+      gone:()=> `Two Mondays running the Starlight had nothing for him. Hank Pruitt's crew works the pipeline out of another house now.` },
+  ];
+  function namedCast(g){ return isWinter(g) ? WINTER_NAMED : NAMED; }
   function namedState(g, id){
     if (!g.named || typeof g.named !== 'object') g.named = {};
     if (!g.named[id]) g.named[id] = { kept:0, missed:0, streakMiss:0, gone:false };
@@ -2024,7 +2381,7 @@ const SIM = (() => {
   function settleNamed(g){
     if (g.tonight || g.over) return;
     ensureSeason(g);
-    for (const def of NAMED){
+    for (const def of namedCast(g)){
       const st = namedState(g, def.id);
       if (st.gone || !def.due(g, g.night)) continue;
       // Word travels before they do: a named regular comes only to a
@@ -2065,6 +2422,403 @@ const SIM = (() => {
     }
   }
 
+  /* ---------- Moments Pass: a moment at the desk ----------
+   * Earl and the named regulars proved a face can hold a night of the
+   * week. These are the faces that hold one night of the summer: a
+   * couple on their last trip, a girl paying cash, a man who collects
+   * neon. Each stands at the desk once, asks one thing, and takes one
+   * answer — and the answer is scheduled the moment it is given
+   * (g.momentFx: { night, kind, ... }) and lands nights later, in the
+   * open: a card on the wall, an envelope in the audit, a word
+   * travelling a road, a knock that comes back as a guest. Nothing
+   * lands the night it is chosen, except the room itself and the
+   * register's word that the desk chose. A moment guest is its own
+   * arrival — no deal, no appointment, no promised price but the one
+   * the moment itself names — and a moment unanswered simply drives
+   * on with the rest of the line. */
+  function pushMomentLine(g, line){ if (!Array.isArray(g.momentLines)) g.momentLines = []; if (g.momentLines.length < 4) g.momentLines.push(line); }
+  function scheduleMoment(g, delay, fx){ ensureSeason(g); g.momentFx.push(Object.assign({ night: g.night + delay }, fx)); }
+  // A moment's guest is housed by the answer itself, the way the phone
+  // houses its wedding: the first door going, or the far end of the
+  // court when the moment asks for quiet. The stay is an ordinary stay
+  // from there — the judging scores it, the book remembers it.
+  function houseMomentGuest(g, who){
+    const ready = g.rooms.filter(r => r.state === 'ready');
+    if (!ready.length) return null;
+    const room = who.end ? ready.slice().sort((a, b) => b.id - a.id)[0] : ready.slice().sort((a, b) => a.id - b.id)[0];
+    room.state = 'occupied';
+    room.guest = { name: who.name, segment: who.segment, nightsLeft: who.nights || 1,
+      ratePaid: who.rate != null ? who.rate : rateFor(g, room),
+      dirtAtCheckIn: room.dirt, waitScore: 94, trait: null, returning: false, visits: 1,
+      recovery: who.recovery || 0, challenge: null, dealStay: false, dealNights: 0, rowdyDone: false, momentStay: true };
+    g.stats.guests++;
+    return room;
+  }
+  const MOMENTS = [
+    { id:'lasttrip', name:'Walter and Rose Hartley',
+      scene:[ 'Walter and Rose Hartley — married fifty-one years, driving the old highway one more time while they’re both still able.',
+              'Rose asks, gentle as anything, whether the end room is free. “We like to hear the road,” she says. “Just not the ice machine.”' ],
+      choices:[
+        { key:'end', label:'The quiet end, and pie on the house',
+          terms:'They take the far room at the card, and the kitchen sends up pie — $6 out of the till, and a kindness in the room with them. The far room is the one your light sleepers want, though. Tonight it would be theirs.',
+          done:'You gave the Hartleys the quiet end, and sent up pie. Walter carried both bags in like a man half his age.' },
+        { key:'first', label:'The first room going, at the card',
+          terms:'A fair room at a fair price, no fuss either way — and the end room stays free for whoever needs it more.',
+          done:'You gave the Hartleys the first room going, at the card. Rose thanked you like it was the end one anyway.' } ],
+      answer(g, key){
+        if (key === 'end'){
+          const room = houseMomentGuest(g, { name:'Walter and Rose Hartley', segment:'tourist', end:true, recovery:12 });
+          if (!room) return { error:'No door stands ready for them.' };
+          g.cash = roundMoney(g.cash - 6);
+          scheduleMoment(g, 6, { kind:'review', id:'lasttrip-post', stars:5, name:'Rose Hartley',
+            text:'Fifty-one years married, and they gave us the quiet end and pie we never ordered. Some houses still know what a road is for.',
+            line:'A card came for the wall, written at a kitchen table somewhere down the road, in Rose Hartley’s hand. It reads the way a house hopes to be read.' });
+          return { ok:true, line:`The Hartleys took Room ${room.id}, the quiet end — and the pie went up on the house.` };
+        }
+        const room = houseMomentGuest(g, { name:'Walter and Rose Hartley', segment:'tourist', recovery:2 });
+        if (!room) return { error:'No door stands ready for them.' };
+        scheduleMoment(g, 6, { kind:'review', id:'lasttrip-post', stars:3, name:'Rose Hartley',
+          text:'A fair room and a fair price. The ice machine kept Walter up a while, but the desk was kind, and kindness is most of a night.',
+          line:'A card came for the wall — Rose Hartley’s hand, honest as her husband. Three stars, and every one of them earned.' });
+        return { ok:true, line:`The Hartleys took Room ${room.id} at the card, and settled like people who have slept everywhere.` };
+      } },
+    { id:'runaway', name:'Billie Rae Tiller',
+      scene:[ 'Billie Rae Tiller — nineteen if she’s a day, a backpack, and eyes like she’s been rehearsing this at the door.',
+              '“One night. I’ll pay cash.” A pause. “I’d rather my name wasn’t in any book.”' ],
+      choices:[
+        { key:'noname', label:'Take the cash — no name in the book',
+          terms:'She sleeps safe tonight and the book stays blank. What walks in unnamed can knock later, though — that’s the trade, and the desk knows it.',
+          done:'You took Billie Rae’s cash and left the book blank. She slept with the backpack by the door, and was gone before the coffee.' },
+        { key:'book', label:'Her name in the book — and you’ll make a call',
+          terms:'The house keeps its rules and its conscience: her name written down, and one call made to the number on the shelter card by the phone. She won’t stay to hear it ring.',
+          done:'You wrote her name down and made the call. Billie Rae was out the door before it rang twice — but the call was made.' } ],
+      answer(g, key){
+        if (key === 'noname'){
+          const room = houseMomentGuest(g, { name:'Billie Rae Tiller', segment:'tourist', recovery:0 });
+          if (!room) return { error:'No door stands ready for her.' };
+          scheduleMoment(g, 2, { kind:'review', id:'runaway-knock', chance:0.4, stars:2, name:'A guest',
+            text:'Woken before dawn by a knock at the office door — a sheriff, polite as you like, asking after somebody’s daughter. Not a restful house that week.',
+            line:'The sheriff came by at dawn, asking after a runaway. There was no name in the book to give him, and he left civil — but the court heard the knocking.',
+            altLine:'The night Billie Rae slept unnamed stayed quiet — no knock came, and the book’s blank page stayed blank.' });
+          scheduleMoment(g, 5, { kind:'return', id:'runaway-back', name:'Billie Rae Tiller', segment:'tourist', nights:1, recovery:8,
+            line:'“Working two towns over now. Figured I owed the place a night with my name said out loud.”',
+            arriveLine:'Billie Rae came back — a job, a friend riding along in the story she told of it, and her name said out loud at the desk this time.' });
+          return { ok:true, line:`Billie Rae took Room ${room.id} for cash, no name written anywhere.` };
+        }
+        scheduleMoment(g, 4, { kind:'money', id:'runaway-letter', amount:25,
+          line:'An envelope came from Billie Rae’s aunt — $25, and a note: “For the desk at the Starlight, who treated her like a person. She’s home.”' });
+        return { ok:true, line:'Billie Rae’s name is in the book, and the call was made. Where she slept that night, the book doesn’t say.' };
+      } },
+    { id:'cashname', name:'Aldo Ferro',
+      scene:[ 'A man in a suit too good for the hour puts twice the rate on the desk, in cash, folded once.',
+              '“Aldo Ferro, if the card in my wallet is mine. And the book can say John Smith. Some of us travel quieter than we live.”' ],
+      choices:[
+        { key:'take', label:'Take the double cash — write John Smith',
+          terms:'Twice the card tonight, in folding money. What a man is hiding from, his room may find out — and the court has thin walls and long memories.',
+          done:'You took the double cash and wrote John Smith in the book, in your best hand.' },
+        { key:'real', label:'His real name, or the highway',
+          terms:'The book is the book, and he drives on tonight. But a man refused honestly, by a desk that didn’t blink, sometimes comes back honest.',
+          done:'You slid the cash back across the desk. “The book’s the book.” He looked at you a long moment, and nodded, like it cost him something.' } ],
+      answer(g, key){
+        if (key === 'take'){
+          const room = houseMomentGuest(g, { name:'Aldo Ferro', segment:'tourist', recovery:0 });
+          if (!room) return { error:'No door stands ready for him.' };
+          room.guest.ratePaid = 2 * rateFor(g, room);
+          scheduleMoment(g, 3, { kind:'review', id:'cashname-noise', chance:0.55, stars:2, name:'A guest',
+            text:'Comings and goings at all hours from the room down the court. Whatever the Starlight rents by the night, some of it isn’t sleep.',
+            line:'The room John Smith slept in kept the court awake half of three nights — and one of the woken wrote it on the wall.',
+            altLine:'John Smith’s room stayed quiet his whole stay. Whatever he was travelling quiet about, he kept it out of the court.' });
+          return { ok:true, line:`John Smith — so the book says — took Room ${room.id} at twice the card, cash.` };
+        }
+        scheduleMoment(g, 4, { kind:'return', id:'cashname-back', name:'Aldo Ferro', segment:'tourist', nights:2, recovery:6,
+          line:'“Ferro. Aldo. Put it in the book — all of it.”',
+          arriveLine:'Aldo Ferro came back — and gave his real name at the desk, and a nod with it, like a debt being paid.' });
+        return { ok:true, line:'Aldo Ferro drove on into the dark, in a suit too good for it.' };
+      } },
+    { id:'singer', name:'Della March',
+      scene:[ 'Della March has a guitar case, a scarf at her throat, and a voice worn down to a whisper. She is singing at the drive-in on Saturday.',
+              '“The quietest room you’ve got, honey, and tea, if there’s tea. The voice is the whole living.”' ],
+      choices:[
+        { key:'quiet', label:'The quiet end, and honey for the tea',
+          terms:'Your best quiet room and a little care. A singer remembers a house out loud, in front of a crowd, if the voice holds — and the road listens to singers.',
+          done:'You gave Della March the quiet end and sent up tea with honey. She was asleep before the ice settled.' },
+        { key:'suites', label:'Send her to the Suites — quieter for a voice',
+          terms:'No room sold tonight, and a rival thanked. But honesty at a desk travels too, and singers travel farthest of all.',
+          done:'You told her true — the Suites would be quieter for the voice. She thanked you like you’d given her the room anyway.' } ],
+      answer(g, key){
+        if (key === 'quiet'){
+          const room = houseMomentGuest(g, { name:'Della March', segment:'tourist', end:true, recovery:10 });
+          if (!room) return { error:'No door stands ready for her.' };
+          scheduleMoment(g, 3, { kind:'word', id:'singer-word', seg:'tourist', mult:1.06, nights:5,
+            line:'Della March told the drive-in crowd where she’d been sleeping — “the quiet end of the Starlight, where they bring you tea.” Tourists have been asking for the quiet end since.' });
+          return { ok:true, line:`Della March took Room ${room.id}, the quiet end — tea and honey went up after her.` };
+        }
+        scheduleMoment(g, 5, { kind:'return', id:'singer-fan', name:'Ruth Ann Sells', segment:'tourist', nights:1, recovery:6,
+          line:'“Della March said the Starlight sent her somewhere kind. I came to see the place that did that.”',
+          arriveLine:'A woman came in carrying a Della March record under her arm — sent down the highway on the singer’s word alone.' });
+        return { ok:true, line:'Della March drove on to the Suites, with directions and your good wishes.' };
+      } },
+    { id:'quilt', name:'Opal Dunning',
+      scene:[ 'Opal Dunning is fair-bound with a quilt over her arm — nine months of evenings in it, if you look at the stitching.',
+              '“Would you hang it in the lobby tonight, so the road can see it? A thing sells better where it’s been admired.”' ],
+      choices:[
+        { key:'hang', label:'Hang it in the lobby',
+          terms:'The lobby wears her nine months of evenings. It might sell off your wall — the road buys what it has admired. Or it might just hang there, beautiful and unsold, and that’s the gamble.',
+          done:'You hung Opal Dunning’s quilt in the lobby. The evening light through the door did half her selling for her.' },
+        { key:'rules', label:'The lobby is the lobby — house rules',
+          terms:'A kept lobby and a clear rule, and she’ll sleep fine either way. What she’ll remember is the wall that stayed bare.',
+          done:'You kept the lobby bare, kindly as you could. Opal folded the quilt over her arm again, and it looked smaller than before.' } ],
+      answer(g, key){
+        if (key === 'hang'){
+          const room = houseMomentGuest(g, { name:'Opal Dunning', segment:'tourist', recovery:6 });
+          if (!room) return { error:'No door stands ready for her.' };
+          scheduleMoment(g, 2, { kind:'money', id:'quilt-sold', chance:0.6, amount:35,
+            line:'Opal Dunning’s quilt sold off your lobby wall, to a couple bound for the fair — she pressed $35 into the till. “For the wall, and the looking.”',
+            altLine:'The quilt hung in the lobby two days and came down unsold. Opal thanked the wall anyway, and meant it.' });
+          return { ok:true, line:`Opal Dunning took Room ${room.id}, and her quilt hangs in the lobby where the road can see it.` };
+        }
+        const room = houseMomentGuest(g, { name:'Opal Dunning', segment:'tourist', recovery:-5 });
+        if (!room) return { error:'No door stands ready for her.' };
+        scheduleMoment(g, 3, { kind:'review', id:'quilt-card', stars:3, name:'Opal Dunning',
+          text:'A clean room and a fair price, in a house that wouldn’t hang a quilt. Nine months of evenings, and the wall stayed bare.',
+          line:'Opal Dunning’s card is on the wall. It is fair about the room, and exact about the quilt.' });
+        return { ok:true, line:`Opal Dunning took Room ${room.id}. The lobby stayed the lobby.` };
+      } },
+    { id:'dog', name:'Ray Dobbs',
+      scene:[ 'Ray Dobbs has forty years of highway in his face, and an old dog asleep on the passenger seat of the cab.',
+              '“Biscuit rides in the cab, and mostly sleeps in the cab. But there’s weather coming, and he’s thirteen, and he shakes.”' ],
+      choices:[
+        { key:'room', label:'Biscuit sleeps in the room — look the other way',
+          terms:'A rule bent for an old dog. If the house is set up for pets, it’s a kindness the truck stops will hear about. If it isn’t, the court may hear about it first.',
+          done:'You looked the other way. Where Biscuit slept that night, the book does not say — that’s the point of looking the other way.' },
+        { key:'cab', label:'The cab’s the rule — but a blanket for it, and coffee at dawn',
+          terms:'The rule kept, and kept kindly. Some nights a trucker remembers a blanket longer than he’d remember a bed.',
+          done:'You kept the rule and fetched the blanket anyway. Ray tucked it around Biscuit like a man tucking in the whole road.' } ],
+      answer(g, key){
+        if (key === 'room'){
+          const room = houseMomentGuest(g, { name:'Ray Dobbs', segment:'trucker', recovery:2 });
+          if (!room) return { error:'No door stands ready for him.' };
+          if (hasUpgrade(g, 'pets'))
+            scheduleMoment(g, 2, { kind:'word', id:'dog-word', seg:'trucker', mult:1.05, nights:4,
+              line:'Ray Dobbs talks at the truck stops — the Starlight let an old dog sleep inside, out of the weather. The trucker road has been running thicker since.' });
+          else
+            scheduleMoment(g, 2, { kind:'review', id:'dog-bark', chance:0.5, stars:2, name:'A guest',
+              text:'A dog barked half the night somewhere down the court. Love dogs. Didn’t love that.',
+              line:'Biscuit barked at the weather half the night, and one of the court wrote it down for the wall.',
+              altLine:'Biscuit slept like the dead through the whole of the weather, and Ray Dobbs left at dawn whistling. Some gambles a house wins.' });
+          return { ok:true, line:`Ray Dobbs took Room ${room.id}. Of Biscuit, the book says nothing at all.` };
+        }
+        const room = houseMomentGuest(g, { name:'Ray Dobbs', segment:'trucker', recovery:5 });
+        if (!room) return { error:'No door stands ready for him.' };
+        scheduleMoment(g, 4, { kind:'return', id:'dog-back', name:'Ray Dobbs', segment:'trucker', nights:1, recovery:6,
+          line:'“Told the yard about the blanket. Figured I’d better come back and be a customer.”',
+          arriveLine:'Ray Dobbs pulled in again — Biscuit riding shotgun, and the Starlight his first stop now, not his last.' });
+        return { ok:true, line:`Ray Dobbs took Room ${room.id}, and the spare blanket went out to the cab.` };
+      } },
+    { id:'newlyweds', name:'Cody and Ana Reyes',
+      scene:[ 'Cody and Ana Reyes — married Saturday, car dead at the garage till morning, a cake topper in a paper bag between them.',
+              'Between them they have forty dollars. “We know what the sign says,” Ana says. “We’re asking anyway.”' ],
+      choices:[
+        { key:'forty', label:'Take the forty — the room is theirs',
+          terms:'A honeymoon night at $40 against the card. The till feels it tonight. What comes back to a house that did this is not always money — but sometimes it is, with interest.',
+          done:'You took the forty and gave them the room. Ana carried the cake topper in like it was luggage.' },
+        { key:'card', label:'The card is the card',
+          terms:'The rate holds, and so does the house’s name for holding it. They’ll sleep in the car, in your lot, under your lit sign, all night.',
+          done:'You held the card. The Reyeses thanked you — actually thanked you — and went out to their car.' } ],
+      answer(g, key){
+        if (key === 'forty'){
+          const room = houseMomentGuest(g, { name:'Cody and Ana Reyes', segment:'family', rate:40, recovery:10 });
+          if (!room) return { error:'No door stands ready for them.' };
+          scheduleMoment(g, 7, { kind:'money', id:'newlyweds-envelope', amount:50,
+            line:'An envelope came from Cody and Ana Reyes — $50 and a wedding photograph: “The rest of the rate, and the difference. First night married, and we slept like people who’d been looked after.”' });
+          return { ok:true, line:`The Reyeses took Room ${room.id} at their forty dollars, and the night was theirs.` };
+        }
+        scheduleMoment(g, 2, { kind:'review', id:'newlyweds-card', stars:2, name:'Ana Reyes',
+          text:'We slept in their car park on our honeymoon, forty dollars short of a bed. The sign is pretty, lit up. We had all night to look at it.',
+          line:'The Reyes card is on the wall. It reads the way it reads, and the desk has read it twice.' });
+        return { ok:true, line:'The Reyeses slept in their car under the sign. The lot was quiet, and the night was long.' };
+      } },
+    { id:'collector', name:'Silas Venn',
+      scene:[ 'Silas Venn collects neon the way some men collect stamps, and he has seen the spare star panel leaning out back.',
+              '“A hundred and twenty, cash, and it’ll hang in a proper collection. That panel is wasted on a wall nobody sees.”' ],
+      choices:[
+        { key:'sell', label:'Sell him the panel — $120',
+          terms:'Cash in tonight’s audit for a panel nobody sees. Where it hangs next — and whose name travels with it — is out of your hands once it’s gone.',
+          done:'You sold the spare star. Venn wrapped it in blankets like a sleeping child, and was gone before dark.' },
+        { key:'keep', label:'Not for sale — it’s the house’s',
+          terms:'The panel stays out back, worth nothing and yours. Collectors do not forget a refusal. Neither do they forget a house that knows what it is.',
+          done:'You told him the star wasn’t for sale at any number he’d brought. He looked at the sign a while, the way men look at weather.' } ],
+      answer(g, key){
+        if (key === 'sell'){
+          scheduleMoment(g, 0, { kind:'money', id:'collector-cash', amount:120,
+            line:'Silas Venn took the spare star panel away in blankets — $120 cash, in tonight’s audit.' });
+          scheduleMoment(g, 5, { kind:'word', id:'collector-word', seg:'tourist', mult:1.04, nights:5,
+            line:'The spare star turned up in a magazine spread of Venn’s collection — captioned with the Starlight’s name and highway. Cars have been slowing down for the real one since.' });
+          return { ok:true, line:'The spare star panel is Venn’s now, and the cash is in the drawer.' };
+        }
+        scheduleMoment(g, 3, { kind:'return', id:'collector-back', name:'Silas Venn', segment:'tourist', nights:1, recovery:6,
+          line:'“Still not selling? …Didn’t think so. A room, then — I’ll rent the shadow of it.”',
+          arriveLine:'Silas Venn came back — to sleep under the sign this time, the panel unsold and leaning where it always leans.' });
+        return { ok:true, line:'The star panel leans out back still, unsold, in the weather it was made for.' };
+      } },
+  ];
+  /* ---------- Winter Pass: the winter deck ----------
+   * The summer's stories are spent with the summer — the deck is
+   * dealt per season, and winter stands its own four at the desk:
+   * a choir, a plow driver, a tree lot, and a widow who comes back
+   * to the honeymoon room every year whether the house is ready
+   * for her or not. Same machinery, same kinds of consequence —
+   * the cold only changes what people ask for. */
+  const WINTER_MOMENTS = [
+    { id:'thechoir', name:'The Bethel Choir', winter:true,
+      scene:[ 'The Bethel choir is in town for the holiday concert — twenty voices, one bus, and a director, Miss Coralee Fenn, with a pitch pipe in her coat pocket.',
+              '“Our hall fell through, honey. One hour in your lobby, standing room only, and we’ll keep it church-quiet. Mostly.”' ],
+      choices:[
+        { key:'lobby', label:'Give them the lobby for an hour',
+          terms:'Twenty voices warming up where your guests take their coffee. It will not be quiet. It will be beautiful, and beauty at a desk travels the family road like nothing else.',
+          done:'You cleared the lobby chairs back. The Bethel choir sang the Starlight’s ceiling an inch higher, and two guests came down in their coats just to stand in it.' },
+        { key:'quiet', label:'The lobby is for guests — house rules',
+          terms:'A kept house and a clear rule. The choir will find a hall. What they’ll remember is the door that stayed shut in the cold.',
+          done:'You kept the lobby for the guests, kindly as you could. Miss Fenn nodded like a woman who has been refused by experts.' } ],
+      answer(g, key){
+        if (key === 'lobby'){
+          const room = houseMomentGuest(g, { name:'Coralee Fenn', segment:'family', recovery:8 });
+          if (!room) return { error:'No door stands ready for her.' };
+          scheduleMoment(g, 3, { kind:'word', id:'choir-word', seg:'family', mult:1.06, nights:5,
+            line:'Word travels the family road: the Starlight gave the Bethel choir its lobby in the cold. Families have been asking after the place that did that.' });
+          return { ok:true, line:`Miss Fenn took Room ${room.id}, and the choir sang in the lobby till the windows fogged.` };
+        }
+        const room = houseMomentGuest(g, { name:'Coralee Fenn', segment:'family', recovery:-4 });
+        if (!room) return { error:'No door stands ready for her.' };
+        scheduleMoment(g, 3, { kind:'review', id:'choir-card', stars:3, name:'Coralee Fenn',
+          text:'A clean room and a fair price, in a house that wouldn’t lend its lobby to a choir in December. The singing went elsewhere. So did we, in spirit.',
+          line:'Miss Fenn’s card is on the wall. It is fair about the room, and exact about the lobby.' });
+        return { ok:true, line:`Miss Fenn took Room ${room.id}. The lobby stayed the lobby.` };
+      } },
+    { id:'theplow', name:'Dale Rennick', winter:true,
+      scene:[ 'Dale Rennick drives the county plow — fourteen hours into a shift that ends when the snow does, which tonight is nobody’s guess.',
+              '“Four hours’ sleep is all I’m buying, friend. A room, if one’s going cheap, before I put this rig in a ditch with me in it.”' ],
+      choices:[
+        { key:'dawn', label:'A room at $40 — and coffee when he wakes',
+          terms:'A plow driver’s rate for the man who keeps the highway open. The till feels it tonight. What a county yard hears about a house travels the trucker road for free.',
+          done:'You gave Dale the dawn rate and wrote COFFEE on the desk pad in letters an inch high. He was asleep before the door had finished closing.' },
+        { key:'card', label:'The card is the card',
+          terms:'The rate holds. He’ll pay it — men who drive plows pay what things cost — and he’ll remember the house exactly as fondly as it deserves.',
+          done:'Dale Rennick paid the card without a word of argument, and looked at the bed the way a man looks at weather clearing.' } ],
+      answer(g, key){
+        if (key === 'dawn'){
+          const room = houseMomentGuest(g, { name:'Dale Rennick', segment:'trucker', rate:40, recovery:8 });
+          if (!room) return { error:'No door stands ready for him.' };
+          scheduleMoment(g, 2, { kind:'word', id:'plow-word', seg:'trucker', mult:1.05, nights:5,
+            line:'Dale Rennick talks at the county yard — the Starlight keeps a dawn rate for the men who keep the road. The trucker road has been running thicker since.' });
+          scheduleMoment(g, 6, { kind:'return', id:'plow-back', name:'Dale Rennick', segment:'trucker', nights:1, recovery:6,
+            line:'“Road’s clear and I’m off shift. Figured I’d sleep one night I’m paying full for, in the place that didn’t let me ditch.”',
+            arriveLine:'Dale Rennick pulled in off shift — to sleep at the Starlight on his own dollar this time, and say so at the yard.' });
+          return { ok:true, line:`Dale Rennick took Room ${room.id} at the dawn rate, and the coffee note is on the pad.` };
+        }
+        const room = houseMomentGuest(g, { name:'Dale Rennick', segment:'trucker', recovery:2 });
+        if (!room) return { error:'No door stands ready for him.' };
+        return { ok:true, line:`Dale Rennick took Room ${room.id} at the card, and slept the sleep of the essential.` };
+      } },
+    { id:'thetree', name:'The Krol Family', winter:true,
+      scene:[ 'The Krols sell Christmas trees off a truck on the lot next door — three kids, a thermos, and a string of coloured lights with nowhere to plug them in.',
+              '“Run our lights off your wall, mister? We’ll pay for the juice. A lit tree sells. A dark one is just firewood standing up.”' ],
+      choices:[
+        { key:'plug', label:'Run the cord — their lights off your wall',
+          terms:'Your power, their season. The lot next door will glow all evening, and every car that slows for the trees sees your sign lit beside them. They pay for the juice, and then some.',
+          done:'You ran the cord out the office door and wedged it with a brick. By dark the lot next door glowed like a rumour, and your sign glowed with it.' },
+        { key:'dark', label:'Not the house’s power — house rules',
+          terms:'A kept meter and a clear rule. The Krols will sell their trees in the dark, under your lit sign, all season.',
+          done:'You kept the meter yours, kindly as you could. The eldest Krol boy nodded like a small businessman absorbing a cost.' } ],
+      answer(g, key){
+        if (key === 'plug'){
+          const room = houseMomentGuest(g, { name:'The Krol Family', segment:'family', recovery:6 });
+          if (!room) return { error:'No door stands ready for them.' };
+          scheduleMoment(g, 1, { kind:'money', id:'tree-juice', amount:20,
+            line:'The Krols settled for the juice — $20, and a wreath for the office door that nobody charged anybody for.' });
+          scheduleMoment(g, 3, { kind:'word', id:'tree-word', seg:'family', mult:1.05, nights:4,
+            line:'Every car that slows for the Krols’ trees sees the Starlight’s sign lit beside them. The family road has been finding the turn-in since.' });
+          return { ok:true, line:`The Krols took Room ${room.id}, and their lights are running off your wall.` };
+        }
+        scheduleMoment(g, 4, { kind:'review', id:'tree-card', stars:3, name:'A guest',
+          text:'Pretty sign. Shame about the dark lot next door — forty trees standing in the black, and the motel wouldn’t spare a plug. We drove on thinking about it.',
+          line:'A card came for the wall — a guest who bought no tree and forgot neither the dark lot nor the lit sign beside it.' });
+        return { ok:true, line:'The Krols’ trees stand dark next door. Your sign, at least, is lit.' };
+      } },
+    { id:'thewidow', name:'Mrs. Abernathy', winter:true,
+      scene:[ 'Mrs. Abernathy is eighty if she’s a day, with a carpet bag and the air of a woman keeping an appointment she made decades ago.',
+              '“Room 12, dear. Harold and I took it every December for forty years. I know what the sign says now. I’m asking what it said in 1989 — forty dollars, and I’ll be gone before the coffee’s on.”' ],
+      choices:[
+        { key:'old', label:'Room 12 at the 1989 rate — $40',
+          terms:'The honeymoon room at a dead decade’s price, if it stands ready. The till feels it. Some appointments a house keeps because keeping them is what the house is for.',
+          done:'You gave Mrs. Abernathy Room 12 at the 1989 rate. She touched the door frame on her way in, the way other people touch a headstone, or a dance floor.' },
+        { key:'card', label:'Room 12 at the card — times have changed',
+          terms:'The room, if it stands ready, at today’s price. Fair is fair, and she’ll pay it. What she’ll carry home is a different thing than what she brought.',
+          done:'Mrs. Abernathy paid the card for Room 12 without a murmur, and counted it out in bills folded since before you were born.' } ],
+      answer(g, key){
+        const r12 = g.rooms.find(r => r.id === 12);
+        if (!r12 || r12.state !== 'ready') return { error:'Room 12 doesn’t stand ready tonight.' };
+        r12.state = 'occupied';
+        r12.guest = { name:'Mrs. Abernathy', segment:'tourist', nightsLeft:1,
+          ratePaid: key === 'old' ? 40 : rateFor(g, r12),
+          dirtAtCheckIn: r12.dirt, waitScore: 94, trait: null, returning: true, visits: 40,
+          recovery: key === 'old' ? 12 : 0, challenge: null, dealStay: false, dealNights: 0, rowdyDone: false, momentStay: true };
+        g.stats.guests++;
+        if (key === 'old'){
+          scheduleMoment(g, 5, { kind:'review', id:'widow-post', stars:5, name:'Mrs. Abernathy',
+            text:'Forty-one Decembers, and the Starlight kept my rate and my room. Harold is gone and the price of everything else has doubled. Some houses remember what they’re for.',
+            line:'A card came for the wall in a hand like pressed flowers. Five stars, and every one of them forty years deep.' });
+          return { ok:true, line:'Mrs. Abernathy took Room 12 at the 1989 rate, and the house kept its appointment.' };
+        }
+        scheduleMoment(g, 5, { kind:'review', id:'widow-card', stars:3, name:'Mrs. Abernathy',
+          text:'Room 12 is Room 12 still, and the bed is good. The rate is the rate now, and I paid it. A house is a business, I suppose. It didn’t used to feel like only that.',
+          line:'Mrs. Abernathy’s card is on the wall. It is fair about the room, and it reads like the end of something.' });
+        return { ok:true, line:'Mrs. Abernathy took Room 12 at the card, and was gone before the coffee, as promised.' };
+      } },
+  ];
+  const ALL_MOMENTS = MOMENTS.concat(WINTER_MOMENTS);
+  function answerMoment(g, key){
+    ensureSeason(g);
+    const m = g.moment;
+    if (!m || m.answered) return { error: 'No moment is waiting at the desk.' };
+    const def = ALL_MOMENTS.find(x => x.id === m.id);
+    if (!def || !def.choices.some(c => c.key === key)) return { error: 'That is not an answer the desk can give.' };
+    const res = def.answer(g, key);
+    if (!res || res.error) return res || { error: 'That will not work.' };
+    m.answered = key;
+    if (res.line) pushMomentLine(g, res.line);
+    return { ok: true, outcome: key };
+  }
+  // The scheduled consequences come due at settlement: money folds
+  // into the night's taking (the register names it, and the audit
+  // carries its own row), a card goes up on the wall with an ordinary
+  // review's pull on the stars, and a word set travelling starts with
+  // tomorrow's road. Returns are not settled here — they walk in at
+  // the queue's making, like anyone. A chance consequence is rolled
+  // by hash at its landing, the way the ticket is dealt: the desk
+  // chose the gamble, not the outcome.
+  function settleMomentFx(g){
+    if (!Array.isArray(g.momentFx) || !g.momentFx.length) return 0;
+    let money = 0;
+    const keep = [];
+    for (const f of g.momentFx){
+      if (f.night !== g.night || f.kind === 'return'){ keep.push(f); continue; }
+      if (f.chance != null && ticketHash(g, 'momentfx' + f.id) >= f.chance){ if (f.altLine) pushMomentLine(g, f.altLine); continue; }
+      if (f.kind === 'money') money += f.amount || 0;
+      else if (f.kind === 'review'){
+        g.rating = clamp(g.rating + 0.12 * ((f.stars || 3) - g.rating), 1.5, 5);
+        if (!g.reviewWall) g.reviewWall = [];
+        g.reviewWall.push({ night: g.night, name: f.name, stars: f.stars, text: f.text, worst: 'match', moment: true });
+        while (g.reviewWall.length > 60){ const ix = g.reviewWall.findIndex(e => !e.inspector); if (ix < 0) break; g.reviewWall.splice(ix, 1); }
+        g.stats.reviews++; if (f.stars === 5) g.stats.fiveStarReviews++; if (f.stars === 1) g.stats.oneStarReviews++;
+      }
+      else if (f.kind === 'word') g.momentWord = { seg: f.seg, mult: f.mult, from: g.night + 1, until: g.night + (f.nights || 4) };
+      if (f.line) pushMomentLine(g, f.line);
+    }
+    g.momentFx = keep;
+    return roundMoney(money);
+  }
+
   function closeDesk(g){
     // The desk closes once, from the desk (the debug team's catch: a
     // morning call settled a phantom night out of an empty queue).
@@ -2072,6 +2826,7 @@ const SIM = (() => {
     if (g.phase !== 'arrivals') return { error: 'The desk is not open.' };
     settleRegular(g);
     settleNamed(g);
+    g.moment = null; // Moments Pass: a moment unanswered drives on with the rest of the line — the story was offered, not owed
     // A knock nobody answered answers itself, and not in your favour.
     if (g.incident && !g.incident.resolved){
       const room = g.rooms.find(r => r.id === g.incident.roomId);
@@ -2107,6 +2862,7 @@ const SIM = (() => {
     const qk = QUIRKS[room.quirk];
     if (qk && qk.noise) noise += qk.noise;
     if (room.finish === 'quiet') noise += 10;
+    if (room.history === 'writer') noise += 5; // Expansion Pass 1: the writer's room keeps its quiet
     if ((room.fittings || []).includes('curtains')) noise += 8;
     noise = 100 - (100 - noise) * (s.tol || 1); // Pass J5: tolerance is per-type — a trucker shrugs off what ends a tourist's night
     if (g.staff && g.staff.watch === 'petra') noise += 4 + (personLevel(g, 'petra') - 1); // her quiet rounds
@@ -2121,9 +2877,16 @@ const SIM = (() => {
     if (ev && ev.amenityPenalty && !hasUpgrade(g, 'ac')) amen -= ev.amenityPenalty;
     const dirtIn = guest.serviced ? Math.max(0, guest.dirtAtCheckIn - 25) : guest.dirtAtCheckIn; // Pass J6: the towel run shows at checkout
     const dirtJudged = dirtIn * (1 + 0.03 * segLevel(g, guest.segment)); // Pass J11: a loyal road notices dirt deeper (3% a level — tuned in-pass: 6% taxed the best houses out of Legend range)
+    // Expansion Pass 1: the room's past, in the judging — the low room
+    // in a storm, the shower that will not behave (settled for good by
+    // the rainfall fitting), a room left standing until it went stale.
+    let histCond = 0;
+    if (room.history === 'shower') histCond += (room.fittings || []).includes('shower') ? 3 : -8;
+    if (room.history === 'flood' && stormNight(g)) histCond -= 14;
+    if (room.stale) histCond -= 8;
     const comp = {
       clean: 100 - dirtJudged,
-      condition: clamp(room.condition + (room.tier === 'renovated' ? 8 : 0) + (room.finish === 'plush' ? 8 : 0) + ((room.fittings || []).includes('shower') ? 3 : 0) + 4 * trackLvl(g, 'rooms'), 0, 100), // the Rooms: kept counts
+      condition: clamp(room.condition + histCond + (room.tier === 'renovated' ? 8 : 0) + (room.finish === 'plush' ? 8 : 0) + ((room.fittings || []).includes('shower') ? 3 : 0) + 4 * trackLvl(g, 'rooms'), 0, 100), // the Rooms: kept counts
       wait: clamp(guest.waitScore + 5 * trackLvl(g, 'lobby'), 0, 100), // the Lobby: the wait, forgiven
       amenities: clamp(amen, 0, 100),
       noise: clamp(noise, 30, 100),
@@ -2180,11 +2943,11 @@ const SIM = (() => {
   function inspVerdict(g){ // both visits in: what the season earned
     if (!g.insp) return null;
     if (g.insp.a.done !== g.insp.b.done){ const s = g.insp.a.done ? g.insp.a : g.insp.b;
-      return { star: false, text: `The Guide's man slept here once this summer and scored the house ${s.stars}. The second visit never landed — the Guide lists on two stays, or not at all.` }; }
+      return { star: false, text: `The Guide's man slept here once this season and scored the house ${s.stars}. The second visit never landed — the Guide lists on two stays, or not at all.` }; }
     if (!g.insp.a.done) return null;
     const avg = (g.insp.a.stars + g.insp.b.stars) / 2;
     if (avg >= 4.5) return { star: true, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. The Starlight keeps its star — the one on the sign is earned.` };
-    if (avg >= 3.5) return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Listed, with confidence — the star wants a stronger summer.` };
+    if (avg >= 3.5) return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Listed, with confidence — the star wants a stronger season.` };
     if (avg >= 2.5) return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Listed, without enthusiasm. The star stays in the drawer.` };
     return { star: false, text: `The Guide's men scored the house ${g.insp.a.stars} and ${g.insp.b.stars}. Struck from the Guide for a year. The sign keeps its star; the book takes its own back.` };
   }
@@ -2198,7 +2961,7 @@ const SIM = (() => {
   }
 
   function maybeInspection(g){
-    if (g.night !== 30 && g.night !== 60) return;
+    if (isWinter(g) ? g.night !== 38 : (g.night !== 30 && g.night !== 60)) return; // Winter Pass: one inspection in the cold, on night 38 — the county doesn't send him twice into that
     if (g.lastInspection && g.lastInspection.night === g.night) return;
     const recent = g.cleanLog.filter(e => e.night > g.night - 8 && e.night < g.night);
     let avg;
@@ -2258,21 +3021,27 @@ const SIM = (() => {
     // worthOf, net of the credit line (Ledger round-2 L2-D1: this was
     // cash + walls gross, grading borrowed money as the player's own).
     const walls = buildValueOf(g), worth = worthOf(g);
+    const W = isWinter(g), sw = W ? 'winter' : 'summer';
     let tier, title, text;
     if (worth >= 30000 && rating >= 4.2){ tier = 'legend'; title = 'Starlight Legend';
-      text = 'Count the drawer and count the walls and the summer comes to a number worth framing. The board is kind, and the star over the house is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
+      text = W ? 'Count the drawer and count the walls and the winter comes to a number worth framing. The board is kind, and the star over the house is the one drivers plan their night around — in the cold months, when a lit sign is a promise. You did not just keep the Starlight — you wintered it, and made it the stop.'
+               : 'Count the drawer and count the walls and the summer comes to a number worth framing. The board is kind, and the star over the house is the one drivers plan their night around. You did not just keep the Starlight — you made it the stop.'; }
     else if (worth >= 20000 && rating >= 3.5){ tier = 'saved'; title = 'Season Saved';
-      text = 'The Starlight comes through the summer worth more standing than it started, with its name in good standing. The mortgage company sends statements, not warnings.'; }
+      text = W ? 'The Starlight comes through the winter worth more standing than it started, with its name in good standing on a road that forgets nothing. The mortgage company sends statements, not warnings.'
+               : 'The Starlight comes through the summer worth more standing than it started, with its name in good standing. The mortgage company sends statements, not warnings.'; }
     else if (worth >= 8000){ tier = 'scraped'; title = 'Scraped By';
-      text = 'The sign stays lit and the deed stays yours — barely. Another summer like this one and the arithmetic changes, but this summer, you held.'; }
+      text = W ? 'The sign stays lit and the deed stays yours — barely. Another winter like this one and the arithmetic changes, but this winter, you held.'
+               : 'The sign stays lit and the deed stays yours — barely. Another summer like this one and the arithmetic changes, but this summer, you held.'; }
     else { tier = 'bank'; title = 'The Bank Takes the Sign';
-      text = 'The season ends with the numbers where they are. The bank is patient right up until it is not, and this was the summer it stopped being patient.'; }
+      text = W ? 'The season ends with the numbers where they are. The bank is patient right up until it is not, and this was the winter it stopped being patient.'
+               : 'The season ends with the numbers where they are. The bank is patient right up until it is not, and this was the summer it stopped being patient.'; }
     const st = g.stats, trophies = [];
     if (st.fullHouses >= 10) trophies.push({ name: 'Full House Habit', text: `${st.fullHouses} nights with every door sold.` });
     if (st.certificates >= 2) trophies.push({ name: 'Clean Sheet', text: 'Both inspections ended with a framed certificate.' });
     else if (st.certificates === 1) trophies.push({ name: 'Framed Certificate', text: 'An inspector left something for the office wall.' });
     if (st.returners >= 10) trophies.push({ name: 'The Regulars’ Place', text: `${st.returners} stays were people coming back.` });
-    if (g.rooms.length >= 32) trophies.push({ name: 'The Whole House', text: 'Thirty-two rooms by summer’s end.' });
+    if (g.rooms.length >= 32) trophies.push({ name: 'The Whole House', text: `Thirty-two rooms by ${sw}’s end.` });
+    if (W) trophies.push({ name: 'Through the Deep Cold', text: 'The house stood open all seventy nights of it — boiler lit, doors unlocked, the road’s only warm mile.' });
     if ((st.maxCredit || 0) === 0) trophies.push({ name: 'Never Borrowed', text: 'The credit line stayed in its envelope all season.' });
     if (st.lowestRatingAfter20 !== null && st.lowestRatingAfter20 < 2.9 && rating >= 3.8)
       trophies.push({ name: 'The Comeback', text: `Down to ${st.lowestRatingAfter20.toFixed(1)}★ and back up to ${rating.toFixed(1)}★.` });
@@ -2319,6 +3088,10 @@ const SIM = (() => {
     // other, and the register says what the phone did with the night.
     const phoneDeposit = (g.phone && g.phone.status === 'taken' && g.phone.kind === 'scout') ? g.phone.deposit : 0;
     if (phoneDeposit) revenue = roundMoney(revenue + phoneDeposit);
+    // Moments Pass: tonight's due consequences settle with the night —
+    // money into the taking, cards onto the wall, words onto the road.
+    const momentMoney = settleMomentFx(g);
+    if (momentMoney) revenue = roundMoney(revenue + momentMoney);
     // Pass J6: a sent room-service ticket settles tonight — the price on
     // the bill, the cost out of the kitchen, and the guest remembers it
     // kindly when the stay is scored.
@@ -2354,7 +3127,17 @@ const SIM = (() => {
     const wear = hasUpgrade(g, 'ac') ? 0.3 : 0.6;
     const checkouts = [];
     const judgeTally = { worst: {}, best: {} };
+    const snowboundNames = [];
     for (const room of occRooms){
+      // Winter Pass: on a snow night, some of tonight's leavers simply
+      // cannot leave — the road is shut, the car is a white lump, and
+      // the room is theirs another night at the rate they came in on.
+      // Hash-dealt like everything the stream must not know.
+      if (snowNight(g) && room.guest.nightsLeft === 1 && !room.guest.snowbound && ticketHash(g, 'snowin' + room.id) < 0.35){
+        room.guest.snowbound = true;
+        room.guest.nightsLeft = 2; // the decrement below leaves them one more night in house
+        snowboundNames.push(room.guest.name);
+      }
       room.guest.nightsLeft--;
       if (room.guest.nightsLeft > 0){
         room.condition = clamp(Math.round((room.condition - wear * (room.finish === 'plush' ? 0.5 : 1)) * 10) / 10, 35, 100);
@@ -2401,6 +3184,14 @@ const SIM = (() => {
                        stars: sc.stars, score: Math.round(sc.score), review,
                        comp: compR, worst: sc.worst, best: sc.best, decider,
                        ratingBefore: before, ratingAfter: g.rating, inspector: !!guest.inspector });
+      // Expansion Pass 1: the room remembers the night. A second
+      // five-star card out of the same door gives the room a name the
+      // road asks for — and when a past decided the card, either way,
+      // the register says so.
+      if (sc.stars === 5){ room.glow = (room.glow || 0) + 1;
+        if (room.glow === 2) pushHistLine(g, `Room ${room.id} has a name now — two five-star nights out of that door, and the road has started asking for it.`); }
+      const hNote = historyNote(g, room, sc, decider);
+      if (hNote) pushHistLine(g, hNote);
       if (guest.inspector && g.insp){ // the visit is on the Guide's books now
         for (const slot of [g.insp.a, g.insp.b]) if (slot.placed && !slot.done){ slot.done = true; slot.stars = sc.stars; break; }
       }
@@ -2431,6 +3222,7 @@ const SIM = (() => {
       g.cleanLog.push({ night: g.night, clean: 100 - guest.dirtAtCheckIn });
       room.condition = clamp(Math.round((room.condition - wear * (room.finish === 'plush' ? 0.5 : 1)) * 10) / 10, 35, 100);
       room.dirt = clamp(Math.round((45 + rnd(g) * 35 + s.dirtMod) * (KLASS_DIRT[room.klass || 'standard'] || 1)), 30, 95); // Hotel Pass 2: finer rooms, harder lived in
+      if (room.history === 'flood' && stormNight(g)){ room.dirt = Math.max(room.dirt, 70); pushHistLine(g, `The low room took water in the night — Room ${room.id} stands soaked through, and wants the deep clean tomorrow.`); } // Expansion Pass 1: the creek came under the door
       if (g.staff && g.staff.hk && g.shifts && g.shifts.hk === 'evening') room.dirt = Math.round(room.dirt * 0.6); // the evening turn-down
       room.state = 'dirty'; room.guest = null;
       g.stats.checkouts++;
@@ -2477,6 +3269,29 @@ const SIM = (() => {
     }
     const walkLine = walkedList.length ? `Walked: ${walkedList.map(w => w.name).join(', ')} — $95 a door to the Suites and $15 for the cab, and a one-star card apiece for the wall.` : '';
     if (g.handymanTonight) for (const r of g.rooms) r.condition = clamp(r.condition + 1, 0, 100);
+    // Winter Pass: the deep cold takes its toll in the small hours.
+    // On the coldest nights a room's pipes can burst — an empty room
+    // is a cold room, and cold rooms burst; a slept-in room's warmth
+    // is some protection, and the low room by the creek, the cold's
+    // own door, goes first and worst. Hash-dealt per room, so the
+    // morning's register is the first anyone hears of it. The damage
+    // is honest damage: condition knocked hard, the room standing in
+    // water, a real clean wanted before anyone sleeps there again.
+    let freezeLine = '';
+    if (isWinter(g) && coldLevel(g, g.night) === 2){
+      const burst = [];
+      for (const room of g.rooms){
+        const p = room.history === 'flood' ? 0.16 : (room.state === 'occupied' ? 0.03 : 0.06);
+        if (ticketHash(g, 'freeze' + room.id) < p){
+          room.condition = clamp(room.condition - 14, 35, 100);
+          room.dirt = Math.max(room.dirt, 55);
+          if (room.state === 'ready') room.state = 'dirty';
+          burst.push(room.id);
+          if (room.history === 'flood') pushHistLine(g, `The low room froze in the night — the creek door is the cold’s door too, and Room ${room.id} stands in burst-pipe water, wanting the deep clean and the plumber’s opinion.`);
+        }
+      }
+      if (burst.length) freezeLine = `The deep cold took its toll in the small hours — pipes burst in Room${burst.length > 1 ? 's' : ''} ${burst.join(', ')}. Water everywhere, the condition knocked hard, and a real clean wanted before anyone sleeps there.`;
+    }
     const plan = g.lastPlan || { minutesUsed: 0, extraCleaner: false };
     const evNow = activeEvent(g, g.night);
     const costs = {
@@ -2487,6 +3302,11 @@ const SIM = (() => {
       supplies: roundMoney(1.4 * occ)
     };
     if (walkCost) costs.walked = roundMoney(walkCost);
+    // Winter Pass: the boiler is a line in the audit like any other —
+    // per occupied room, by how deep the cold sits tonight. A mild
+    // night costs nothing; the deep cold costs double the ordinary
+    // cold, and the register's heating row is how the keeper sees it.
+    if (isWinter(g)){ const hp = heatPerRoom(coldLevel(g, g.night)); if (hp > 0 && occ > 0) costs.heating = roundMoney(hp * occ); }
     if (hasUpgrade(g, 'breakfast')) costs.breakfast = roundMoney(0.9 * occ);
     if (trackLvl(g, 'breakfast')) costs.breakfastTrack = roundMoney(0.45 * trackLvl(g, 'breakfast') * occ); // Hotel Ideas 4: the counter runs every morning // Fix Pass 2: $3.80 ate the whole amenity gain — the worst buy in the game. The team's $1.90 still landed -$199 against their own test; $0.90 clears it (+396, win 0.61)
     if (g.handymanTonight) costs.handyman = handymanCost(g); // Pass J10: the garage owes you
@@ -2576,6 +3396,10 @@ const SIM = (() => {
       }
     }
     const levelLine = levelUps.join(' ');
+    // Staff Pass: the crew's hearts settle on the same night their
+    // levels do — the load the plan laid on them, answered in mood,
+    // strain, arcs, and (at the very bottom, always warned first) keys.
+    settleCrew(g, occ);
     // Review pass: the adverts answer for themselves — whoever they
     // brought in tonight is counted at the desk, and named here.
     let mktLine = '';
@@ -2612,12 +3436,21 @@ const SIM = (() => {
     // the bank's draw and the bankruptcy snap (see above) — only the
     // drew-once bookkeeping stays down here, past the draw it describes.
     if (g.credit > 0) g.drewOnce = true;
+    // Expansion Pass 1: the rooms' pasts are drained HERE, below the
+    // checkout loop — a name earned at midnight and a shower blamed on
+    // a card are written during the settling, after the named lines
+    // were taken at the top, and they belong to THIS night's register.
+    const histLines = Array.isArray(g.histLines) ? g.histLines.slice() : []; g.histLines = null;
+    const crewLines = Array.isArray(g.crewLines) ? g.crewLines.slice() : []; g.crewLines = null;
+    const momentLines = Array.isArray(g.momentLines) ? g.momentLines.slice() : []; g.momentLines = null;
     const report = { night: g.night, dow: DOW_NAMES[dowOf(g.night)], revenue, roomRevenue, vendingRevenue, voucherRevenue, foreRevenue, foreLine: foreLines.join(' '), costs, costTotal,
                      profit, cashAfter: g.cash, occupied: occ, checkouts,
                      ratingAfter: g.rating, turnedAwayTotal: g.stats.turnedAway, droveOn: g.droveOn || 0,
-                     phoneDeposit, phoneLine, blockLine, regularLine, namedLines, beatLine, squeezeLine, plantLine, levelLine, serviceLine, walkLine, groupLine,
+                     phoneDeposit, momentMoney, phoneLine, blockLine, regularLine, namedLines, histLines, crewLines, momentLines, beatLine, squeezeLine, plantLine, levelLine, serviceLine, walkLine, groupLine,
                      creditDrawn, creditAfter: g.credit };
     if (segLine) report.segLine = segLine;
+    if (freezeLine) report.freezeLine = freezeLine;
+    if (snowboundNames.length) report.snowLine = `${snowboundNames.join(', ')} couldn’t get out — the snow has the road, and ${snowboundNames.length === 1 ? 'they’re' : 'they are'} staying another night at the rate they came in on.`;
     if (mktLine) report.mktLine = mktLine;
     { // The rating ledger: the register says what moved the stars.
       const FACTOR_WORDS = { clean: 'the cleaning', condition: "the rooms' wear", wait: 'the wait at the desk', amenities: 'the amenities', noise: 'the noise', match: 'the room fit' };
@@ -2642,23 +3475,23 @@ const SIM = (() => {
     g.lastReport = report;
     // Past $4,000 on the line, the bank writes — once.
     if (g.credit > 4000 && !g.bankLetter) g.bankLetter = { night: g.night + 1, credit: g.credit };
-    // Night 42 is the halfway mark: the standing gets written down, pace and all.
-    if (report.night === 42 && !g.standing){
+    // The halfway mark is the halfway mark in any season: the standing gets written down, pace and all.
+    if (report.night === Math.floor(seasonNights(g) / 2) && !g.standing){
       // The pace is judged on the same measure as the ending: the
       // projected drawer plus the walls projected at their first-half
       // rate — "hold this exact pace" includes the buying (Night Clerk
       // round 2: frozen walls under-promised a still-building player
       // in 8/8 spender seasons).
-      const proj = Math.round(2 * g.cash - 4250) - Math.round(g.credit || 0) + 2 * buildValueOf(g);
+      const proj = Math.round(2 * g.cash - (g.startCash || 4250)) - Math.round(g.credit || 0) + 2 * buildValueOf(g);
       const pace = (g.rating >= 4.2 && proj >= 30000) ? 'Starlight Legend'
                  : (g.rating >= 3.5 && proj >= 20000) ? 'Season Saved'
                  : (proj >= 8000) ? 'Scraped By' : 'The Bank Takes the Sign';
-      g.standing = { night: 43, cash: Math.round(g.cash), rating: +g.rating.toFixed(2),
+      g.standing = { night: report.night + 1, cash: Math.round(g.cash), rating: +g.rating.toFixed(2),
                      occ: g.stats.possibleRoomNights ? Math.round(100 * g.stats.roomNights / g.stats.possibleRoomNights) : 0,
                      pace, proj, worth: worthOf(g) };
     }
     // Pass J8: the guide prints at the halfway mark and again in the run-in.
-    if (!g.tonight && (report.night === 42 || report.night === 77)){
+    if (!g.tonight && (report.night === Math.floor(seasonNights(g) / 2) || report.night === seasonNights(g) - 7)){
       const rows = guideRows(g);
       const pos = rows.findIndex(r => r.you) + 1;
       g.guidePrev = rows.map(r => r.name);
@@ -2669,7 +3502,7 @@ const SIM = (() => {
       // Review pass: run away with the first printing and the chain
       // across the highway answers — the renovation is armed here and
       // fires at the night-60 settlement.
-      if (report.night === 42 && !g.rivalAnswer){
+      if (!isWinter(g) && report.night === Math.floor(seasonNights(g) / 2) && !g.rivalAnswer){
         const youRow = rows.find(r => r.you), starRow = rows.find(r => r.name === 'The Starling Suites');
         if (youRow && starRow && youRow.score - starRow.score >= 8) g.rivalAnswer = { at: 61, fired: false };
       }
@@ -2677,15 +3510,15 @@ const SIM = (() => {
     // Review pass: the rival's renovation lands — one register line,
     // a dark fortnight on their side of the highway, a brighter rival
     // when the Guide prints again.
-    if (g.rivalAnswer && !g.rivalAnswer.fired && report.night === 60){
+    if (!isWinter(g) && g.rivalAnswer && !g.rivalAnswer.fired && report.night === 60){
       g.rivalAnswer.fired = true;
       report.rivalLine = 'Word from across the highway: the Starling Suites has gone dark — scaffolds up, a chain crew working under lights. They mean to reopen brighter, and the road is yours alone while they do.';
     }
     g.lastPlan = null;
     g.handymanTonight = false;
     if (g.cash < BANKRUPT_AT){ g.over = 'bankrupt'; return report; }
-    if (g.night >= SEASON_NIGHTS){
-      g.night = SEASON_NIGHTS + 1;
+    if (g.night >= seasonNights(g)){
+      g.night = seasonNights(g) + 1;
       g.phase = 'morning';
       g.ending = computeEnding(g);
       g.over = 'season';
@@ -2694,12 +3527,95 @@ const SIM = (() => {
     g.night++;
     g.roadMood = rollRoadMood(g);
     g.phase = 'morning';
-    g.seasonFactor = seasonArc(g.night);
+    g.seasonFactor = arcOf(g, g.night);
     maybeInspection(g);
     if (g.cash < BANKRUPT_AT){ g.over = 'bankrupt'; return report; }
     genInquiry(g);
     genTicket(g);
     return report;
+  }
+
+  // Winter Pass: the motel does NOT close for winter — not this year.
+  // The summer's house walks into the cold as itself: same rooms with
+  // their pasts in them, same crew with their hearts rested but their
+  // levels and stories kept, same name on the book and the same roads
+  // remembering it. What the cold takes: the till pays to winterize
+  // (boiler serviced, pipes lagged, salt and shovels by the door), the
+  // billboard lease lapses with the summer it was let for, the rating
+  // opens a notch colder (the winter road hasn't heard the summer's
+  // word yet), and the house's name and the summer's storms are the
+  // keeper's to choose again. What the cold cannot take: a regular
+  // lost is lost in both seasons, and a person who handed in their
+  // keys does not come back with the snow.
+  function startWinter(g, content){
+    ensureSeason(g);
+    const summary = { season: g.season || 1, kind: 'summer', tier: g.ending ? g.ending.tier : null,
+                      title: g.ending ? g.ending.title : '',
+                      cash: Math.round(g.cash), rating: +g.rating.toFixed(2),
+                      occ: g.stats.possibleRoomNights ? Math.round(100 * g.stats.roomNights / g.stats.possibleRoomNights) : 0,
+                      trophies: g.ending && g.ending.trophies ? g.ending.trophies.length : 0,
+                      rooms: g.rooms.length };
+    const w = JSON.parse(JSON.stringify(g));
+    w.season = (g.season || 1) + 1;
+    w.seasonKind = 'winter';
+    w.nightsTotal = WINTER_NIGHTS;
+    w.calendar = WINTER_CALENDAR.slice();
+    w.seed = ((g.seed >>> 0) + 104729) >>> 0; // the winter's own dice, dealt off the summer's
+    w.night = 1; w.phase = 'morning'; w.over = null; w.ending = null; w.standing = null;
+    w.content = content || g.content || null;
+    // The till: cash carries whole, the line carries owed — and the
+    // house pays once to be ready for the cold. The fee is floored so
+    // winterizing alone can never hand the bank the sign.
+    const fee = winterizeFee(w.rooms.length);
+    w.cash = roundMoney(w.cash - Math.min(fee, Math.max(0, w.cash - (BANKRUPT_AT + 300))));
+    w.winterFee = fee;
+    w.startCash = w.cash;
+    w.cashHistory = [w.cash];
+    // The winter road hasn't heard the summer's word: the stars open
+    // a notch colder, and earn their way back the same way they did.
+    w.rating = clamp(Math.round((w.rating - 0.2) * 100) / 100, 2.6, 5);
+    // The rooms: summer's last guests are gone, the between-season
+    // clean has been through, the worst of the wear touched up. The
+    // pasts stay exactly where they were earned.
+    for (const r of w.rooms){
+      r.guest = null;
+      r.dirt = Math.min(r.dirt, 14);
+      r.state = 'ready';
+      r.condition = clamp(r.condition + 3, 35, 100);
+      r.skipStreak = 0;
+    }
+    w.upgrades = (w.upgrades || []).filter(id => id !== 'billboard'); // the lease ran to the end of the season, and the season ended
+    // The crew: a break between seasons is a kind beat — hearts come
+    // back rested, strain washed out, a warning taken back by the
+    // rest. Levels, goals and arcs carry; the keys that were handed
+    // in stay handed in.
+    if (w.people) for (const who of Object.keys(w.people)){
+      const rec = w.people[who];
+      if (!rec.quit && typeof rec.mood === 'number') rec.mood = Math.max(rec.mood, 78);
+      rec.strain = 0; rec.warned = false;
+    }
+    // A new season's own weather: the name is the keeper's to choose
+    // again, the beats were summer storms, the desk's stories are
+    // spent, and the phone starts silent.
+    w.position = null;
+    w.beats = {};
+    w.moment = null; w.momentSeen = {}; w.momentFx = []; w.momentLines = null; w.momentWord = null;
+    w.blocks = []; w.phone = null; w.inquiry = null; w.incident = null; w.serviceTicket = null;
+    w.lastReport = null; w.lastPlan = null; w.walkedTonight = null; w.blockFilled = null;
+    w.regularLine = null; w.namedLines = null; w.histLines = null; w.crewLines = null;
+    w.lastInspection = null; w.guide = null; w.guidePrev = null; w.guideWord = null; w.rivalAnswer = null;
+    delete w.insp; // the Guide sends its men fresh in the cold
+    w.squeeze = !!(w.credit >= 6000 || w.cash < 0);
+    w.placards = dealPlacards(w);
+    w.stats = { nights:0, revenue:0, guests:0, turnedAway:0, droveOn:0, reviews:0, checkouts:0,
+                roomNights:0, possibleRoomNights:0, fullHouses:0, fiveStarReviews:0, oneStarReviews:0, returners:0,
+                incidents:0, incidentsHandled:0, certificates:0, bestNightProfit:null,
+                lowestRatingAfter20:null, maxCredit: w.credit || 0, peakCash: w.cash };
+    w.ledger = (g.ledger || []).concat([summary]);
+    w.roadMood = rollRoadMood(w);
+    w.seasonFactor = winterArc(1);
+    ensureSeason(w);
+    return w;
   }
 
   // Pass C: the motel closes for winter and opens again — a fresh court, a
@@ -2709,7 +3625,7 @@ const SIM = (() => {
   function startNextSeason(g, content){
     ensureSeason(g);
     const season = (g.season || 1) + 1;
-    const summary = { season: g.season || 1, tier: g.ending ? g.ending.tier : null,
+    const summary = { season: g.season || 1, kind: g.seasonKind || 'summer', tier: g.ending ? g.ending.tier : null,
                       title: g.ending ? g.ending.title : '',
                       cash: Math.round(g.cash), rating: +g.rating.toFixed(2),
                       occ: g.stats.possibleRoomNights ? Math.round(100 * g.stats.roomNights / g.stats.possibleRoomNights) : 0,
@@ -2735,7 +3651,7 @@ const SIM = (() => {
     g.upgrades = ['sign', 'wifi', 'laundry'];
     // the third floor, built on night 22 like any expansion
     for (let i = 0; i < 8; i++)
-      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', klass: roomKlass(g.rooms.length + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1) });
+      g.rooms.push({ id: g.rooms.length + 1, state: 'ready', dirt: ri(g, 0, 6), condition: 90, tier: 'standard', klass: roomKlass(g.rooms.length + 1), finish: null, fittings: [], quirk: drawQuirk(g), guest: null, size: roomSize(g.rooms.length + 1), history: bornHistory(g.rooms.length + 1), glow: 0, skipStreak: 0, stale: false });
     g.expansions = 1;
     const conds = [88, 74, 91, 63, 79, 55, 84, 70, 95, 68, 81, 73, 89, 66, 77, 58, 92, 71, 85, 64, 78, 60, 87, 69];
     g.rooms.forEach((r, i) => { r.condition = conds[i]; });
@@ -2777,10 +3693,11 @@ const SIM = (() => {
   }
 
   return { createGame, forecast, planDay, assignRoom, turnAway, closeDesk, resolveIncident,
-           startNextSeason, buildCalendar, genInquiry, buildTonight, NAMED, namedState, POSITIONS, choosePosition, BEATS, beatStance, beatActive, chooseBeat,
+           startNextSeason, startWinter, isWinter, seasonNights, coldLevel, heatPerRoom, snowNight, namedCast, winterizeFee, WINTER_NAMED, WINTER_CALENDAR, WINTER_NIGHTS,
+           buildCalendar, genInquiry, buildTonight, NAMED, namedState, POSITIONS, choosePosition, BEATS, beatStance, beatActive, chooseBeat,
            purchase, purchaseExpansion, roomWork, adjustCredit, ensureSeason, hasUpgrade,
            PLANT, buyPlant, servicePlant, settlePlant, plantFactor,
-           PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, roomSize, roomKlass, KLASS_STEP, klassStepOf, rateFor,
+           PEOPLE, hireStaff, fireStaff, staffPerson, personLevel, wageOf, setShift, troubleP, answerTicket, moodOf, moodWord, roomSize, roomKlass, KLASS_STEP, klassStepOf, rateFor,
            prestige, prestigeDetail, buildValueOf, worthOf, bookProb, guideRows,
            AD_TIERS, mktCost, setFocus, setAdTier, setPackage,
            TOWN, hasTown, buyTown, handymanCost, mortgageOf, segLevel, SEG_XP_AT,
@@ -2789,8 +3706,8 @@ const SIM = (() => {
            SEGMENTS, SEG_KEYS, CLEAN_LEVELS, DOW_NAMES, dowOf, repMult,
            TRAITS, INCIDENTS, UPGRADES, EXPANSIONS, CALENDAR, COMBOS, activeCombos, CHALLENGES,
            activeEvent, calendarEntry, nextCalendar, seasonArc, competitorFactor, segmentPool,
-           QUIRKS, FITTINGS, FINISHES, matchScore, scoreStay,
-           setStaff, replyToReview, answerDeal, answerHaggle, answerPhone, REPLIES,
+           QUIRKS, FITTINGS, FINISHES, HISTORIES, matchScore, scoreStay,
+           setStaff, replyToReview, answerDeal, answerHaggle, answerPhone, answerMoment, MOMENTS: ALL_MOMENTS, REPLIES,
            housekeepingPool, cleanMinutes, queueCap, bookRequests, TRACKS, trackLvl, buyTrack,
            SEASON_NIGHTS, CREDIT_LIMIT,
            BASE_MINUTES, EXTRA_MINUTES, EXTRA_COST, MORTGAGE };
