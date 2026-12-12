@@ -201,7 +201,7 @@
   .stats{ margin-top:0; flex:1; min-width:0; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; justify-content:flex-start; }
   .stat{ font-family:var(--sans); font-weight:600; font-size:12.5px; padding:5px 9px; white-space:nowrap; }
   .stat b{ font-family:var(--sans); font-size:13.5px; }
-  .stat.snd{ cursor:pointer; flex:none; margin-top:1px; }
+  .stat.snd{ cursor:pointer; flex:none; margin-top:1px; min-height:40px; display:flex; align-items:center; }
   /* The phase line becomes a paper slip pinned to the cork */
   .board .board-sub{ background:var(--paper); color:var(--ink); display:inline-block; padding:6px 12px;
     border-radius:3px; transform:rotate(-.4deg); box-shadow:0 2px 5px rgba(60,40,10,.28); font-size:14.5px; }
@@ -270,10 +270,11 @@
   .board-bar{ flex:none; display:flex; align-items:center; gap:8px; margin-bottom:7px; }
   .bb-title{ background:var(--paper); color:var(--pen); font-family:var(--hand); font-weight:700; font-size:16.5px;
     padding:2px 11px 3px; transform:rotate(-1.2deg); box-shadow:0 2px 5px rgba(60,40,15,.3); border-radius:2px; white-space:nowrap; }
-  .bb-phase{ flex:1; font-family:var(--hand); font-size:13.5px; color:#FFF7E4; text-shadow:0 1px 2px rgba(90,55,15,.5);
+  .bb-phase{ flex:1; font-family:var(--hand); font-size:13.5px; color:var(--pen); background:var(--paper);
+    border-radius:6px; padding:4px 10px; box-shadow:0 1px 3px rgba(60,40,15,.3);
     line-height:1.15; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .desk-btn{ flex:none; border:2px solid var(--pen); background:var(--paper); color:var(--pen); border-radius:999px;
-    font-family:var(--hand); font-weight:700; font-size:14px; padding:4px 12px 5px; box-shadow:0 2px 5px rgba(60,40,15,.3); }
+    font-family:var(--hand); font-weight:700; font-size:14px; padding:9px 14px; min-height:40px; box-shadow:0 2px 5px rgba(60,40,15,.3); }
   .grid-wrap{ flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
   .grid-sec{ display:flex; flex-direction:column; flex:none; }
   .grid-label{ flex:none; font-family:var(--hand); font-size:12.5px; font-weight:700; color:#FFF3D8;
@@ -283,8 +284,15 @@
     box-shadow:0 3px 6px rgba(60,40,15,.3); display:flex; flex-direction:column; align-items:center;
     overflow:hidden; cursor:pointer; min-height:0; }
   .tile.deal{ animation:deal .35s ease both; }
-  .board-legend{ flex:none; display:flex; align-items:center; gap:5px; font-family:var(--hand); font-size:12.5px;
-    color:#FFF3D8; text-shadow:0 1px 2px rgba(90,55,15,.5); margin:0 0 5px 2px; }
+  /* Calm motion (in-game toggle): entrances become plain fades — feedback kept, travel removed */
+  @keyframes calmfade { from { opacity: 0; } to { opacity: 1; } }
+  body.calm .tile.deal, body.calm #main2.enter, body.calm .sheet.enter, body.calm .toast, body.calm .stamp{ animation:calmfade .25s ease both; }
+  body.calm .bob{ animation:none; }
+  .attn{ flex:none; font-family:var(--hand); font-size:12.5px; color:#8A4B12; background:#FFE1A8; border:1.5px solid #D9962B; border-radius:999px; padding:2px 9px; }
+  .board-sub{ flex:none; display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+  .board-sub .board-legend{ margin-bottom:0; }
+  .board-legend{ flex:none; align-self:flex-start; display:flex; align-items:center; gap:5px; font-family:var(--hand); font-size:12.5px;
+    color:var(--pen); background:var(--paper); border-radius:6px; padding:4px 10px; box-shadow:0 1px 3px rgba(60,40,15,.3); margin:0 0 5px 2px; }
   .board-legend .ndot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
   .dbadge{ background:var(--stamp); color:#FFF; font-family:-apple-system,sans-serif; font-size:9px; font-weight:800;
     letter-spacing:.07em; padding:2px 6px; border-radius:99px; margin-left:6px; vertical-align:2px; }
@@ -361,7 +369,7 @@
       <h1><span class="paw">🐾</span>Second Leash</h1>
       <div class="sub">Animal Shelter</div>
     </div>
-    <div class="stats-row"><div class="stats" id="stats"></div><button id="snd-btn" class="stat snd" title="Sound on or off"></button></div>
+    <div class="stats-row"><div class="stats" id="stats"></div><button id="mot-btn" class="stat snd" title="Motion full or calm"></button><button id="snd-btn" class="stat snd" title="Sound on or off"></button></div>
   </div>
   <div id="toast-slot"></div>
   <div id="screen"></div>
@@ -717,7 +725,7 @@ const SIM = (() => {
     const rent = g.day >= 16 ? 22 : 14;
     lines.push({ label: g.day >= 16 ? 'Rent (new rate)' : 'Rent', amt: -rent }); g.cash -= rent;
     if (seasonEvent(g) === 'clearance'){ lines.push({ label: 'Clear-the-shelter weekend jar', amt: 40 }); g.cash += 40; }
-    if (chance(g, Math.min(0.7, 0.08 + g.rep / 150))){ const d = 10 + ri(g, 45);
+    if (chance(g, Math.min(0.7, 0.12 + g.rep / 150))){ const d = 10 + ri(g, 45);
       lines.push({ label: 'Donation jar & online gifts', amt: d }); g.cash += d; }
     g.dayLedger = lines; g.phase = 'register';
     if (g.cash < 0 && !g.rescued){ g.rescued = true;
@@ -732,7 +740,7 @@ const SIM = (() => {
   function ending(g){
     const s = g.stats;
     if (g.cash < 0) return { title: 'The doors close', text: 'The money ran out before the season did. The remaining animals transfer to our partner shelter — every one of them safe, every one of them still waiting. It is the ending nobody here wanted, and the ledger is the ledger.' };
-    if (s.placed >= 26 && g.rep >= 72) return { title: 'The shelter everyone trusts', text: 'By the last day of the season, people were driving in from two counties over — not because the kennels were the newest, but because the matches held. That is the whole secret of this place, and you ran it like you knew.' };
+    if (s.placed >= 26 && g.rep >= 78) return { title: 'The shelter everyone trusts', text: 'By the last day of the season, people were driving in from two counties over — not because the kennels were the newest, but because the matches held. That is the whole secret of this place, and you ran it like you knew.' };
     if ((s.replaced || 0) >= 3) return { title: 'Second chances, kept', text: 'The animals who came back are the ones this season will be remembered for. Each one was read more carefully the second time, and sent out to the home they had needed all along. Anyone can place an easy dog. This shelter placed the returned ones.' };
     if (s.great >= 10) return { title: 'The matchmakers', text: 'Ask around town and people do not say the shelter is cheap, or fast, or new. They say: they will know your life and hand you the right animal. Ten great matches in a season is not luck. It is a practice.' };
     if (s.placed >= 18) return { title: 'A good season\'s work', text: 'The board emptied and filled and emptied again, and most of the names on it went home to stay. The ones still here are fed, known, and waiting — which is not nothing. Around here, it\'s most of everything.' };
@@ -977,10 +985,12 @@ const CONTENT = {
     o.connect(gn); gn.connect(ctx.destination);
     o.start(t0); o.stop(t0 + dur + 0.03);
   }
+  const J = () => 1 + (Math.random() * 0.16 - 0.08); // ±8% pitch jitter on repeated sounds
   const sfx = {
-    tap: () => tone(660, 0, 0.06, 'triangle', 0.045),
-    care: () => { tone(520, 0, 0.07, 'sine', 0.06); tone(784, 0.06, 0.09, 'sine', 0.05); },
+    tap: () => tone(660 * J(), 0, 0.06, 'triangle', 0.045),
+    care: () => { tone(520 * J(), 0, 0.07, 'sine', 0.06); tone(784 * J(), 0.06, 0.09, 'sine', 0.05); },
     adopt: () => { tone(523, 0, 0.13, 'triangle', 0.07); tone(659, 0.09, 0.13, 'triangle', 0.07); tone(784, 0.18, 0.22, 'triangle', 0.07); },
+    flourish: () => { tone(1047, 0.26, 0.12, 'triangle', 0.05); tone(1319, 0.36, 0.2, 'triangle', 0.05); },
     cash: () => { tone(1175, 0, 0.06, 'square', 0.028); tone(1568, 0.06, 0.11, 'square', 0.028); },
     page: () => { tone(340, 0, 0.05, 'triangle', 0.04); tone(290, 0.05, 0.06, 'triangle', 0.035); },
     sad: () => tone(220, 0, 0.16, 'sine', 0.05),
@@ -1069,9 +1079,10 @@ const CONTENT = {
     const small = G.animals.filter(a => SIM.isSmall(a.species));
     const phaseLine = G.phase === 'morning' ? `Morning · ${G.careLeft} care hrs left`
       : 'Adoption hours';
-    const legend = `<div class="board-legend"><span class="ndot" style="background:#FF8A75"></span> vet<span style="margin-left:8px"></span><span class="ndot" style="background:#9DB9EB"></span> training<span style="margin-left:8px"></span><span class="ndot" style="background:#F2C14E"></span> social<span style="margin-left:10px;color:#CDEBC2;font-weight:700">✓</span> ready for a home</div>`;
+    const legend = `<div class="board-legend"><span class="ndot" style="background:#FF8A75"></span> vet<span style="margin-left:8px"></span><span class="ndot" style="background:#9DB9EB"></span> training<span style="margin-left:8px"></span><span class="ndot" style="background:#F2C14E"></span> social<span style="margin-left:10px;color:#3E7C2A;font-weight:700">✓</span> ready for a home</div>`;
+    const needy = G.phase === 'morning' ? G.animals.filter(a => !a.atClinic && a.needs.some(n => !a.needsDone.includes(n))).length : 0;
     return `<div class="board-zone"><div class="board-bar"><span class="bb-title">The Kennel Board</span><span class="bb-phase">${phaseLine}</span><button class="desk-btn" id="btn-desk">The desk ▸${G.phase === 'morning' && G.letters.length ? ' 📬' : ''}${G.phase === 'morning' && G.candidate ? '<span class="dbadge">HIRING</span>' : ''}</button></div>
-      ${legend}
+      <div class="board-sub">${legend}${needy ? `<span class="attn" style="margin-left:auto">${needy} need${needy === 1 ? 's' : ''} care</span>` : ''}</div>
       <div class="grid-wrap">${gridSection(big, G.kennels, 'Kennels', 'ken')}${gridSection(small, G.hutches, 'The Hutches — small animals', 'hut')}</div></div>`;
   }
   function sheetCare(a){
@@ -1201,13 +1212,14 @@ const CONTENT = {
 
   function doOpen(){ sfx.page(); SIM.openDoors(G, C); selVisitor = null; selAnimal = null; deskNote = ''; toast = ''; deskOpen = false; save(); render(); }
   function doClose(){ sfx.page(); SIM.closeDay(G, C); toast = ''; deskOpen = false; save(); render(); }
-  function doNext(){ sfx.page(); SIM.nextDay(G, C); selVisitor = null; selAnimal = null; deskNote = ''; toast = ''; daySpend = []; dayFeesLines = []; deskOpen = false; save(); render(); }
+  function doNext(){ sfx.page(); const retB = G.stats.returns || 0; SIM.nextDay(G, C); if ((G.stats.returns || 0) > retB) sfx.sad(); selVisitor = null; selAnimal = null; deskNote = ''; toast = ''; daySpend = []; dayFeesLines = []; deskOpen = false; save(); render(); }
   function doAdopt(){
     const a0 = G.animals.find(x => x.id === selAnimal);
     const v0 = G.visitors.find(x => x.id === selVisitor);
     const res = SIM.adopt(G, C, selAnimal, selVisitor);
     if (!res) return;
     sfx.adopt();
+    if (res.quality === 'great') sfx.flourish(); // Tier-2 moment, reserved for great matches
     dayFeesLines.push({ label: `${a0.name} → ${v0.name}`, amt: res.fee });
     if (res.pair){ dayFeesLines.push({ label: `${res.pair} → ${v0.name} (the pair)`, amt: res.pairFee }); }
     toast = `✓ <b>Matched.</b> Fee $${res.fee} — ${res.quality === 'great' ? 'and you can feel it: this one will hold.' : res.quality === 'good' ? 'a good, honest match.' : res.quality === 'workable' ? 'workable. The letter in a few days will tell the rest.' : 'your gut says this one strains. The letter will say more.'}`;
@@ -1246,7 +1258,15 @@ const CONTENT = {
     strip.hidden = false;
     document.body.classList.add('has-strip');
     const sb = $('strip-act');
-    if (sb && btn) sb.onclick = btn.fn;
+    if (sb && btn) press(sb, btn.fn);
+  }
+
+  // Forgiveness: fire on pointerdown so a re-render between press and release
+  // cannot eat the tap; the trailing click is swallowed once.
+  function press(el, fn){
+    let firedAt = 0;
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); firedAt = Date.now(); fn(e); });
+    el.addEventListener('click', (e) => { if (Date.now() - firedAt < 500) return; fn(e); });
   }
 
   function render(){
@@ -1357,8 +1377,8 @@ const CONTENT = {
       const id = +el.dataset.pickVisitor; if (id){ sfx.tap(); toast = ''; deskNote = ''; selVisitor = selVisitor === id ? null : id; deskOpen = false; render(); } });
     screen.querySelectorAll('[data-pick-animal]').forEach(el => el.onclick = () => {
       sfx.tap(); toast = ''; const id = +el.dataset.pickAnimal; selAnimal = selAnimal === id ? null : id; render(); });
-    const bsx = $('btn-sheet-x'); if (bsx) bsx.onclick = () => { selAnimal = null; if (G.phase === 'open') selVisitor = null; render(); };
-    const bd = $('btn-desk'); if (bd) bd.onclick = () => { deskOpen = true; render(); };
+    const bsx = $('btn-sheet-x'); if (bsx) bsx.onclick = () => { sfx.tap(); selAnimal = null; if (G.phase === 'open') selVisitor = null; render(); };
+    const bd = $('btn-desk'); if (bd) bd.onclick = () => { sfx.tap(); deskOpen = true; render(); };
     const bdc = $('btn-desk-close'); if (bdc) bdc.onclick = () => { deskOpen = false; render(); };
     const scr = $('scrim'); if (scr) scr.onclick = () => { deskOpen = false; render(); };
     const bh = $('btn-hire'); if (bh) bh.onclick = () => { if (SIM.hire(G)){ sfx.cash(); toast = `✓ <b>${esc(G.staff[G.staff.length - 1].name)}</b> joins the team.`; save(); render(); } };
@@ -1369,7 +1389,7 @@ const CONTENT = {
     const bo = $('btn-open'); if (bo) bo.onclick = doOpen;
     const bc2 = $('btn-close'); if (bc2) bc2.onclick = doClose;
     const bn = $('btn-next'); if (bn) bn.onclick = doNext;
-    const ba = $('btn-adopt'); if (ba) ba.onclick = doAdopt;
+    const ba = $('btn-adopt'); if (ba) press(ba, doAdopt);
   }
 
   let rzT = null;
@@ -1380,6 +1400,14 @@ const CONTENT = {
   if (sb) sb.onclick = () => { soundOn = !soundOn;
     try { localStorage.setItem('second_leash_sound', soundOn ? 'on' : 'off'); } catch (e) {}
     paintSndBtn(); if (soundOn) sfx.tap(); };
+  let calm = false;
+  try { calm = localStorage.getItem('second_leash_motion') === 'calm'; } catch (e) {}
+  function paintMotBtn(){ const b = document.getElementById('mot-btn'); if (b) b.textContent = calm ? 'Motion: calm' : 'Motion: full'; document.body.classList.toggle('calm', calm); }
+  const mb = document.getElementById('mot-btn');
+  if (mb) mb.onclick = () => { calm = !calm;
+    try { localStorage.setItem('second_leash_motion', calm ? 'calm' : 'full'); } catch (e) {}
+    paintMotBtn(); sfx.tap(); };
+  paintMotBtn();
   render();
 })();
 </script>
