@@ -185,5 +185,27 @@
 <script src="cockpit.js?v=1"></script>
 <script src="game.js?v=12"></script>
 <script src="mgmt.js?v=4"></script>
+<script>
+/* save-safety 2026-12-11: Safari clears website storage after ~7 days away unless the app is installed. Ask for persistent storage, and on iOS browser (not installed) show a one-time hint. */
+(function(){try{
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});}
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent||'');
+var installed=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+if(ios&&!installed&&!sessionStorage.getItem('saveHintSeen')){
+sessionStorage.setItem('saveHintSeen','1');
+var show=function(){
+var d=document.createElement('div');
+d.setAttribute('style','position:fixed;left:10px;right:10px;bottom:10px;z-index:2147483000;background:#22252B;color:#F5EFE2;font:14px/1.45 -apple-system,system-ui,sans-serif;padding:11px 38px 11px 13px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.45)');
+d.textContent='Tip: to keep your save safe, tap Share, then "Add to Home Screen". Safari clears website saves after about a week away.';
+var x=document.createElement('button');
+x.textContent='\u2715';x.setAttribute('style','position:absolute;top:2px;right:4px;background:none;border:none;color:#F5EFE2;font-size:15px;padding:6px 9px;cursor:pointer');
+x.onclick=function(){if(d.parentNode)d.parentNode.removeChild(d);};
+d.appendChild(x);document.body.appendChild(d);
+setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},14000);
+};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
+}
+}catch(e){}})();
+</script>
 </body>
 </html>
