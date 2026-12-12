@@ -192,6 +192,62 @@
   .toast{background:#2F4A3C; color:#F2F5E9; border:4px solid #7C5A38; border-radius:6px;
     padding:11px 15px; font-size:15.5px; margin-bottom:13px; line-height:1.5; font-family:var(--hand);
     box-shadow:var(--shadow);}
+
+  /* ===== Design pass: tokens the fit panel always needed ===== */
+  :root{ --sage-d:#3F5A34; --terra-d:#9A4526; }
+  /* Header, compacted */
+  .sign{ padding:9px 16px 7px; } .sign h1{ font-size:23px; } .sign .sub{ font-size:13.5px; margin-top:0; }
+  .stats-row{ display:flex; align-items:flex-start; gap:7px; margin-top:8px; width:100%; }
+  .stats{ margin-top:0; flex:1; min-width:0; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; justify-content:flex-start; }
+  .stat{ font-family:var(--sans); font-weight:600; font-size:12.5px; padding:5px 9px; white-space:nowrap; }
+  .stat b{ font-family:var(--sans); font-size:13.5px; }
+  .stat.snd{ cursor:pointer; flex:none; margin-top:1px; }
+  /* The phase line becomes a paper slip pinned to the cork */
+  .board .board-sub{ background:var(--paper); color:var(--ink); display:inline-block; padding:6px 12px;
+    border-radius:3px; transform:rotate(-.4deg); box-shadow:0 2px 5px rgba(60,40,10,.28); font-size:14.5px; }
+  /* Legibility floor */
+  .chip{ font-size:11px; } .chip.need{ color:#9E2F22; } .chip.known{ color:#6E5514; }
+  .letter{ font-size:17px; line-height:1.65; }
+  .kick{ font-family:var(--sans); font-size:11px; letter-spacing:.14em; font-weight:700; }
+  .card{ line-height:1.68; }
+  /* The big button goes flat pen-blue */
+  .big-btn{ background:#274690; box-shadow:0 3px 0 #16294F, 0 6px 14px rgba(20,30,60,.22); border-radius:5px; }
+  .big-btn.green{ background:#3F6B35; box-shadow:0 3px 0 #27431F, 0 6px 14px rgba(30,50,20,.22); }
+  /* Polaroids: the photo is the point again */
+  .photo{ height:104px; }
+  .stamp{ top:88px; bottom:auto; left:auto; right:8px; background:rgba(255,252,244,.94); padding:1px 9px 2px; }
+  .kcaption{ font-family:var(--hand); font-size:14px; color:var(--ink-soft); margin-top:1px; line-height:1.25; }
+  .kennel.ready{ box-shadow:0 3px 8px rgba(70,50,20,.28); }
+  .empty-strip{ grid-column:1 / -1; border:2px dashed rgba(90,64,32,.5); color:#5A4020;
+    background:rgba(255,246,224,.4); border-radius:6px; padding:9px 10px; text-align:center;
+    font-family:var(--hand); font-size:14.5px; }
+  .rest-strip{ border:2px dashed rgba(90,64,32,.5); color:#FFF3D8; border-radius:6px; padding:12px;
+    text-align:center; font-family:var(--hand); font-size:15.5px; }
+  /* Care buttons: full-size, and they say what they do */
+  .care-row{ flex-wrap:wrap; }
+  .care-btn{ min-height:46px; flex:1 1 44%; display:inline-flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:0; font-family:var(--sans); font-weight:600; font-size:13.5px; line-height:1.2; padding:5px 8px; }
+  .care-btn small{ font-size:10.5px; font-weight:500; opacity:.72; }
+  .care-btn.short small{ color:#B03A2E; opacity:1; font-weight:700; }
+  .care-btn:disabled{ opacity:.45; }
+  /* Fit lines with weight */
+  .fit-line.big{ font-weight:700; font-size:15.5px; }
+  /* The toast is a sticky note now, up where eyes are */
+  #toast-slot{ max-width:1180px; margin:0 auto; padding:0 14px; }
+  #toast-slot .toast{ background:#FFE89A; color:var(--ink); border:none; border-radius:2px;
+    transform:rotate(-.5deg); box-shadow:0 3px 8px rgba(60,40,10,.3); margin:10px 0 2px; max-width:560px; }
+  /* The pinned clipboard strip */
+  #strip{ position:fixed; left:0; right:0; bottom:0; z-index:60; background:var(--paper);
+    border-top:3px solid #B98A4A; box-shadow:0 -4px 16px rgba(60,40,10,.3);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:12px; }
+  #strip[hidden]{ display:none; }
+  .strip-state{ flex:1; font-family:var(--hand); font-size:16.5px; line-height:1.25; }
+  .strip-state .grade-chip{ display:inline-block; border:2.5px solid #B03A2E; color:#B03A2E; border-radius:50%;
+    width:30px; height:30px; line-height:27px; text-align:center; font-weight:700; margin-right:7px; transform:rotate(-5deg); }
+  #strip .big-btn{ width:auto; margin:0; padding:11px 18px; font-size:16.5px; flex:none; }
+  body.has-strip #screen{ padding-bottom:96px; }
+  @media (max-width: 899px){ #main.flip{ flex-direction:column-reverse; } }
+  @media (min-width: 900px){ .kennels{ grid-auto-rows:auto; align-content:start; } }
 </style>
 </head>
 <body>
@@ -201,10 +257,11 @@
       <h1><span class="paw">🐾</span>Second Leash</h1>
       <div class="sub">Animal Shelter</div>
     </div>
-    <div class="stats" id="stats"></div>
-    <button id="snd-btn" class="stat" style="margin-top:9px;cursor:pointer" title="Sound on or off"></button>
+    <div class="stats-row"><div class="stats" id="stats"></div><button id="snd-btn" class="stat snd" title="Sound on or off"></button></div>
   </div>
+  <div id="toast-slot"></div>
   <div id="screen"></div>
+  <div id="strip" hidden></div>
 </div>
 <script>
 /*SIM-BEGIN*/
@@ -263,7 +320,7 @@ const SIM = (() => {
       staff: [ { name: 'Rosa Almeida', hand: 'socializer', wage: 28, note: 'Nine years here. The cats vote for her daily.' },
                { name: 'Marcus Bell', hand: 'trainer', wage: 27, note: 'Former sheepdog man. Patience you can set a watch by.' } ],
       candidate: null, upgrades: { ken: 0, hut: 0, quiet: false, yard: false }, friendName: null, friendBonus: 0, waitNote: 0,
-      morningReport: [], pendingReturns: [], stats: { placed: 0, great: 0, good: 0, shaky: 0, poor: 0, turnedAway: 0, vetVisits: 0, returns: 0, replaced: 0 },
+      morningReport: [], pendingReturns: [], stats: { placed: 0, great: 0, good: 0, workable: 0, shaky: 0, poor: 0, turnedAway: 0, vetVisits: 0, returns: 0, replaced: 0 },
       over: false, rescued: false };
     // Opening residents: a shelter never opens empty.
     for (let i = 0; i < 5; i++){ const a = genAnimal(g, C, g.nextId++); a.daysHere = 2 + ri(g, 9); g.animals.push(a); }
@@ -507,7 +564,7 @@ const SIM = (() => {
     g.stats.placed++;
     if (quality === 'great'){ g.stats.great++; g.rep = Math.min(100, g.rep + 4 + (clearance ? 1 : 0)); }
     else if (quality === 'good'){ g.stats.good++; g.rep = Math.min(100, g.rep + 2); }
-    else if (quality === 'workable'){ g.stats.shaky++; }
+    else if (quality === 'workable'){ g.stats.workable = (g.stats.workable || 0) + 1; }
     else if (quality === 'shaky'){ g.stats.shaky++; g.rep = Math.max(0, g.rep - 2); }
     else { g.stats.poor++; g.rep = Math.max(0, g.rep - 5); }
     const when = Math.min(g.day + 4, SEASON_DAYS);
@@ -668,6 +725,7 @@ const CONTENT = {
   'use strict';
   const C = CONTENT, SKEY = 'second_leash_v1';
   let G = null, selVisitor = null, selAnimal = null, toast = '';
+  let deskNote = '', daySpend = [], dayFeesLines = [];
   const $ = id => document.getElementById(id);
   const screen = $('screen'), statsEl = $('stats');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -768,11 +826,10 @@ const CONTENT = {
     const occ = SIM.occupancy(G);
     const hearts = '♥'.repeat(Math.max(0, Math.min(5, Math.round(G.rep / 20)))) + '♡'.repeat(5 - Math.max(0, Math.min(5, Math.round(G.rep / 20))));
     statsEl.innerHTML =
-      `<span class="stat">Day <b>${Math.min(G.day, SIM.SEASON_DAYS)}</b> of ${SIM.SEASON_DAYS}</span>` +
+      `<span class="stat">Day <b>${Math.min(G.day, SIM.SEASON_DAYS)}</b>/${SIM.SEASON_DAYS} · <b>${G.stats.placed}</b> placed</span>` +
       `<span class="stat">Cash <b class="${G.cash < 60 ? 'neg' : ''}">$${G.cash}</b></span>` +
       `<span class="stat"><span class="heart">${hearts}</span> <b>${G.rep}</b></span>` +
-      `<span class="stat">Kennels <b>${occ.big}/${G.kennels}</b> · Hutches <b>${occ.small}/${G.hutches}</b></span>` +
-      `<span class="stat">Placed <b>${G.stats.placed}</b></span>`;
+      `<span class="stat">Kennels <b>${occ.big}/${G.kennels}</b> · Hutches <b>${occ.small}/${G.hutches}</b></span>`;
   }
 
   function animalCard(a, mode, idx){
@@ -790,34 +847,50 @@ const CONTENT = {
       care = '<div class="readylabel" style="margin-top:6px">At the clinic — back in the morning</div>';
     } else if (mode === 'morning'){
       const done = a.careToday;
-      const btn = (act, label, ok) => `<button class="care-btn ${done === act ? 'done' : ''}" data-care="${a.id}:${act}" ${(!ok || (done && done !== act) || G.careLeft <= 0) ? 'disabled' : ''}>${label}</button>`;
+      const btn = (act, label, sub, ok, short) => `<button class="care-btn ${done === act ? 'done' : ''} ${short ? 'short' : ''}" data-care="${a.id}:${act}" ${(!ok || (done && done !== act)) ? 'disabled' : ''}>${label}<small>${sub}</small></button>`;
       const vc = SIM.vetCost(G, a);
-      care = '<div class="care-row">' +
-        (a.needs.includes('vet') && !a.needsDone.includes('vet') ? btn('vet', a.vetMajor ? `Clinic $${vc}` : `Vet $${vc}`, G.cash >= vc) : '') +
-        (a.needs.includes('training') && !a.needsDone.includes('training') ? btn('train', 'Train', true) : '') +
-        btn('social', 'Socialize', true) + btn('rest', 'Rest', true) + '</div>' +
-        (done ? `<div class="readylabel">Cared for today ✓</div>` : '');
+      const sess = n => ((a.needWork && a.needWork[n]) || 0) >= 1 ? 'session 2 of 2 · 1 hr' : 'session 1 of 2 · 1 hr';
+      if (G.careLeft <= 0 && !done){
+        care = '<div class="readylabel" style="margin-top:6px">Out of care hours — the doors are next.</div>';
+      } else {
+        care = '<div class="care-row">' +
+          (a.needs.includes('vet') && !a.needsDone.includes('vet')
+            ? btn('vet', a.vetMajor ? `Clinic $${vc}` : `Vet $${vc}`, G.cash >= vc ? (a.vetMajor ? 'away tonight · back tomorrow' : 'one visit · 1 hr') : `need $${vc - G.cash} more`, G.cash >= vc, G.cash < vc) : '') +
+          (a.needs.includes('training') && !a.needsDone.includes('training') ? btn('train', 'Train', sess('training'), true, false) : '') +
+          btn('social', 'Socialize', (a.hiddenTrait || a.hidden2) ? 'learn who they are · 1 hr' : a.needs.includes('social') && !a.needsDone.includes('social') ? sess('social') : 'time together · 1 hr', true, false) +
+          btn('rest', 'Rest', 'settles them · 1 hr', true, false) + '</div>' +
+          (done ? `<div class="readylabel">Cared for today ✓</div>` : '');
+      }
     }
     const tap = mode === 'open' && !a.atClinic ? `<button class="kennel-tap" data-pick-animal="${a.id}" aria-label="Show ${esc(a.name)}">` : '';
     const tapEnd = mode === 'open' && !a.atClinic ? '</button>' : '';
     const PASTELS = ['#F6DFC0', '#DCE9DC', '#F9D9D2', '#E4E7F5', '#FCEFC7', '#DFF0F2'];
+    const traitChips = chips.filter(c => c.includes('chip"'));
+    const stateChips = chips.filter(c => !c.includes('chip"'));
+    const shownTraits = traitChips.slice(0, 2).join('') + (traitChips.length > 2 ? `<span class="chip">+${traitChips.length - 2} more</span>` : '');
+    const shownChips = stateChips.join('') + shownTraits;
     return `<div class="kennel ${ready ? 'ready' : ''} ${selAnimal === a.id ? 'picked' : ''}" style="animation-delay:${(idx || 0) * 45}ms">
       <span class="days">${a.daysHere}d</span>${ready ? '<span class="stamp">Ready</span>' : ''}${tap}
-      <span class="photo" style="background:${PASTELS[a.coat % PASTELS.length]}">${face(a)}</span>
+      <span class="photo" style="background:${PASTELS[a.coat % PASTELS.length]}">${face(a, 84)}</span>
       <div class="kname">${esc(a.name)}</div>
+      <div class="kcaption">${esc(a.story)}</div>
       <div class="kmeta">${C.SPECIES_LABEL[a.species]} · ${a.age} · ${a.sex === 'female' ? '♀' : '♂'}</div>
-      <div class="kmeta" style="font-style:italic">${esc(a.story)}</div>
       <div class="readybar"><i style="width:${rd}%"></i></div>
       <div class="readylabel">${ready ? 'Ready for a home' : 'Settling in — ' + rd + '%'}</div>
-      <div class="chips">${chips.join('')}</div>${tapEnd}${care}</div>`;
+      <div class="chips">${shownChips}</div>${tapEnd}${care}</div>`;
   }
   function board(mode){
     const big = G.animals.filter(a => !SIM.isSmall(a.species));
     const small = G.animals.filter(a => SIM.isSmall(a.species));
+    if (mode === 'register'){
+      const names = G.animals.map(a => a.name).join(' · ');
+      return `<div class="board"><h2>The Kennel Board</h2><div class="board-sub">The board, at rest.</div>
+        <div class="rest-strip">${big.length} in kennels · ${small.length} in hutches${names ? `<br><span style="font-size:13.5px">${esc(names)}</span>` : '<br><span style="font-size:13.5px">Empty tonight — every name went home.</span>'}</div></div>`;
+    }
     let cells = big.map((a, i) => animalCard(a, mode, i)).join('');
-    for (let i = big.length; i < G.kennels; i++) cells += '<div class="kennel empty">Empty kennel</div>';
+    if (big.length < G.kennels) cells += `<div class="empty-strip">${G.kennels - big.length} empty ${G.kennels - big.length === 1 ? 'kennel' : 'kennels'}</div>`;
     let hcells = small.map((a, i) => animalCard(a, mode, i + 2)).join('');
-    for (let i = small.length; i < G.hutches; i++) hcells += '<div class="kennel empty">Empty hutch</div>';
+    if (small.length < G.hutches) hcells += `<div class="empty-strip">${G.hutches - small.length} empty ${G.hutches - small.length === 1 ? 'hutch' : 'hutches'}</div>`;
     const phaseLine = G.phase === 'morning' ? `Morning — ${G.careLeft} care ${G.careLeft === 1 ? 'hour' : 'hours'} left today. Care reveals who an animal really is.`
       : G.phase === 'open' ? 'Adoption hours — pick a visitor, then an animal, and read the match honestly.'
       : 'The board, at rest.';
@@ -840,16 +913,29 @@ const CONTENT = {
   }
 
   function fitPanel(){
-    const v = G.visitors.find(x => x.id === selVisitor);
+    const v = G.visitors.find(x => x.id === selVisitor && !x.done);
     const a = G.animals.find(x => x.id === selAnimal);
-    if (!v) return '<div class="card"><h3>The front desk</h3><p class="soft">Pick a visitor on the left of the desk, then tap an animal on the board. You\'ll see the match the way you\'d see it in real life — the good, the bad, and the honest total.</p></div>';
+    if (!v){
+      if (G.visitors.length && G.visitors.every(x => x.done))
+        return '<div class="card"><h3>The front desk</h3><p>Everyone who came in today has been seen. Close the doors when you\'re ready — the register is waiting.</p></div>';
+      if (deskNote) return `<div class="card"><h3>The front desk</h3><p>${deskNote}</p></div>`;
+      return '<div class="card"><h3>The front desk</h3><p class="soft">Pick a visitor at the desk below, then tap an animal on the board. You\'ll see the match the way you\'d see it in real life — the good, the bad, and the honest grade.</p></div>';
+    }
     if (!a) return `<div class="card"><h3><span class="kick">Visitor</span>${esc(v.name)}</h3><p>${esc(lifeText(v))}</p>${v.secret ? `<p>Over the counter, you learn: <b>${esc(C.SECRET_LABEL[v.secret])}</b>. That changes the arithmetic on some animals.</p>` : ''}<p class="soft">${esc(v.note)} Now tap an animal on the board to see how they\'d fit this life.</p></div>`;
     const fit = SIM.fitFor(a, v, C);
     const ready = SIM.isReady(a);
-    const lines = fit.lines.map(l => `<div class="fit-line ${l.good ? 'good' : 'bad'}"><span class="mark">${l.good ? '+' : '−'}</span><span>${esc(l.text)}</span></div>`).join('');
+    const grade = fit.score >= 80 ? 'A' : fit.score >= 62 ? 'B' : fit.score >= 45 ? 'C' : fit.score >= 30 ? 'D' : 'F';
+    const ring = fit.score >= 62 ? 'var(--sage-d)' : fit.score >= 45 ? 'var(--terra-d)' : '#B03A2E';
+    const stakes = fit.score >= 80 ? 'Matches like this almost always hold — and the fee may not be all they leave behind.'
+      : fit.score >= 62 ? 'A sound match. Most of these settle in and stay.'
+      : fit.score >= 45 ? 'Workable — but about one in four like this is back at this desk within the week. The fee stays with the shelter either way.'
+      : fit.score >= 30 ? 'Shaky. Nearly half of these come back within the week, and word travels when they do.'
+      : 'A mistake on paper. If this animal comes back — and it likely will — it comes back harder to place than it left.';
+    const lines = fit.lines.map(l => `<div class="fit-line ${l.good ? 'good' : 'bad'} ${Math.abs(l.pts) >= 10 ? 'big' : ''}"><span class="mark">${l.good ? '+' : '−'}</span><span>${esc(l.text)}</span></div>`).join('');
     return `<div class="card"><h3><span class="kick">The match</span>${esc(a.name)} → ${esc(v.name)}</h3>
       ${v.secret ? `<p class="soft">You learned at the counter: ${esc(v.name.split(' ')[0])} <b>${esc(C.SECRET_LABEL[v.secret])}</b> — it's in the scoring below.</p>` : ''}
-      <div style="display:flex;align-items:center;gap:12px"><span class="fit-score">${fit.score >= 80 ? 'A' : fit.score >= 62 ? 'B' : fit.score >= 45 ? 'C' : fit.score >= 30 ? 'D' : 'F'}</span><span class="fit-word" style="color:${fit.score >= 62 ? 'var(--sage-d)' : fit.score >= 45 ? 'var(--terra-d)' : '#B03A2E'}">${fit.word}</span></div>
+      <div style="display:flex;align-items:center;gap:12px"><span class="fit-score" style="border-color:${ring};color:${ring}">${grade}</span><span class="fit-word" style="color:${ring}">${fit.word}</span></div>
+      <p><b>${stakes}</b></p>
       <p class="soft">The grade is the desk's honest read of the paperwork. What no form can hold is the life as it's actually lived — the letters, a few days on, tell that part.</p>
       ${lines}
       <p class="soft" style="margin-top:8px">Adoption fee $${SIM.FEES[a.species]}${fit.score >= 80 ? ' — a match this good often adds a donation on top.' : ''}</p>
@@ -877,11 +963,63 @@ const CONTENT = {
     return `<div class="card"><h3><span class="kick">The building</span>Improvements</h3>${rows}</div>`;
   }
 
+  function doOpen(){ sfx.page(); SIM.openDoors(G, C); selVisitor = null; selAnimal = null; deskNote = ''; toast = ''; save(); render(); }
+  function doClose(){ sfx.page(); SIM.closeDay(G, C); toast = ''; save(); render(); }
+  function doNext(){ sfx.page(); SIM.nextDay(G, C); selVisitor = null; selAnimal = null; deskNote = ''; toast = ''; daySpend = []; dayFeesLines = []; save(); render(); }
+  function doAdopt(){
+    const a0 = G.animals.find(x => x.id === selAnimal);
+    const v0 = G.visitors.find(x => x.id === selVisitor);
+    const res = SIM.adopt(G, C, selAnimal, selVisitor);
+    if (!res) return;
+    sfx.adopt();
+    dayFeesLines.push({ label: `${a0.name} → ${v0.name}`, amt: res.fee });
+    if (res.pair){ dayFeesLines.push({ label: `${res.pair} → ${v0.name} (the pair)`, amt: res.pairFee }); }
+    toast = `✓ <b>Matched.</b> Fee $${res.fee} — ${res.quality === 'great' ? 'and you can feel it: this one will hold.' : res.quality === 'good' ? 'a good, honest match.' : res.quality === 'workable' ? 'workable. The letter in a few days will tell the rest.' : 'your gut says this one strains. The letter will say more.'}`;
+    if (res.pair) toast += ` And <b>${esc(res.pair)}</b> went too — small animals place in pairs here (+$${res.pairFee}).`;
+    deskNote = `✓ <b>${esc(a0.name)}</b> went home with <b>${esc(v0.name)}</b>. Pick the next visitor when you're ready.`;
+    selAnimal = null; selVisitor = null;
+    save(); render();
+  }
+  function renderStrip(){
+    const strip = $('strip');
+    if (!strip) return;
+    let state = '', btn = null;
+    if (!G || G.phase === 'title' || G.phase === 'over'){ strip.hidden = true; document.body.classList.remove('has-strip'); return; }
+    if (G.phase === 'morning'){
+      state = `☀ <b>${G.careLeft}</b> care ${G.careLeft === 1 ? 'hour' : 'hours'} left today`;
+      btn = { label: 'Open the doors →', fn: doOpen };
+    } else if (G.phase === 'open'){
+      const v = G.visitors.find(x => x.id === selVisitor && !x.done);
+      const a = G.animals.find(x => x.id === selAnimal);
+      if (G.visitors.length && G.visitors.every(x => x.done)){ state = 'Everyone\'s been seen today.'; btn = { label: 'Close the doors →', fn: doClose }; }
+      else if (v && a){
+        const f = SIM.fitFor(a, v, C);
+        const grade = f.score >= 80 ? 'A' : f.score >= 62 ? 'B' : f.score >= 45 ? 'C' : f.score >= 30 ? 'D' : 'F';
+        state = `<span class="grade-chip">${grade}</span><b>${esc(a.name)}</b> → <b>${esc(v.name)}</b> · ${f.word}`;
+        if (SIM.isReady(a)) btn = { label: 'Make the match', fn: doAdopt };
+        else state += ' — not ready yet';
+      }
+      else if (v) state = `<b>${esc(v.name)}</b> is at the desk — tap an animal on the board.`;
+      else if (a) state = `<b>${esc(a.name)}</b> — now pick a visitor at the desk.`;
+      else state = 'Pick a visitor at the desk, then an animal.';
+    } else if (G.phase === 'register'){
+      state = `Cash tonight: <b>$${G.cash}</b>`;
+      btn = { label: G.day >= SIM.SEASON_DAYS || G.cash < 0 ? 'See how the season ends →' : 'Start day ' + (G.day + 1) + ' →', fn: doNext };
+    }
+    strip.innerHTML = `<span class="strip-state">${state}</span>` + (btn ? `<button class="big-btn green" id="strip-act">${btn.label}</button>` : '');
+    strip.hidden = false;
+    document.body.classList.add('has-strip');
+    const sb = $('strip-act');
+    if (sb && btn) sb.onclick = btn.fn;
+  }
+
   function render(){
     renderStats();
+    renderStrip();
     if (!G){ screen.innerHTML = ''; return; }
+    const slot = $('toast-slot');
+    if (slot) slot.innerHTML = toast ? `<div class="toast">${toast}</div>` : '';
     let panel = '';
-    if (toast) panel += `<div class="toast">${toast}</div>`;
     if (G.phase === 'title'){
       const has = !!load();
       screen.innerHTML = `<div class="card title-card"><div style="display:flex;justify-content:center"><span class="bob">${face({ species: 'dog', coat: 1, age: 'adult', traits: [] }, 92)}</span></div>
@@ -890,15 +1028,29 @@ const CONTENT = {
         <p class="soft">Nobody dies here. The pressure is kennels, dollars, and doing right by both ends of the leash.</p>
         <button class="big-btn" id="btn-new" style="max-width:340px;margin:12px auto 8px">Start the season</button>
         ${has ? '<button class="ghost-btn" id="btn-continue" style="max-width:340px;margin:0 auto">Continue the season</button>' : ''}</div>`;
-      $('btn-new').onclick = () => { G = SIM.newGame((Date.now() % 100000) + 7, C); SIM.morningIntake(G, C); G.day = 1; toast = ''; save(); render(); };
+      $('btn-new').onclick = () => { G = SIM.newGame((Date.now() % 100000) + 7, C); SIM.morningIntake(G, C); G.day = 1; toast = ''; deskNote = ''; daySpend = []; dayFeesLines = []; save(); render(); };
       const bc = $('btn-continue'); if (bc) bc.onclick = () => { G = load(); toast = ''; render(); };
       return;
     }
     if (G.phase === 'over'){
       const e = SIM.ending(G), s = G.stats;
+      const line = (label, n) => `<div class="ledger-line"><span>${label}</span><span class="amt">${n}</span></div>`;
+      const still = G.animals.length ? G.animals.map(x => x.name).join(' · ') : 'none — every name went home';
       screen.innerHTML = `<div class="card title-card"><h2>Season's end</h2><div class="grade">${esc(e.title)}</div>
-        <p>${esc(e.text)}</p>
-        <p><b>${s.placed}</b> animals placed · <b>${s.great}</b> great matches · <b>${s.poor}</b> poor ones · <b>${s.returns || 0}</b> came back · <b>${s.replaced || 0}</b> of those placed again · <b>${s.turnedAway}</b> turned away for space · final cash <b>$${G.cash}</b> · reputation <b>${G.rep}</b></p>
+        <p>${esc(e.text)}</p></div>
+        <div class="card"><h3><span class="kick">The season, counted</span>The last register</h3>
+        ${line('Animals placed', s.placed)}
+        ${line('Great matches', s.great || 0)}
+        ${line('Good', s.good || 0)}
+        ${line('Workable', s.workable || 0)}
+        ${line('Shaky', s.shaky || 0)}
+        ${line('Poor', s.poor || 0)}
+        ${line('Came back', s.returns || 0)}
+        ${line('Came back — and placed again', s.replaced || 0)}
+        ${line('Turned away for space', s.turnedAway || 0)}
+        ${line('Final cash', '$' + G.cash)}
+        ${line('Reputation', G.rep)}
+        <p class="soft" style="margin-top:8px">Still in care at the close: ${esc(still)}.</p>
         <button class="big-btn" id="btn-new2" style="max-width:340px;margin:12px auto 0">A new season</button></div>`;
       $('btn-new2').onclick = () => { G = SIM.newGame((Date.now() % 100000) + 7, C); SIM.morningIntake(G, C); G.day = 1; save(); render(); };
       return;
@@ -916,33 +1068,61 @@ const CONTENT = {
         `<button class="ghost-btn" id="btn-close">Close the doors — end adoption hours</button></div>`;
     } else if (G.phase === 'register'){
       panel += G.letters.map(l => `<div class="letter"><div class="from">A letter — ${esc(l.from)}</div>${esc(l.text)}</div>`).join('');
-      const tot = G.dayLedger.reduce((s, l) => s + l.amt, 0);
-      panel += `<div class="card"><span class="stamp stamp-reg">${tot >= 0 ? 'In the black' : 'In the red'}</span><h3><span class="kick">Evening · Day ${G.day}</span>The register</h3>` +
-        G.dayLedger.map(l => `<div class="ledger-line"><span>${esc(l.label)}</span><span class="amt ${l.amt >= 0 ? 'pos' : 'neg'}">${l.amt >= 0 ? '+' : '−'}$${Math.abs(l.amt)}</span></div>`).join('') +
-        `<div class="ledger-total"><span>Day's total</span><span>${tot >= 0 ? '+' : '−'}$${Math.abs(tot)} · cash $${G.cash}</span></div>` +
+      const spendTot = daySpend.reduce((s, l) => s + l.amt, 0);
+      const tot = G.dayLedger.reduce((s, l) => s + l.amt, 0) + spendTot;
+      const cashMorning = G.cash - tot;
+      const amt = l => `<span class="amt ${l.amt >= 0 ? 'pos' : 'neg'}">${l.amt >= 0 ? '+' : '−'}$${Math.abs(l.amt)}</span>`;
+      let lines = `<div class="ledger-line"><span>Cash this morning</span><span class="amt">$${cashMorning}</span></div>`;
+      lines += daySpend.map(l => `<div class="ledger-line"><span>${esc(l.label)}</span>${amt(l)}</div>`).join('');
+      for (const l of G.dayLedger){
+        if (l.label === 'Adoption fees' && dayFeesLines.length){
+          lines += dayFeesLines.map(f => `<div class="ledger-line"><span>${esc(f.label)}</span>${amt(f)}</div>`).join('');
+        } else {
+          lines += `<div class="ledger-line"><span>${esc(l.label)}</span>${amt(l)}</div>`;
+        }
+      }
+      panel += `<div class="card"><span class="stamp stamp-reg">${G.cash >= 100 ? 'In the black' : 'Running close'}</span><h3><span class="kick">Evening · Day ${G.day}</span>The register</h3>` +
+        lines +
+        `<div class="ledger-total"><span>Day's total</span><span>${tot >= 0 ? '+' : '−'}$${Math.abs(tot)}</span></div>` +
+        `<div class="ledger-total"><span>Cash tonight</span><span>$${G.cash}</span></div>` +
         (G.cash < 0 ? '<p class="soft" style="margin-top:8px">The grant covered the season once. The ledger says the season ends here.</p>' : '') +
         `<button class="big-btn" id="btn-next" style="margin-top:10px">${G.day >= SIM.SEASON_DAYS || G.cash < 0 ? 'See how the season ends →' : 'Start day ' + (G.day + 1) + ' →'}</button></div>`;
     }
-    screen.innerHTML = `<div id="main"><div id="board-col">${board(G.phase)}</div><div id="panel-col">${panel}</div></div>`;
+    screen.innerHTML = `<div id="main" class="${G.phase === 'register' ? 'flip' : ''}"><div id="board-col">${board(G.phase)}</div><div id="panel-col">${panel}</div></div>`;
     // wire events
     screen.querySelectorAll('[data-care]').forEach(b => b.onclick = () => {
       const [id, act] = b.dataset.care.split(':');
-      if (SIM.assignCare(G, +id, act)){ sfx.care(); save(); render(); } });
+      const a0 = G.animals.find(x => x.id === +id);
+      const hidBefore = a0 && (a0.hiddenTrait || a0.hidden2);
+      const doneBefore = a0 ? a0.needsDone.length : 0;
+      const vc = a0 && act === 'vet' ? SIM.vetCost(G, a0) : 0;
+      if (SIM.assignCare(G, +id, act)){
+        sfx.care(); toast = '';
+        if (act === 'vet'){
+          daySpend.push({ label: `${a0.name} — ${a0.vetMajor ? 'clinic stay' : 'vet visit'}`, amt: -vc });
+          if (a0.vetMajor) toast = `✓ <b>${esc(a0.name)}</b> is at the clinic tonight — back in the morning, patched. −$${vc}`;
+        } else if (act === 'social' && hidBefore && !(a0.hiddenTrait || a0.hidden2)){
+          toast = `✓ You learned something: <b>${esc(a0.name)}</b> is ${esc(C.TRAIT_LABEL[a0.traits[a0.traits.length - 1]]).toLowerCase()}.`;
+        }
+        if (!toast && a0.needsDone.length > doneBefore){
+          const nd = a0.needsDone[a0.needsDone.length - 1];
+          toast = `✓ <b>${esc(a0.name)}</b>'s ${esc(C.NEED_LABEL[nd]).toLowerCase()} is done — one less thing between them and a home.`;
+        }
+        save(); render();
+      } });
     screen.querySelectorAll('[data-pick-visitor]').forEach(el => el.onclick = () => {
-      const id = +el.dataset.pickVisitor; if (id){ sfx.tap(); selVisitor = id; render(); } });
+      const id = +el.dataset.pickVisitor; if (id){ sfx.tap(); toast = ''; deskNote = ''; selVisitor = selVisitor === id ? null : id; render(); } });
     screen.querySelectorAll('[data-pick-animal]').forEach(el => el.onclick = () => {
-      sfx.tap(); selAnimal = +el.dataset.pickAnimal; render(); });
+      sfx.tap(); toast = ''; const id = +el.dataset.pickAnimal; selAnimal = selAnimal === id ? null : id; render(); });
     const bh = $('btn-hire'); if (bh) bh.onclick = () => { if (SIM.hire(G)){ sfx.cash(); toast = `✓ <b>${esc(G.staff[G.staff.length - 1].name)}</b> joins the team.`; save(); render(); } };
     screen.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
-      if (SIM.buyUpgrade(G, b.dataset.buy)){ sfx.cash(); toast = '✓ <b>Built.</b> The shelter is bigger than it was this morning.'; save(); render(); } });
-    const bo = $('btn-open'); if (bo) bo.onclick = () => { sfx.page(); SIM.openDoors(G, C); selVisitor = null; selAnimal = null; toast = ''; save(); render(); };
-    const bc2 = $('btn-close'); if (bc2) bc2.onclick = () => { sfx.page(); SIM.closeDay(G, C); toast = ''; save(); render(); };
-    const bn = $('btn-next'); if (bn) bn.onclick = () => { sfx.page(); SIM.nextDay(G, C); selVisitor = null; selAnimal = null; toast = ''; save(); render(); };
-    const ba = $('btn-adopt'); if (ba) ba.onclick = () => {
-      const res = SIM.adopt(G, C, selAnimal, selVisitor);
-      if (res){ sfx.adopt(); const a = res; toast = `✓ <b>Matched.</b> Fee $${res.fee} — ${res.quality === 'great' ? 'and you can feel it: this one will hold.' : res.quality === 'good' ? 'a good, honest match.' : res.quality === 'workable' ? 'workable. The letter in a few days will tell the rest.' : 'your gut says this one strains. The letter will say more.'}`;
-        if (res.pair) toast += ` And <b>${esc(res.pair)}</b> went too — small animals place in pairs here (+$${res.pairFee}).`;
-        selAnimal = null; save(); render(); } };
+      const cashB = G.cash;
+      const def = C.UPGRADE_DEFS.find(d => d.key === b.dataset.buy);
+      if (SIM.buyUpgrade(G, b.dataset.buy)){ sfx.cash(); daySpend.push({ label: def ? def.label : 'Improvements', amt: -(cashB - G.cash) }); toast = '✓ <b>Built.</b> The shelter is bigger than it was this morning.'; save(); render(); } });
+    const bo = $('btn-open'); if (bo) bo.onclick = doOpen;
+    const bc2 = $('btn-close'); if (bc2) bc2.onclick = doClose;
+    const bn = $('btn-next'); if (bn) bn.onclick = doNext;
+    const ba = $('btn-adopt'); if (ba) ba.onclick = doAdopt;
   }
 
   G = { phase: 'title' };
