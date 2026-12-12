@@ -274,12 +274,11 @@
     line-height:1.15; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .desk-btn{ flex:none; border:2px solid var(--pen); background:var(--paper); color:var(--pen); border-radius:999px;
     font-family:var(--hand); font-weight:700; font-size:14px; padding:4px 12px 5px; box-shadow:0 2px 5px rgba(60,40,15,.3); }
-  .grid-wrap{ flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; }
-  .grid-sec{ display:flex; flex-direction:column; min-height:0; }
-  .grid-sec.ken{ flex:2.3; } .grid-sec.hut{ flex:0.85; }
+  .grid-wrap{ flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+  .grid-sec{ display:flex; flex-direction:column; flex:none; }
   .grid-label{ flex:none; font-family:var(--hand); font-size:12.5px; font-weight:700; color:#FFF3D8;
     text-shadow:0 1px 2px rgba(90,55,15,.55); margin:0 0 3px 2px; }
-  .kgrid{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .kgrid{ flex:none; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
   .tile{ background:#FFF; border-radius:3px; padding:4px 4px 3px; text-align:center; position:relative;
     box-shadow:0 3px 6px rgba(60,40,15,.3); display:flex; flex-direction:column; align-items:center;
     overflow:hidden; cursor:pointer; min-height:0; }
@@ -349,7 +348,6 @@
     .sign h1{ font-size:19px; }
     .sign .sub{ display:none; }
     .stats-row{ margin-top:0; flex:1; }
-    .grid-sec.ken{ flex:1.9; } .grid-sec.hut{ flex:1; }
     .mid-row{ flex-direction:row; }
     .board-zone{ flex:1.3 1 0; }
     .sheet{ position:static; flex:1 1 0; max-height:none; }
@@ -1056,10 +1054,15 @@ const CONTENT = {
   }
   function gridSection(list, total, label, cls){
     const cols = (window.innerWidth >= 820 && window.innerWidth > window.innerHeight) ? 8 : 4;
-    const rows = Math.max(1, Math.ceil(total / cols));
+    // The board grows as the shelter does: animals plus a couple of spare
+    // slots, rounded up to whole rows — never a wall of empty tiles.
+    const shown = Math.min(total, Math.max(cols, Math.ceil((list.length + 2) / cols) * cols));
+    const rows = Math.max(1, Math.ceil(shown / cols));
+    const land = cols === 8;
+    const rowH = cls === 'ken' ? (land ? 86 : 106) : (land ? 74 : 90);
     let cells = list.map((a, i) => tile(a, i)).join('');
-    for (let i = list.length; i < total; i++) cells += '<div class="tile empty">empty</div>';
-    return `<div class="grid-sec ${cls}"><div class="grid-label">${label}</div><div class="kgrid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}</div></div>`;
+    for (let i = list.length; i < shown; i++) cells += '<div class="tile empty">empty</div>';
+    return `<div class="grid-sec ${cls}"><div class="grid-label">${label}</div><div class="kgrid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},${rowH}px)">${cells}</div></div>`;
   }
   function boardZone(){
     const big = G.animals.filter(a => !SIM.isSmall(a.species));
