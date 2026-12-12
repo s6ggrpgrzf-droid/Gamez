@@ -239,12 +239,13 @@ const SIM = (() => {
     if (chance(g, 0.34)) needs.push('vet');
     const vetMajor = needs.includes('vet') && chance(g, 0.3);
     if (chance(g, 0.42)) needs.push(pick(g, ['training', 'social']));
-    if (needs.length === 0 && chance(g, 0.4)) needs.push(pick(g, ['training', 'social']));
+    if (needs.length === 0) needs.push(pick(g, ['training', 'social']));
+    const hidden2 = sp === 'cat' && chance(g, 0.6) ? traits.splice(ri(g, traits.length), 1)[0] : null;
     return {
-      id, species: sp, name: pick(g, C.NAMES[sp]), sex: chance(g, 0.5) ? 'female' : 'male',
+      id, species: sp, name: pick(g, C.NAMES[sp]), sex: chance(g, 0.5) ? 'female' : 'male', hidden2,
       age: pick(g, ['young', 'adult', 'adult', 'senior']),
       coat: ri(g, 6), traits: [t1], hiddenTrait: t2,
-      story: pick(g, C.STORIES), needs, needsDone: [], vetMajor, atClinic: false,
+      story: pick(g, C.STORIES), needs, needsDone: [], needWork: {}, vetMajor, atClinic: false,
       careBoost: 0, daysHere: 0, intakeDay: g.day, returned: 0, returnCause: null, returnCauseKey: null, careToday: null,
     };
   }
@@ -256,12 +257,12 @@ const SIM = (() => {
   function isReady(a){ return !a.atClinic && a.needsDone.length >= a.needs.length && readiness(a) >= 55; }
 
   function newGame(seed, C){
-    const g = { seed, rngS: (seed >>> 0) || 1, day: 1, phase: 'title', cash: 420, rep: 50,
+    const g = { v: 2, seed, rngS: (seed >>> 0) || 1, day: 1, phase: 'title', cash: 420, rep: 50,
       kennels: 12, hutches: 4, animals: [], visitors: [], nextId: 1,
       careLeft: CARE_HOURS, dayFees: 0, dayLedger: [], followUps: [], letters: [],
       staff: [ { name: 'Rosa Almeida', hand: 'socializer', wage: 28, note: 'Nine years here. The cats vote for her daily.' },
                { name: 'Marcus Bell', hand: 'trainer', wage: 27, note: 'Former sheepdog man. Patience you can set a watch by.' } ],
-      candidate: null, upgrades: { ken: 0, hut: 0, quiet: false, yard: false },
+      candidate: null, upgrades: { ken: 0, hut: 0, quiet: false, yard: false }, friendName: null, friendBonus: 0, waitNote: 0,
       morningReport: [], pendingReturns: [], stats: { placed: 0, great: 0, good: 0, shaky: 0, poor: 0, turnedAway: 0, vetVisits: 0, returns: 0, replaced: 0 },
       over: false, rescued: false };
     // Opening residents: a shelter never opens empty.
@@ -310,13 +311,16 @@ const SIM = (() => {
     if (g.day === 5) g.morningReport.push('Word from the vet: the first litters of the year are being born under porches all over the county. <b>Kitten season is coming.</b>');
     if (g.day === 6) g.morningReport.push('<b>Kitten season.</b> For the next few days, most of what arrives at the door will be small, loud, and feline.');
     if (g.day === 13) g.morningReport.push('The county called: a hoarding case on Miller Road goes before a judge this week. If it breaks the animals\' way, <b>a van could arrive on day 15</b> — worth having kennels ready.');
+    if (g.day === 14) g.morningReport.push('A letter from the landlord, in a envelope that feels heavier than paper: <b>the building re-lets at a higher rate from day 16</b> — $22 a day instead of $14. It is not personal. It is also not nothing.');
     if (g.day === 18) g.morningReport.push('The Gazette is running the shelter on the front page this weekend: <b>Clear-the-Shelter Days, days 20–21</b> — half fees, the whole town invited. It will be busy. It is meant to be.');
     if (g.day === 20) g.morningReport.push('<b>Clear-the-Shelter Day One.</b> Half fees, extra visitors, and the Gazette photographer keeps apologising to the cats.');
     if (g.day === 21) g.morningReport.push('<b>Clear-the-Shelter Day Two.</b> The jar by the door is already heavier than it looks.');
     if (g.day === 25) g.morningReport.push('A letter from the county: <b>the inspector comes tomorrow.</b> Whatever state the house is in is the state they will see.');
     if (g.day === 26){
-      if (g.rep >= 55){ g.cash += 150; g.morningReport.push('<b>The inspector came, saw, and wrote it up kindly.</b> A county grant of $150 arrives with the report — "a house run on knowledge of its animals."'); }
-      else { g.choresToday = true; g.morningReport.push('<b>The inspector’s report is fair, and it stings:</b> the isolation room wants a deep clean before anything else. Two care hours today go to the mop. The animals, at least, were all "known by name," which the report calls the whole point.'); }
+      if (g.rep >= 70){ g.cash += 200; g.morningReport.push('<b>The inspector came, saw, and wrote it up glowingly.</b> A county grant of $200 arrives with the report — "the standard other shelters will be measured against."'); }
+      else if (g.rep >= 55){ g.cash += 150; g.morningReport.push('<b>The inspector came, saw, and wrote it up kindly.</b> A county grant of $150 arrives with the report — "a house run on knowledge of its animals."'); }
+      else if (g.rep >= 40){ g.morningReport.push('<b>The inspector came, saw, and filed a report with nothing much in it either way.</b> No grant, no orders. The house is simply advised to keep its name good.'); }
+      else { g.choresToday = true; g.morningReport.push('<b>The inspector\u2019s report is fair, and it stings:</b> the isolation room wants a deep clean before anything else. Two care hours today go to the mop. The animals, at least, were all "known by name," which the report calls the whole point.'); }
     }
     for (const a of g.animals){ a.daysHere++; a.careToday = null; }
     // Follow-ups that come due today ride along with the morning.
@@ -327,7 +331,7 @@ const SIM = (() => {
         g.letters.push({ from: f.from, text: f.text, gift }); }
       else if (f.kind === 'check'){
         if (chance(g, f.prob)){ g.pendingReturns.push(f);
-          g.letters.push({ from: f.from, text: (C.RETURN_TEXT[f.causeKey] || C.RETURN_TEXT.fallback).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
+          g.letters.push({ from: f.from, text: (f.reveal ? f.reveal + ' ' : '') + (C.RETURN_TEXT[f.causeKey] || C.RETURN_TEXT.fallback).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
         else if (f.quality === 'workable'){ g.letters.push({ from: f.from, text: pick(g, C.LETTERS_SETTLING).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
         else { g.rep = Math.min(100, g.rep + 1);
           g.letters.push({ from: f.from, text: pick(g, C.LETTERS_HELD).replace('{A}', f.animal.name).replace('{V}', f.adopter), gift: 0 }); }
@@ -343,9 +347,11 @@ const SIM = (() => {
         g.morningReport.push(`<b>${a.name}</b> is coming back to us, but there's no room tonight — our partner shelter is keeping them safe until a space opens.`); }
       else {
         if (a.hiddenTrait){ a.traits.push(a.hiddenTrait); a.hiddenTrait = null; }
+        if (a.hidden2){ a.traits.push(a.hidden2); a.hidden2 = null; }
         a.careBoost = Math.max(0, a.careBoost - 25);
         if (!a.needs.includes('social')) a.needs.push('social');
         a.needsDone = a.needsDone.filter(n => n !== 'social');
+        if (a.needWork) delete a.needWork.social;
         a.returned = (a.returned || 0) + 1; a.returnCause = f.causeText; a.returnCauseKey = f.causeKey;
         a.careToday = null; a.intakeDay = g.day;
         g.animals.push(a); g.stats.returns++; g.rep = Math.max(0, g.rep - 2);
@@ -372,6 +378,14 @@ const SIM = (() => {
           ? `<b>${a.name}</b> the ${C.SPECIES_LABEL[a.species]} came in with the Miller Road van. Forty animals, one house — the county thanks this shelter by name.`
           : `<b>${a.name}</b> the ${C.SPECIES_LABEL[a.species]} arrived — ${a.story}.`); }
     }
+    if (g.waitNote){ g.morningReport.push(`${g.waitNote} people went home unserved yesterday. Nobody blames a full desk, but word travels the way it travels. (Reputation −1.)`); g.waitNote = 0; }
+    if (g.friendName){ g.morningReport.push(`A friend of <b>${g.friendName}</b> is coming by today — a good match travels. Expect one more visitor than usual.`); g.friendBonus = 1; g.friendName = null; }
+    // Some mornings an animal simply wakes up unwell.
+    if (g.animals.length && chance(g, 0.22)){
+      const cand = g.animals.filter(a => !a.atClinic && !a.needs.includes('vet') && !a.needsDone.includes('vet'));
+      if (cand.length){ const a = pick(g, cand); a.needs.push('vet'); if (chance(g, 0.2)) a.vetMajor = true;
+        g.morningReport.push(`<b>${a.name}</b> woke up ${pick(g, ['limping a little', 'off their food', 'with one hot ear', 'not themselves at all'])} — the vet should have a look today.`); }
+    }
     if (g.morningReport.length === 0) g.morningReport.push('A quiet night. Nobody new at the door — the residents slept in.');
     for (const a of g.animals){ if (a.atClinic){ a.atClinic = false; if (!a.needsDone.includes('vet')) a.needsDone.push('vet');
         a.careBoost += 6; g.morningReport.push(`<b>${a.name}</b> is back from the clinic — groggy, patched, and entirely fine.`); }
@@ -390,12 +404,19 @@ const SIM = (() => {
       if (a.vetMajor){ a.atClinic = true; }
       else { a.needsDone.push('vet'); a.careBoost += 4; } }
     else if (action === 'train'){ if (!a.needs.includes('training') || a.needsDone.includes('training')) return false;
-      a.needsDone.push('training'); a.careBoost += 4 + (hasHand(g, 'trainer') ? 6 : 0) + (g.upgrades.yard ? 8 : 0); }
-    else if (action === 'social'){ if (a.needs.includes('social') && !a.needsDone.includes('social')) a.needsDone.push('social');
+      a.needWork = a.needWork || {}; a.needWork.training = (a.needWork.training || 0) + 1;
+      if (a.needWork.training >= 2) a.needsDone.push('training');
+      a.careBoost += 4 + (hasHand(g, 'trainer') ? 6 : 0) + (g.upgrades.yard ? 8 : 0); }
+    else if (action === 'social'){
+      if (a.needs.includes('social') && !a.needsDone.includes('social')){
+        a.needWork = a.needWork || {}; a.needWork.social = (a.needWork.social || 0) + 1;
+        if (a.needWork.social >= 2) a.needsDone.push('social'); }
       if (a.hiddenTrait){ a.traits.push(a.hiddenTrait); a.hiddenTrait = null; }
+      else if (a.hidden2){ a.traits.push(a.hidden2); a.hidden2 = null; }
       a.careBoost += 6 + (hasHand(g, 'socializer') ? 6 : 0); }
     else if (action === 'rest'){ a.careBoost += 5; }
     else return false;
+    if (a.species === 'dog') a.careBoost += 2;
     a.careToday = action; g.careLeft--;
     return true;
   }
@@ -406,10 +427,20 @@ const SIM = (() => {
                    otherPets: chance(g, 0.3), energy: chance(g, 0.5) ? 'calm' : 'active' };
     const wants = chance(g, 0.45) ? 'any' : speciesRoll(g);
     const secret = chance(g, 0.5) ? pick(g, ['night-shift', 'first-pet', 'experienced', 'yard', 'home-all-day', 'travels']) : null;
-    return { id, name: pick(g, C.PEOPLE), life, wants, note: pick(g, C.VISITOR_NOTES), secret, done: false };
+    const truth = chance(g, 0.22) ? pick(g, ['hours', 'grandkids', 'energy', 'pets']) : null;
+    return { id, name: pick(g, C.PEOPLE), life, wants, note: pick(g, C.VISITOR_NOTES), secret, truth, done: false };
+  }
+  function trueLife(v){
+    const L = Object.assign({}, v.life);
+    if (v.truth === 'hours') L.hoursAway = Math.min(11, L.hoursAway + 3);
+    else if (v.truth === 'grandkids') L.kids = true;
+    else if (v.truth === 'energy') L.energy = 'calm';
+    else if (v.truth === 'pets') L.otherPets = true;
+    return L;
   }
   function openDoors(g, C){
-    const count = 2 + Math.floor(g.rep / 34) + (chance(g, 0.4) ? 1 : 0) + (seasonEvent(g) === 'clearance' ? 2 : 0);
+    const count = 2 + Math.floor(g.rep / 34) + (chance(g, 0.4) ? 1 : 0) + (seasonEvent(g) === 'clearance' ? 2 : 0) + (g.friendBonus || 0);
+    g.friendBonus = 0;
     g.visitors = []; for (let i = 0; i < count; i++) g.visitors.push(genVisitor(g, C, i + 1));
     g.dayFees = 0; g.letters = []; g.phase = 'open'; return g;
   }
@@ -480,35 +511,52 @@ const SIM = (() => {
     else if (quality === 'shaky'){ g.stats.shaky++; g.rep = Math.max(0, g.rep - 2); }
     else { g.stats.poor++; g.rep = Math.max(0, g.rep - 5); }
     const when = Math.min(g.day + 4, SEASON_DAYS);
-    if (quality === 'great' || quality === 'good'){
+    if (quality === 'great' && !g.friendName) g.friendName = v.name;
+    // What the desk saw is the stated life. What the animal goes home to is the true one.
+    const trueFit = v.truth ? fitFor(a, Object.assign({}, v, { life: trueLife(v) }), C) : fit;
+    if (trueFit.score >= 62){
       const gift = quality === 'great' && chance(g, 0.55) ? 20 + ri(g, 40) : 0;
       g.followUps.push({ day: when, kind: 'happy', from: `${v.name} & ${a.name}`, gift,
         text: pick(g, C.LETTERS_HAPPY).replace('{A}', a.name).replace('{V}', v.name) + (gift ? ` They tucked $${gift} into the donation jar.` : '') });
     } else {
-      // The match goes out the door — and the season will hear how it held.
-      const negs = fit.lines.filter(l => !l.good).sort((x, y) => x.pts - y.pts);
+      const negs = trueFit.lines.filter(l => !l.good).sort((x, y) => x.pts - y.pts);
       const cause = negs.length ? negs[0] : { k: 'none', text: 'No single reason — the fit just never settled.' };
-      let prob = quality === 'workable' ? 0.25 : quality === 'shaky' ? 0.45 : 0.65;
+      let prob = trueFit.score >= 45 ? 0.25 : trueFit.score >= 30 ? 0.45 : 0.65;
       if (v.secret === 'experienced') prob *= 0.5;
       if (v.secret === 'first-pet') prob = Math.min(0.85, prob * 1.3);
       const snapshot = JSON.parse(JSON.stringify(a));
       g.followUps.push({ day: when, kind: 'check', quality, prob, animal: snapshot,
-        adopter: v.name, from: `${v.name} & ${a.name}`, causeKey: cause.k, causeText: cause.text });
+        adopter: v.name, from: `${v.name} & ${a.name}`, causeKey: cause.k, causeText: cause.text,
+        reveal: v.truth ? C.TRUTH_TEXT[v.truth] : null });
     }
     g.animals = g.animals.filter(x => x.id !== animalId);
     v.done = true;
-    return { fee, quality, fit };
+    let pair = null, pairFee = 0;
+    if (isSmall(a.species)){
+      const partner = g.animals.find(x => x.species === a.species && isReady(x));
+      if (partner && chance(g, 0.5)){
+        pairFee = Math.round(FEES[a.species] / 2); if (clearance) pairFee = Math.round(pairFee / 2);
+        g.cash += pairFee; g.dayFees += pairFee; g.stats.placed++;
+        g.animals = g.animals.filter(x => x.id !== partner.id);
+        pair = partner.name;
+      }
+    }
+    return { fee, quality, fit, pair, pairFee };
   }
 
   function closeDay(g, C){
     const lines = [];
+    const unserved = (g.visitors || []).filter(v => !v.done).length;
+    if (unserved >= 2 && (g.dayFees > 0 || g.animals.some(a => isReady(a)))){ g.rep = Math.max(0, g.rep - 1); g.waitNote = unserved; }
     if (g.dayFees > 0) lines.push({ label: 'Adoption fees', amt: g.dayFees });
     let food = 0; for (const a of g.animals) food += FOOD[a.species];
     if (food > 0){ lines.push({ label: `Food & litter (${g.animals.length} in care)`, amt: -food }); g.cash -= food; }
     const wz = wages(g); lines.push({ label: `Staff wages (${g.staff.length} on the team)`, amt: -wz }); g.cash -= wz;
     lines.push({ label: 'Utilities & laundry', amt: -UTILITIES }); g.cash -= UTILITIES;
+    const rent = g.day >= 16 ? 22 : 14;
+    lines.push({ label: g.day >= 16 ? 'Rent (new rate)' : 'Rent', amt: -rent }); g.cash -= rent;
     if (seasonEvent(g) === 'clearance'){ lines.push({ label: 'Clear-the-shelter weekend jar', amt: 40 }); g.cash += 40; }
-    if (chance(g, Math.min(0.75, 0.2 + g.rep / 160))){ const d = 10 + ri(g, 45);
+    if (chance(g, Math.min(0.7, 0.08 + g.rep / 150))){ const d = 10 + ri(g, 45);
       lines.push({ label: 'Donation jar & online gifts', amt: d }); g.cash += d; }
     g.dayLedger = lines; g.phase = 'register';
     if (g.cash < 0 && !g.rescued){ g.rescued = true;
@@ -523,16 +571,16 @@ const SIM = (() => {
   function ending(g){
     const s = g.stats;
     if (g.cash < 0) return { title: 'The doors close', text: 'The money ran out before the season did. The remaining animals transfer to our partner shelter — every one of them safe, every one of them still waiting. It is the ending nobody here wanted, and the ledger is the ledger.' };
-    if (s.placed >= 22 && g.rep >= 65) return { title: 'The shelter everyone trusts', text: 'By the last day of the season, people were driving in from two counties over — not because the kennels were the newest, but because the matches held. That is the whole secret of this place, and you ran it like you knew.' };
-    if ((s.replaced || 0) >= 2) return { title: 'Second chances, kept', text: 'The animals who came back are the ones this season will be remembered for. Each one was read more carefully the second time, and sent out to the home they had needed all along. Anyone can place an easy dog. This shelter placed the returned ones.' };
+    if (s.placed >= 26 && g.rep >= 72) return { title: 'The shelter everyone trusts', text: 'By the last day of the season, people were driving in from two counties over — not because the kennels were the newest, but because the matches held. That is the whole secret of this place, and you ran it like you knew.' };
+    if ((s.replaced || 0) >= 3) return { title: 'Second chances, kept', text: 'The animals who came back are the ones this season will be remembered for. Each one was read more carefully the second time, and sent out to the home they had needed all along. Anyone can place an easy dog. This shelter placed the returned ones.' };
     if (s.great >= 10) return { title: 'The matchmakers', text: 'Ask around town and people do not say the shelter is cheap, or fast, or new. They say: they will know your life and hand you the right animal. Ten great matches in a season is not luck. It is a practice.' };
-    if (s.placed >= 14) return { title: 'A good season\'s work', text: 'The board emptied and filled and emptied again, and most of the names on it went home to stay. The ones still here are fed, known, and waiting — which is not nothing. Around here, it\'s most of everything.' };
+    if (s.placed >= 18) return { title: 'A good season\'s work', text: 'The board emptied and filled and emptied again, and most of the names on it went home to stay. The ones still here are fed, known, and waiting — which is not nothing. Around here, it\'s most of everything.' };
     return { title: 'A quiet season', text: 'Not every season is a story. The animals were fed, the doors stayed open, and a few good matches were made. The work is the work, and it was done with care.' };
   }
 
   return { rngNext, ri, pick, chance, newGame, morningIntake, assignCare, openDoors, fitFor, adopt,
            closeDay, nextDay, ending, readiness, isReady, occupancy, isSmall,
-           hasHand, wages, careHours, vetCost, genCandidate, hire, buyUpgrade, seasonEvent,
+           hasHand, wages, careHours, vetCost, genCandidate, hire, buyUpgrade, seasonEvent, trueLife,
            SEASON_DAYS, FEES, FOOD, VET_COST, CARE_HOURS };
 })();
 /*SIM-END*/
@@ -588,6 +636,12 @@ const CONTENT = {
     { key: 'quiet', label: 'The quiet room', costs: [220], text: 'A calm room off the corridor. Shy animals settle measurably faster.' },
     { key: 'yard', label: 'The training yard', costs: [200], text: 'Fenced grass out back. Training sessions out there count double.' },
   ],
+  TRUTH_TEXT: {
+    hours: 'About those hours away: they were longer than the counter was told.',
+    grandkids: 'About that quiet house: three grandchildren spend every weekend in it, at full volume.',
+    energy: 'About that active household: it mostly watches television, at length, every evening.',
+    pets: 'About the no-other-pets: there is a cat. There is very much a cat.',
+  },
   SECRET_LABEL: { 'night-shift': 'works nights and sleeps days', 'first-pet': 'has never had a pet before',
     'experienced': 'has adopted before, more than once', 'yard': 'has a proper fenced yard',
     'home-all-day': 'is home nearly all day', 'travels': 'travels for work, a week at a time' },
@@ -684,7 +738,30 @@ const CONTENT = {
   document.addEventListener('pointerdown', () => { if (soundOn) ac(); }, { once: true });
 
   function save(){ try { localStorage.setItem(SKEY, JSON.stringify(G)); } catch (e) {} }
-  function load(){ try { const raw = localStorage.getItem(SKEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function migrate(g){
+    if (!g || typeof g !== 'object') return null;
+    g.v = 2;
+    if (!Array.isArray(g.staff)) g.staff = [ { name: 'Rosa Almeida', hand: 'socializer', wage: 28, note: 'Nine years here. The cats vote for her daily.' }, { name: 'Marcus Bell', hand: 'trainer', wage: 27, note: 'Former sheepdog man. Patience you can set a watch by.' } ];
+    if (g.candidate === undefined) g.candidate = null;
+    if (!g.upgrades) g.upgrades = { ken: 0, hut: 0, quiet: false, yard: false };
+    if (!Array.isArray(g.pendingReturns)) g.pendingReturns = [];
+    if (!Array.isArray(g.followUps)) g.followUps = [];
+    if (g.friendName === undefined) g.friendName = null;
+    if (g.friendBonus === undefined) g.friendBonus = 0;
+    if (g.waitNote === undefined) g.waitNote = 0;
+    if (g.stats){ if (g.stats.returns === undefined) g.stats.returns = 0; if (g.stats.replaced === undefined) g.stats.replaced = 0; }
+    for (const a of (g.animals || [])){
+      if (!a.needWork) a.needWork = {};
+      if (a.atClinic === undefined) a.atClinic = false;
+      if (a.vetMajor === undefined) a.vetMajor = false;
+      if (a.returned === undefined) a.returned = 0;
+      if (a.returnCause === undefined) a.returnCause = null;
+      if (a.returnCauseKey === undefined) a.returnCauseKey = null;
+      if (a.hidden2 === undefined) a.hidden2 = null;
+    }
+    return g;
+  }
+  function load(){ try { const raw = localStorage.getItem(SKEY); return raw ? migrate(JSON.parse(raw)) : null; } catch (e) { return null; } }
 
   function renderStats(){
     if (!G || G.phase === 'title'){ statsEl.innerHTML = ''; return; }
@@ -702,8 +779,10 @@ const CONTENT = {
     const ready = SIM.isReady(a), rd = SIM.readiness(a);
     const chips = [];
     for (const t of a.traits) chips.push(`<span class="chip">${esc(C.TRAIT_LABEL[t])}</span>`);
-    if (a.hiddenTrait) chips.push('<span class="chip known">Still learning…</span>');
-    for (const n of a.needs) if (!a.needsDone.includes(n)) chips.push(`<span class="chip need">${esc(C.NEED_LABEL[n])}</span>`);
+    if (a.hiddenTrait || a.hidden2) chips.push('<span class="chip known">Still learning…</span>');
+    for (const n of a.needs) if (!a.needsDone.includes(n)){
+      const w = (a.needWork && a.needWork[n]) || 0;
+      chips.push(`<span class="chip need">${esc(C.NEED_LABEL[n])}${w ? ' · halfway' : ''}</span>`); }
     if (a.returned) chips.push(`<span class="chip need">Came back ×${a.returned} — choosy now</span>`);
     if (ready) chips.push('<span class="chip ready-chip">Ready to adopt</span>');
     let care = '';
@@ -727,6 +806,7 @@ const CONTENT = {
       <span class="photo" style="background:${PASTELS[a.coat % PASTELS.length]}">${face(a)}</span>
       <div class="kname">${esc(a.name)}</div>
       <div class="kmeta">${C.SPECIES_LABEL[a.species]} · ${a.age} · ${a.sex === 'female' ? '♀' : '♂'}</div>
+      <div class="kmeta" style="font-style:italic">${esc(a.story)}</div>
       <div class="readybar"><i style="width:${rd}%"></i></div>
       <div class="readylabel">${ready ? 'Ready for a home' : 'Settling in — ' + rd + '%'}</div>
       <div class="chips">${chips.join('')}</div>${tapEnd}${care}</div>`;
@@ -769,7 +849,8 @@ const CONTENT = {
     const lines = fit.lines.map(l => `<div class="fit-line ${l.good ? 'good' : 'bad'}"><span class="mark">${l.good ? '+' : '−'}</span><span>${esc(l.text)}</span></div>`).join('');
     return `<div class="card"><h3><span class="kick">The match</span>${esc(a.name)} → ${esc(v.name)}</h3>
       ${v.secret ? `<p class="soft">You learned at the counter: ${esc(v.name.split(' ')[0])} <b>${esc(C.SECRET_LABEL[v.secret])}</b> — it's in the scoring below.</p>` : ''}
-      <div style="display:flex;align-items:baseline;gap:10px"><span class="fit-score">${fit.score}</span><span class="fit-word" style="color:${fit.score >= 62 ? 'var(--sage-d)' : fit.score >= 45 ? 'var(--terra-d)' : '#B03A2E'}">${fit.word}</span></div>
+      <div style="display:flex;align-items:center;gap:12px"><span class="fit-score">${fit.score >= 80 ? 'A' : fit.score >= 62 ? 'B' : fit.score >= 45 ? 'C' : fit.score >= 30 ? 'D' : 'F'}</span><span class="fit-word" style="color:${fit.score >= 62 ? 'var(--sage-d)' : fit.score >= 45 ? 'var(--terra-d)' : '#B03A2E'}">${fit.word}</span></div>
+      <p class="soft">The grade is the desk's honest read of the paperwork. What no form can hold is the life as it's actually lived — the letters, a few days on, tell that part.</p>
       ${lines}
       <p class="soft" style="margin-top:8px">Adoption fee $${SIM.FEES[a.species]}${fit.score >= 80 ? ' — a match this good often adds a donation on top.' : ''}</p>
       ${ready ? `<button class="big-btn green" id="btn-adopt">Make the match</button>`
@@ -830,9 +911,9 @@ const CONTENT = {
         <button class="big-btn" id="btn-open">Open the doors →</button></div>`;
       panel += staffCard() + buildingCard();
     } else if (G.phase === 'open'){
-      panel += `<div class="card"><h3><span class="kick">Adoption hours</span>At the desk</h3>` +
+      panel += fitPanel() + `<div class="card"><h3><span class="kick">Adoption hours</span>At the desk</h3>` +
         G.visitors.map(visitorCard).join('') +
-        `<button class="ghost-btn" id="btn-close">Close the doors — end adoption hours</button></div>` + fitPanel();
+        `<button class="ghost-btn" id="btn-close">Close the doors — end adoption hours</button></div>`;
     } else if (G.phase === 'register'){
       panel += G.letters.map(l => `<div class="letter"><div class="from">A letter — ${esc(l.from)}</div>${esc(l.text)}</div>`).join('');
       const tot = G.dayLedger.reduce((s, l) => s + l.amt, 0);
@@ -860,6 +941,7 @@ const CONTENT = {
     const ba = $('btn-adopt'); if (ba) ba.onclick = () => {
       const res = SIM.adopt(G, C, selAnimal, selVisitor);
       if (res){ sfx.adopt(); const a = res; toast = `✓ <b>Matched.</b> Fee $${res.fee} — ${res.quality === 'great' ? 'and you can feel it: this one will hold.' : res.quality === 'good' ? 'a good, honest match.' : res.quality === 'workable' ? 'workable. The letter in a few days will tell the rest.' : 'your gut says this one strains. The letter will say more.'}`;
+        if (res.pair) toast += ` And <b>${esc(res.pair)}</b> went too — small animals place in pairs here (+$${res.pairFee}).`;
         selAnimal = null; save(); render(); } };
   }
 
