@@ -735,7 +735,6 @@ const CONTENT = {
   function face(a, size){
     const c = COATS[a.coat % COATS.length], d = COATS_D[a.coat % COATS_D.length], s = size || 54;
     const dark = '#2E2A24', pink = '#C97B84';
-    const MUZZLE = 'M34 44 Q50 38 66 44 Q65 64 59 75 Q50 82 41 75 Q35 64 34 44 Z';
     const traits = a.traits || [];
     const eye = (x, y, r, iris) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${dark}"/><circle cx="${x}" cy="${y}" r="${r * 0.76}" fill="${iris}"/><circle cx="${x}" cy="${y}" r="${r * 0.4}" fill="${dark}"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.24}" fill="#FFFDF6"/>`;
     let out = '';
@@ -743,60 +742,74 @@ const CONTENT = {
       const flop = a.coat % 2 === 0;
       const earL = a.coat % 3 === 1 ? d : c, earR = a.coat % 3 === 2 ? d : c;
       out += flop
-        ? `<path d="M28 20 Q6 26 8 56 Q9 76 20 78 Q30 62 30 34 Q30 24 28 20 Z" fill="${earL}"/><path d="M72 20 Q94 26 92 56 Q91 76 80 78 Q70 62 70 34 Q70 24 72 20 Z" fill="${earR}"/>`
-        : `<path d="M27 30 L19 4 L49 18 Z" fill="${earL}"/><path d="M73 30 L81 4 L51 18 Z" fill="${earR}"/>`;
-      out += `<ellipse cx="50" cy="52" rx="32" ry="30" fill="${c}"/>`;
-      if (a.coat % 3 === 2) out += `<ellipse cx="65" cy="42" rx="11" ry="9" fill="${d}" opacity=".8"/>`;
-      if (a.coat % 3 === 0) out += `<ellipse cx="33" cy="33" rx="5.5" ry="3.6" fill="${d}" opacity=".55"/><ellipse cx="67" cy="33" rx="5.5" ry="3.6" fill="${d}" opacity=".55"/>`;
-      out += `<path d="${MUZZLE}" fill="rgba(255,246,232,.42)"/>`;
-      if (a.age === 'senior') out += `<path d="${MUZZLE}" fill="rgba(245,245,240,.4)"/>`;
-      out += eye(33, 43, 6.4, '#7A4A22') + eye(67, 43, 6.4, '#7A4A22');
-      out += `<ellipse cx="50" cy="68" rx="10" ry="7" fill="${dark}"/><path d="M43 66 q2.5 -2.5 5 0 M52 66 q2.5 -2.5 5 0" stroke="rgba(255,246,232,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 62 v3" stroke="rgba(255,246,232,.35)" stroke-width="1.6" stroke-linecap="round"/>`;
-      out += `<circle cx="40" cy="62" r="1" fill="rgba(46,42,36,.4)"/><circle cx="37" cy="66" r="1" fill="rgba(46,42,36,.4)"/><circle cx="60" cy="62" r="1" fill="rgba(46,42,36,.4)"/><circle cx="63" cy="66" r="1" fill="rgba(46,42,36,.4)"/>`;
-      out += `<path d="M50 75 v3 M50 78 q-4 3.5 -8 1.5 M50 78 q4 3.5 8 1.5" stroke="${dark}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
-      if (traits.includes('playful')) out += `<path d="M45 80 q5 2.5 10 0 l-1 6.5 a4 4 0 0 1 -8 0 Z" fill="#E58A97"/>`;
-      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="82" rx="4.2" ry="4.2" fill="#5A3A34"/>`;
+        ? `<path d="M27 20 C9 24 3 44 5 66 C6 85 11 94 20 91 C29 81 31 56 30 34 C29.5 26 28.5 22 27 20 Z" fill="${earL}"/><path d="M73 20 C91 24 97 44 95 66 C94 85 89 94 80 91 C71 81 69 56 70 34 C70.5 26 71.5 22 73 20 Z" fill="${earR}"/>`
+        : `<path d="M29 30 L14 3 L50 16 Z" fill="${earL}"/><path d="M71 30 L86 3 L50 16 Z" fill="${earR}"/>`;
+      out += `<ellipse cx="50" cy="50" rx="31" ry="29" fill="${c}"/><ellipse cx="50" cy="63" rx="25" ry="20" fill="${c}"/>`;
+      if (a.coat % 3 === 2) out += `<ellipse cx="66" cy="40" rx="11" ry="9" fill="${d}" opacity=".8"/>`;
+      out += `<ellipse cx="34" cy="35" rx="6" ry="3.4" fill="${d}" opacity=".35"/><ellipse cx="66" cy="35" rx="6" ry="3.4" fill="${d}" opacity=".35"/>`;
+      out += `<path d="M34 44 Q50 38 66 44 Q65 64 59 75 Q50 82 41 75 Q35 64 34 44 Z" fill="rgba(255,246,232,.42)"/>`;
+      if (a.coat % 3 === 0) out += `<path d="M45.5 28 h9 L56 62 h-12 Z" fill="#FFF6E8" opacity=".75"/>`;
+      if (a.age === 'senior') out += `<path d="M34 44 Q50 38 66 44 Q65 64 59 75 Q50 82 41 75 Q35 64 34 44 Z" fill="rgba(245,245,240,.4)"/>`;
+      out += eye(34, 45, 6.2, '#7A4A22') + eye(66, 45, 6.2, '#7A4A22');
+      out += `<ellipse cx="50" cy="66" rx="10.5" ry="7" fill="${dark}"/><path d="M43 64 q2.5 -2.5 5 0 M52 64 q2.5 -2.5 5 0" stroke="rgba(255,246,232,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 60 v3" stroke="rgba(255,246,232,.35)" stroke-width="1.6" stroke-linecap="round"/>`;
+      out += `<circle cx="40" cy="60" r="1" fill="rgba(46,42,36,.4)"/><circle cx="37" cy="64" r="1" fill="rgba(46,42,36,.4)"/><circle cx="60" cy="60" r="1" fill="rgba(46,42,36,.4)"/><circle cx="63" cy="64" r="1" fill="rgba(46,42,36,.4)"/>`;
+      out += `<path d="M50 73 v3.5 M50 76.5 Q42 81.5 34 79.5 M50 76.5 Q58 81.5 66 79.5" stroke="${dark}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+      if (traits.includes('playful')) out += `<path d="M45 79 q5 2.5 10 0 l-1 6.5 a4 4 0 0 1 -8 0 Z" fill="#E58A97"/>`;
+      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="83" rx="4.2" ry="4" fill="#5A3A34"/>`;
     } else if (a.species === 'cat'){
-      out += `<path d="M26 34 L16 4 L48 19 Z" fill="${c}"/><path d="M74 34 L84 4 L52 19 Z" fill="${c}"/><path d="M27 28 L22 12 L41 21 Z" fill="${pink}" opacity=".7"/><path d="M73 28 L78 12 L59 21 Z" fill="${pink}" opacity=".7"/>`;
+      out += `<path d="M25 32 L13 2 L49 16 Z" fill="${c}"/><path d="M75 32 L87 2 L51 16 Z" fill="${c}"/><path d="M26 25 L20 10 L42 19 Z" fill="${pink}" opacity=".65"/><path d="M74 25 L80 10 L58 19 Z" fill="${pink}" opacity=".65"/>`;
       out += `<ellipse cx="50" cy="55" rx="33" ry="28" fill="${c}"/>`;
-      if (a.coat % 2 === 1) out += `<path d="M36 26 l4 10 4 -12 4 12 4 -10 M50 24 v0" stroke="${d}" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".75" transform="translate(-6 2)"/>`;
+      if (a.coat % 2 === 1){
+        out += `<path d="M38 27 l3.5 9 4 -11 4 11 3.5 -9" stroke="${d}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>`;
+        out += `<path d="M15 50 q6 1.5 9.5 4.5 M85 50 q-6 1.5 -9.5 4.5" stroke="${d}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>`;
+      }
       if (a.coat % 3 === 2) out += `<path d="M50 27 A28 28 0 0 0 50 83 Z" fill="#FFF6E8" opacity=".45"/>`;
       const iris = a.coat % 2 ? '#7A9A4D' : '#C77B2E';
-      const catEye = (x) => `<ellipse cx="${x}" cy="50" rx="8.6" ry="7.6" fill="${dark}"/><ellipse cx="${x}" cy="50" rx="7.6" ry="6.8" fill="${iris}"/><ellipse cx="${x}" cy="50" rx="1.9" ry="5.2" fill="${dark}"/><circle cx="${x - 2.4}" cy="46.8" r="2" fill="#FFFDF6"/>`;
-      out += catEye(31) + catEye(69);
+      const catEye = (x, rot) => `<g transform="rotate(${rot} ${x} 51)"><ellipse cx="${x}" cy="51" rx="8.6" ry="7.6" fill="${dark}"/><ellipse cx="${x}" cy="51" rx="7.6" ry="6.8" fill="${iris}"/><ellipse cx="${x}" cy="51" rx="1.9" ry="5.2" fill="${dark}"/><circle cx="${x - 2.4}" cy="47.8" r="2" fill="#FFFDF6"/></g>`;
+      out += catEye(31, -7) + catEye(69, 7);
+      out += `<path d="M28 36 L5 27 M30 33 L9 21 M72 36 L95 27 M70 33 L91 21" stroke="rgba(46,42,36,.45)" stroke-width="1.3" stroke-linecap="round"/>`;
       out += `<ellipse cx="41" cy="69" rx="8.5" ry="5" fill="rgba(255,246,232,.4)"/><ellipse cx="59" cy="69" rx="8.5" ry="5" fill="rgba(255,246,232,.4)"/>`;
-      out += `<path d="M46 62 h8 q-1 4.5 -4 5 q-3 -0.5 -4 -5 Z" fill="#B06A5A"/><path d="M50 67 v2.5 M50 69.5 q-0.5 3.5 -4.5 3.5 M50 69.5 q0.5 3.5 4.5 3.5" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+      out += `<path d="M46 61.5 h8 q-1 4.5 -4 5 q-3 -0.5 -4 -5 Z" fill="#B06A5A"/><path d="M50 66.5 v2.5 M50 69 q-0.5 3.5 -4.5 3.5 M50 69 q0.5 3.5 4.5 3.5" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+      out += `<ellipse cx="50" cy="77.5" rx="6" ry="3" fill="rgba(255,246,232,.5)"/>`;
       out += `<path d="M33 63 L3 55 M33 68 L4 68 M33 73 L7 81 M67 63 L97 55 M67 68 L96 68 M67 73 L93 81" stroke="rgba(46,42,36,.5)" stroke-width="1.6" stroke-linecap="round"/>`;
-      if (a.age === 'senior') out += `<ellipse cx="50" cy="74" rx="10" ry="5" fill="rgba(245,245,240,.5)"/>`;
+      if (a.age === 'senior') out += `<ellipse cx="50" cy="75" rx="10" ry="5" fill="rgba(245,245,240,.5)"/>`;
       if (traits.includes('vocal')) out += `<ellipse cx="50" cy="76" rx="3.8" ry="4.4" fill="#5A3A34"/>`;
     } else if (a.species === 'rabbit'){
-      const flop = a.coat % 3 === 1;
-      const earU = (x, rot) => `<ellipse cx="${x}" cy="15" rx="7.5" ry="16" fill="${d}"/><ellipse cx="${x}" cy="15" rx="6" ry="14.5" fill="${c}" transform="rotate(${rot} ${x} 15)"/><ellipse cx="${x}" cy="14" rx="3.2" ry="10.5" fill="#E8A0A8" opacity=".9" transform="rotate(${rot} ${x} 14)"/>`;
-      out += earU(29, -9);
-      out += flop
-        ? `<path d="M64 6 Q90 10 88 40 Q87 52 78 50 Q68 34 64 16 Z" fill="${c}"/><path d="M68 12 Q84 16 83 38 Q76 30 68 18 Z" fill="#E8A0A8" opacity=".55"/>`
-        : earU(71, 9);
-      out += `<ellipse cx="50" cy="62" rx="30" ry="25" fill="${c}"/>`;
-      out += `<ellipse cx="50" cy="73" rx="17" ry="10" fill="rgba(255,246,232,.45)"/>`;
-      const rabEye = (x) => `<circle cx="${x}" cy="56" r="4.8" fill="${dark}"/><circle cx="${x - 1.4}" cy="54.4" r="1.6" fill="#FFFDF6"/>`;
-      out += rabEye(22) + rabEye(78);
-      out += `<path d="M43 67 q3.5 -3.5 7 0 q3.5 -3.5 7 0" stroke="${dark}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 69.5 v4.5 M50 74 q-3.5 3 -7 1 M50 74 q3.5 3 7 1" stroke="${dark}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
-      out += `<path d="M34 68 L16 63 M34 72 L17 73 M66 68 L84 63 M66 72 L83 73" stroke="rgba(46,42,36,.4)" stroke-width="1.4" stroke-linecap="round"/>`;
-      if (a.coat % 3 === 2) out += `<ellipse cx="50" cy="84" rx="14" ry="5" fill="#FFF6E8" opacity=".55"/>`;
-      if (a.age === 'senior') out += `<ellipse cx="50" cy="75" rx="13" ry="6" fill="rgba(245,245,240,.45)"/>`;
+      const lop = a.coat % 3 === 1;
+      const earU = (x, rot) => `<ellipse cx="${x}" cy="19" rx="6.8" ry="17" fill="${c}" transform="rotate(${rot} ${x} 19)"/><ellipse cx="${x}" cy="18" rx="3.2" ry="12" fill="#E8A0A8" opacity=".9" transform="rotate(${rot} ${x} 18)"/>`;
+      if (!lop) out += earU(34, -6) + earU(66, 6);
+      out += `<path d="M50 38 C71 38 81 51 79 66 C77 81 65 90 50 90 C35 90 23 81 21 66 C19 51 29 38 50 38 Z" fill="${c}"/>`;
+      if (lop){
+        out += `<path d="M25 36 C9 44 5 64 8 84 C10 94 20 94 22.5 84 C25 66 27 48 25 36 Z" fill="${c}"/><path d="M75 36 C91 44 95 64 92 84 C90 94 80 94 77.5 84 C75 66 73 48 75 36 Z" fill="${c}"/>`;
+        out += `<path d="M17 48 C13.5 58 13 70 14.5 80" stroke="${d}" stroke-width="2" fill="none" opacity=".4" stroke-linecap="round"/><path d="M83 48 C86.5 58 87 70 85.5 80" stroke="${d}" stroke-width="2" fill="none" opacity=".4" stroke-linecap="round"/>`;
+      }
+      out += `<ellipse cx="50" cy="77" rx="15" ry="9" fill="rgba(255,246,232,.45)"/>`;
+      const rabEye = (x) => `<ellipse cx="${x}" cy="57" rx="3.7" ry="5.3" fill="${dark}"/><circle cx="${x - 1.1}" cy="54.8" r="1.4" fill="#FFFDF6"/>`;
+      out += rabEye(21.5) + rabEye(78.5);
+      out += `<path d="M24 76 l-4.5 3 5.5 2 M76 76 l4.5 3 -5.5 2" stroke="${d}" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>`;
+      out += `<path d="M43.5 71 q3.2 -3.2 6.5 0 q3.3 -3.2 6.5 0" stroke="${dark}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 73.5 v4 M50 77.5 q-3.2 2.8 -6.5 1 M50 77.5 q3.2 2.8 6.5 1" stroke="${dark}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+      out += `<path d="M35 70 L15 64 M35 75 L16 76 M65 70 L85 64 M65 75 L84 76" stroke="rgba(46,42,36,.4)" stroke-width="1.4" stroke-linecap="round"/>`;
+      if (a.coat % 3 === 2) out += `<ellipse cx="50" cy="86" rx="13" ry="4.5" fill="#FFF6E8" opacity=".55"/>`;
+      if (a.age === 'senior') out += `<ellipse cx="50" cy="78" rx="12" ry="6" fill="rgba(245,245,240,.45)"/>`;
     } else {
-      out += `<ellipse cx="17" cy="31" rx="10.5" ry="6.5" fill="${d}" transform="rotate(-22 17 31)"/><ellipse cx="83" cy="31" rx="10.5" ry="6.5" fill="${d}" transform="rotate(22 83 31)"/>`;
+      const earCup = `<path d="M8 31 Q9 15 24 14 Q35 15 34 27 Q33 37 21 38 Q9 39 8 31 Z" fill="${d}"/><path d="M14.5 29.5 Q15.5 20 24 19.5 Q30 20 29.5 27 Q29 32.5 22 33 Q15.5 33.5 14.5 29.5 Z" fill="#D9A08C" opacity=".85"/>`;
+      out += earCup + `<g transform="translate(100 0) scale(-1 1)">${earCup}</g>`;
       out += `<ellipse cx="50" cy="56" rx="34" ry="28" fill="${c}"/>`;
-      out += `<path d="M50 28 A28 28 0 0 1 50 84 A34 27 0 0 0 50 28 Z" fill="#FFF9EF" opacity=".92"/>`;
-      if (a.coat % 3 === 0) out += `<ellipse cx="26" cy="42" rx="12" ry="10" fill="${d}" opacity=".75"/>`;
-      if (a.coat % 3 === 1) out += `<ellipse cx="74" cy="42" rx="12" ry="10" fill="${d}" opacity=".75"/>`;
-      const pigEye = (x) => `<circle cx="${x}" cy="49" r="5.4" fill="${dark}"/><circle cx="${x - 1.7}" cy="47" r="1.9" fill="#FFFDF6"/>`;
-      out += pigEye(27) + pigEye(73);
-      out += `<ellipse cx="50" cy="66" rx="11" ry="7" fill="#E8A0A8" opacity=".75"/><circle cx="45" cy="65" r="1.7" fill="#B05A64"/><circle cx="55" cy="65" r="1.7" fill="#B05A64"/>`;
-      out += `<path d="M50 72 v4 M50 76 q-3 3 -6.5 1.5 M50 76 q3 3 6.5 1.5" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
-      out += `<path d="M36 64 L14 58 M36 69 L15 71 M64 64 L86 58 M64 69 L85 71" stroke="rgba(46,42,36,.4)" stroke-width="1.5" stroke-linecap="round"/>`;
-      if (a.age === 'senior') out += `<ellipse cx="50" cy="72" rx="12" ry="6" fill="rgba(245,245,240,.45)"/>`;
-      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="79" rx="3.8" ry="3.8" fill="#5A3A34"/>`;
+      if (a.coat % 3 === 2){
+        out += `<ellipse cx="25" cy="44" rx="11" ry="9" fill="${d}" opacity=".7"/><ellipse cx="75" cy="44" rx="11" ry="9" fill="${d}" opacity=".7"/>`;
+      } else {
+        out += `<path d="M50 28 A28 28 0 0 1 50 84 A34 27 0 0 0 50 28 Z" fill="#FFF9EF" opacity=".92"/>`;
+        if (a.coat % 3 === 0) out += `<ellipse cx="26" cy="42" rx="12" ry="10" fill="${d}" opacity=".75"/>`;
+        if (a.coat % 3 === 1) out += `<ellipse cx="74" cy="42" rx="12" ry="10" fill="${d}" opacity=".75"/>`;
+      }
+      const pigEye = (x) => `<circle cx="${x}" cy="47" r="5.4" fill="${dark}"/><circle cx="${x - 1.7}" cy="45" r="1.9" fill="#FFFDF6"/>`;
+      out += pigEye(26) + pigEye(74);
+      out += `<ellipse cx="38" cy="66" rx="7" ry="4.5" fill="rgba(255,246,232,.35)"/><ellipse cx="62" cy="66" rx="7" ry="4.5" fill="rgba(255,246,232,.35)"/>`;
+      out += `<ellipse cx="50" cy="64" rx="7.5" ry="5" fill="#E8A0A8" opacity=".8"/><circle cx="46.5" cy="63.5" r="1.3" fill="#A34A54"/><circle cx="53.5" cy="63.5" r="1.3" fill="#A34A54"/>`;
+      out += `<path d="M50 69 v4 M50 73 q-3 2.8 -6 1.2 M50 73 q3 2.8 6 1.2" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+      out += `<path d="M36 62 L14 56 M36 68 L15 70 M64 62 L86 56 M64 68 L85 70" stroke="rgba(46,42,36,.4)" stroke-width="1.5" stroke-linecap="round"/>`;
+      if (a.age === 'senior') out += `<ellipse cx="50" cy="70" rx="11" ry="5.5" fill="rgba(245,245,240,.45)"/>`;
+      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="77" rx="3.8" ry="3.8" fill="#5A3A34"/>`;
     }
     return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">${out}</svg>`;
   }
