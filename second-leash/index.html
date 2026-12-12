@@ -734,82 +734,121 @@ const CONTENT = {
   const COATS_D = ['#8A5A33', '#5F3D22', '#B39B72', '#4A463F', '#232120', '#9C4F30'];
   function face(a, size){
     const c = COATS[a.coat % COATS.length], d = COATS_D[a.coat % COATS_D.length], s = size || 54;
-    const dark = '#2E2A24', pink = '#C97B84';
+    const dark = '#2E2A24', cream = '#F5EDDC';
     const traits = a.traits || [];
-    const eye = (x, y, r, iris) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${dark}"/><circle cx="${x}" cy="${y}" r="${r * 0.76}" fill="${iris}"/><circle cx="${x}" cy="${y}" r="${r * 0.4}" fill="${dark}"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.24}" fill="#FFFDF6"/>`;
+    const senior = a.age === 'senior';
+    const px = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+    const mix = (h1, h2, t) => { const A = px(h1), B = px(h2); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+    const lum = px(c).reduce((t, v, i) => t + v * [0.299, 0.587, 0.114][i], 0) / 255;
+    const wc = lum > 0.42 ? '#3A3230' : '#F7F3EC';
+    const mir = inner => `<g transform="translate(100 0) scale(-1 1)">${inner}</g>`;
     let out = '';
     if (a.species === 'dog'){
       const flop = a.coat % 2 === 0;
       const earL = a.coat % 3 === 1 ? d : c, earR = a.coat % 3 === 2 ? d : c;
-      out += flop
-        ? `<path d="M27 20 C9 24 3 44 5 66 C6 85 11 94 20 91 C29 81 31 56 30 34 C29.5 26 28.5 22 27 20 Z" fill="${earL}"/><path d="M73 20 C91 24 97 44 95 66 C94 85 89 94 80 91 C71 81 69 56 70 34 C70.5 26 71.5 22 73 20 Z" fill="${earR}"/>`
-        : `<path d="M29 30 L14 3 L50 16 Z" fill="${earL}"/><path d="M71 30 L86 3 L50 16 Z" fill="${earR}"/>`;
-      out += `<ellipse cx="50" cy="50" rx="31" ry="29" fill="${c}"/><ellipse cx="50" cy="63" rx="25" ry="20" fill="${c}"/>`;
-      if (a.coat % 3 === 2) out += `<ellipse cx="66" cy="40" rx="11" ry="9" fill="${d}" opacity=".8"/>`;
-      out += `<ellipse cx="34" cy="35" rx="6" ry="3.4" fill="${d}" opacity=".35"/><ellipse cx="66" cy="35" rx="6" ry="3.4" fill="${d}" opacity=".35"/>`;
-      out += `<path d="M34 44 Q50 38 66 44 Q65 64 59 75 Q50 82 41 75 Q35 64 34 44 Z" fill="rgba(255,246,232,.42)"/>`;
-      if (a.coat % 3 === 0) out += `<path d="M45.5 28 h9 L56 62 h-12 Z" fill="#FFF6E8" opacity=".75"/>`;
-      if (a.age === 'senior') out += `<path d="M34 44 Q50 38 66 44 Q65 64 59 75 Q50 82 41 75 Q35 64 34 44 Z" fill="rgba(245,245,240,.4)"/>`;
-      out += eye(34, 45, 6.2, '#7A4A22') + eye(66, 45, 6.2, '#7A4A22');
-      out += `<ellipse cx="50" cy="66" rx="10.5" ry="7" fill="${dark}"/><path d="M43 64 q2.5 -2.5 5 0 M52 64 q2.5 -2.5 5 0" stroke="rgba(255,246,232,.35)" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M50 60 v3" stroke="rgba(255,246,232,.35)" stroke-width="1.6" stroke-linecap="round"/>`;
-      out += `<circle cx="40" cy="60" r="1" fill="rgba(46,42,36,.4)"/><circle cx="37" cy="64" r="1" fill="rgba(46,42,36,.4)"/><circle cx="60" cy="60" r="1" fill="rgba(46,42,36,.4)"/><circle cx="63" cy="64" r="1" fill="rgba(46,42,36,.4)"/>`;
-      out += `<path d="M50 73 v3.5 M50 76.5 Q42 81.5 34 79.5 M50 76.5 Q58 81.5 66 79.5" stroke="${dark}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
-      if (traits.includes('playful')) out += `<path d="M45 79 q5 2.5 10 0 l-1 6.5 a4 4 0 0 1 -8 0 Z" fill="#E58A97"/>`;
-      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="83" rx="4.2" ry="4" fill="#5A3A34"/>`;
-    } else if (a.species === 'cat'){
-      out += `<path d="M25 32 L13 2 L49 16 Z" fill="${c}"/><path d="M75 32 L87 2 L51 16 Z" fill="${c}"/><path d="M26 25 L20 10 L42 19 Z" fill="${pink}" opacity=".65"/><path d="M74 25 L80 10 L58 19 Z" fill="${pink}" opacity=".65"/>`;
-      out += `<ellipse cx="50" cy="55" rx="33" ry="28" fill="${c}"/>`;
-      if (a.coat % 2 === 1){
-        out += `<path d="M38 27 l3.5 9 4 -11 4 11 3.5 -9" stroke="${d}" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>`;
-        out += `<path d="M15 50 q6 1.5 9.5 4.5 M85 50 q-6 1.5 -9.5 4.5" stroke="${d}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".55"/>`;
+      if (flop){
+        const long = a.coat % 3 === 2;
+        const earPath = col => long
+          ? `<path d="M31 26 C14 28 9 44 10 60 C11 72 13 82 17 87 C21 89.5 26 85 28 76 C31 60 33 42 31 26 Z" fill="${col}"/>`
+          : `<path d="M31 26 C16 28 11 42 12 56 C13 66 15 73 18 76 C21 78.5 25 75 27 68 C30 56 32 42 31 26 Z" fill="${col}"/>`;
+        out += earPath(earL) + mir(earPath(earR));
+      } else {
+        const earUp = col => `<path d="M17.5 27 C18.5 17 20.5 9.5 23 5.8 C24 4.3 26.3 4.6 27.3 7 L37 20.5 C38 23.5 35.2 25.8 31 26.5 L22 29.5 C19 30 17.2 29.2 17.5 27 Z" fill="${col}"/><path d="M23.8 22.5 C24.3 17 25.3 12.5 26.3 10 L31 19 C31.4 20.8 29.8 22 27.6 22.8 L25 23.6 C24.1 23.6 23.6 23.2 23.8 22.5 Z" fill="#D9A08C"/>`;
+        out += earUp(earL) + mir(earUp(earR));
       }
-      if (a.coat % 3 === 2) out += `<path d="M50 27 A28 28 0 0 0 50 83 Z" fill="#FFF6E8" opacity=".45"/>`;
-      const iris = a.coat % 2 ? '#7A9A4D' : '#C77B2E';
-      const catEye = (x, rot) => `<g transform="rotate(${rot} ${x} 51)"><ellipse cx="${x}" cy="51" rx="8.6" ry="7.6" fill="${dark}"/><ellipse cx="${x}" cy="51" rx="7.6" ry="6.8" fill="${iris}"/><ellipse cx="${x}" cy="51" rx="1.9" ry="5.2" fill="${dark}"/><circle cx="${x - 2.4}" cy="47.8" r="2" fill="#FFFDF6"/></g>`;
-      out += catEye(31, -7) + catEye(69, 7);
-      out += `<path d="M28 36 L5 27 M30 33 L9 21 M72 36 L95 27 M70 33 L91 21" stroke="rgba(46,42,36,.45)" stroke-width="1.3" stroke-linecap="round"/>`;
-      out += `<ellipse cx="41" cy="69" rx="8.5" ry="5" fill="rgba(255,246,232,.4)"/><ellipse cx="59" cy="69" rx="8.5" ry="5" fill="rgba(255,246,232,.4)"/>`;
-      out += `<path d="M46 61.5 h8 q-1 4.5 -4 5 q-3 -0.5 -4 -5 Z" fill="#B06A5A"/><path d="M50 66.5 v2.5 M50 69 q-0.5 3.5 -4.5 3.5 M50 69 q0.5 3.5 4.5 3.5" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
-      out += `<ellipse cx="50" cy="77.5" rx="6" ry="3" fill="rgba(255,246,232,.5)"/>`;
-      out += `<path d="M33 63 L3 55 M33 68 L4 68 M33 73 L7 81 M67 63 L97 55 M67 68 L96 68 M67 73 L93 81" stroke="rgba(46,42,36,.5)" stroke-width="1.6" stroke-linecap="round"/>`;
-      if (a.age === 'senior') out += `<ellipse cx="50" cy="75" rx="10" ry="5" fill="rgba(245,245,240,.5)"/>`;
-      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="76" rx="3.8" ry="4.4" fill="#5A3A34"/>`;
+      out += `<path d="M50 14 C66 14 79 27 81 44 C82 57 78 67 70 75 C63 83 57 86 50 86 C43 86 37 83 30 75 C22 67 18 57 19 44 C21 27 34 14 50 14 Z" fill="${c}" stroke="${mix(c, d, .45)}" stroke-width="1.6"/>`;
+      const blaze = a.coat % 3 === 0;
+      if (a.coat % 3 === 2) out += `<ellipse cx="65" cy="40" rx="15" ry="17" fill="${d}"/>`;
+      if (blaze) out += `<path d="M45.5 15 L54.5 15 L55.5 48 L44.5 48 Z" fill="${cream}"/>`;
+      const mFill = senior ? mix(c, '#CFC8BE', .55) : (blaze ? cream : mix(c, cream, .4));
+      out += `<path d="M42 50 L34 66 C33 74 33 78 35.5 81.5 C40 85.5 60 85.5 64.5 81.5 C67 78 67 74 66 66 L58 50 C54 47.5 46 47.5 42 50 Z" fill="${mFill}" stroke="${mix(c, d, .4)}" stroke-width="1.6"/>`;
+      if (senior) out += `<path d="M45.5 48.5 L54.5 48.5 L55 64 L45 64 Z" fill="${mix(c, cream, .25)}"/><ellipse cx="50" cy="83" rx="9" ry="3" fill="#D8D2C8"/>`;
+      const browCol = senior ? '#D8D2C8' : d;
+      out += `<path d="M32.5 31.5 L39.5 33.5 M67.5 31.5 L60.5 33.5" stroke="${browCol}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+      const dogEye = (x, hx) => `<ellipse cx="${x}" cy="40" rx="5.5" ry="4.6" fill="${dark}"/><circle cx="${hx}" cy="38.4" r="1.6" fill="#FFFDF6"/>`;
+      out += dogEye(36.5, 38) + dogEye(63.5, 62);
+      out += `<path d="M41 63 C46 61 54 61 59 63 C62 65 62 70 59 73 C55 76 52 75 50 73 C48 75 45 76 41 73 C38 70 38 65 41 63 Z" fill="${dark}"/>`;
+      out += `<ellipse cx="44.5" cy="69" rx="2.4" ry="3.2" fill="#14100C" transform="rotate(-20 44.5 69)"/><ellipse cx="55.5" cy="69" rx="2.4" ry="3.2" fill="#14100C" transform="rotate(20 55.5 69)"/><ellipse cx="45" cy="63.8" rx="3" ry="1.5" fill="#6B6156"/>`;
+      out += `<path d="M50 75 L50 78.5 M50 78.5 Q42 82 35.5 79.8 M50 78.5 Q58 82 64.5 79.8 M35.5 79.8 L34.6 82.6 M64.5 79.8 L65.4 82.6" stroke="${dark}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
+      out += `<path d="M29.5 78.5 Q32.5 82.5 37 83.5 M70.5 78.5 Q67.5 82.5 63 83.5" stroke="${mix(c, d, .5)}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      if (traits.includes('playful')) out += `<path d="M38 79.5 Q50 88 62 79.5 Q50 84.5 38 79.5 Z" fill="#4A2C22"/><path d="M44 81.5 L56 81.5 L55 91.5 Q50 94.5 45 91.5 Z" fill="#E58A97"/><path d="M50 84.5 L50 89.5" stroke="#C96F7B" stroke-width="1.8" stroke-linecap="round"/>`;
+      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="83.5" rx="4.5" ry="2.8" fill="#5A3A34"/>`;
+    } else if (a.species === 'cat'){
+      const innerPink = (a.coat % COATS.length) === 4 ? '#C08B74' : '#E8A0A2';
+      const earCat = `<path d="M19 34 L24 8 Q25 4.3 28 6.3 L47 25 Q48.2 28 44 29.2 L24 37 Q19.3 37.6 19 34 Z" fill="${c}"/><path d="M25.5 29 L28 13.5 Q28.6 10.8 30.5 12.3 L41.5 24 Q42.2 26.5 39.5 27.2 L28.5 31.5 Q25.7 31.9 25.5 29 Z" fill="${innerPink}"/>`;
+      out += earCat + mir(earCat);
+      out += `<path d="M28 28 C36 24 64 24 72 28 C82 33 86 46 87 60 C87.5 70 82 78 72 83 C64 87.5 36 87.5 28 83 C18 78 12.5 70 13 60 C14 46 18 33 28 28 Z" fill="${c}" stroke="${mix(c, d, .45)}" stroke-width="1.6"/>`;
+      const tabby = a.coat % 2 === 1, blazeC = a.coat % 3 === 2;
+      if (tabby){
+        out += `<path d="M50 30 L50 40 M43 31 L44.5 41 M57 31 L55.5 41 M36.5 34 L39 42 M63.5 34 L61 42" stroke="${d}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`;
+        out += `<path d="M27 57 Q20 60 17 65.5 M28 66 Q22 69 19 73.5 M73 57 Q80 60 83 65.5 M72 66 Q78 69 81 73.5" stroke="${d}" stroke-width="2.1" fill="none" stroke-linecap="round"/>`;
+      }
+      if (blazeC) out += `<path d="M50 33 L59 50 L61.5 64 C62 77 58 86 50 87.5 C42 86 38 77 38.5 64 L41 50 Z" fill="${cream}"/>`;
+      const maskTone = senior ? '#D8D2CC' : (blazeC ? cream : mix(c, cream, lum < 0.25 ? .18 : .55));
+      out += `<ellipse cx="40.5" cy="72.5" rx="10.5" ry="6.8" fill="${maskTone}"/><ellipse cx="59.5" cy="72.5" rx="10.5" ry="6.8" fill="${maskTone}"/><ellipse cx="50" cy="83.5" rx="7" ry="3.5" fill="${maskTone}"/>`;
+      if (senior) out += `<ellipse cx="36" cy="41" rx="6" ry="2.5" fill="${mix(c, '#D8D2CC', .5)}"/><ellipse cx="64" cy="41" rx="6" ry="2.5" fill="${mix(c, '#D8D2CC', .5)}"/>`;
+      const iris = a.coat % 2 ? '#79A83F' : '#D99A26';
+      const catEye = (x, rot, tick) => `<g transform="rotate(${rot} ${x} 49)"><ellipse cx="${x}" cy="49" rx="7.9" ry="6.7" fill="#2B2320"/><ellipse cx="${x}" cy="49" rx="7" ry="5.8" fill="${iris}"/><ellipse cx="${x}" cy="49" rx="0.95" ry="4.5" fill="#1D1712"/><circle cx="${x - 2.2}" cy="46.6" r="1.3" fill="#FFFDF6"/></g><path d="${tick}" stroke="#2B2320" stroke-width="2.2" stroke-linecap="round"/>`;
+      out += catEye(36, -8, 'M29.3 46.3 L25.3 43.8') + catEye(64, 8, 'M70.7 46.3 L74.7 43.8');
+      out += `<path d="M41 41 L33 31 M43.5 39.5 L38 29 M59 41 L67 31 M56.5 39.5 L62 29" stroke="${wc}" stroke-width="1.4" stroke-linecap="round" fill="none"/>`;
+      const noseCol = (a.coat % COATS.length) === 4 ? '#26221F' : (tabby ? '#C96F52' : '#D97B74');
+      out += `<path d="M44.5 65.5 Q50 63.6 55.5 65.5 Q55.2 69 52 70.8 Q50 71.9 48 70.8 Q44.8 69 44.5 65.5 Z" fill="${noseCol}"/>`;
+      if (traits.includes('vocal')){
+        out += `<path d="M43.5 75.5 Q50 73.6 56.5 75.5 L55 82.5 Q50 85.5 45 82.5 Z" fill="#63323A"/><ellipse cx="50" cy="82.6" rx="4" ry="1.8" fill="#D98A8A"/>`;
+      } else {
+        out += `<path d="M50 71.8 L50 74 M50 74 Q46.5 77 43 76.8 M50 74 Q53.5 77 57 76.8" stroke="#4A3436" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
+      }
+      out += `<path d="M43 70 Q24 62 4 59 M42 73 Q22 72 2 72 M43 76 Q26 81 6 85 M57 70 Q76 62 96 59 M58 73 Q78 72 98 72 M57 76 Q74 81 94 85" stroke="${wc}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
     } else if (a.species === 'rabbit'){
       const lop = a.coat % 3 === 1;
-      const earU = (x, rot) => `<ellipse cx="${x}" cy="19" rx="6.8" ry="17" fill="${c}" transform="rotate(${rot} ${x} 19)"/><ellipse cx="${x}" cy="18" rx="3.2" ry="12" fill="#E8A0A8" opacity=".9" transform="rotate(${rot} ${x} 18)"/>`;
-      if (!lop) out += earU(34, -6) + earU(66, 6);
-      out += `<path d="M50 38 C71 38 81 51 79 66 C77 81 65 90 50 90 C35 90 23 81 21 66 C19 51 29 38 50 38 Z" fill="${c}"/>`;
+      const earRab = `<path d="M45 48 C38 38 30 24 28.5 13 C27.8 7 29 3 31.5 2.6 C35 2.2 37.5 9 39 17 C41.5 28 44 38 46.5 45 C47.2 47.5 45.8 49.2 45 48 Z" fill="${c}"/><path d="M43.5 44 C39 36 34.5 26 33.5 18 C33.2 13 34.5 9.5 36 9.3 C38.5 9 40 15 41.3 22 C42.8 29 44 36 45.3 42 C45.6 44 44.3 45.2 43.5 44 Z" fill="#DCA3A8"/>`;
+      if (!lop) out += earRab + mir(earRab);
       if (lop){
-        out += `<path d="M25 36 C9 44 5 64 8 84 C10 94 20 94 22.5 84 C25 66 27 48 25 36 Z" fill="${c}"/><path d="M75 36 C91 44 95 64 92 84 C90 94 80 94 77.5 84 C75 66 73 48 75 36 Z" fill="${c}"/>`;
-        out += `<path d="M17 48 C13.5 58 13 70 14.5 80" stroke="${d}" stroke-width="2" fill="none" opacity=".4" stroke-linecap="round"/><path d="M83 48 C86.5 58 87 70 85.5 80" stroke="${d}" stroke-width="2" fill="none" opacity=".4" stroke-linecap="round"/>`;
-      }
-      out += `<ellipse cx="50" cy="77" rx="15" ry="9" fill="rgba(255,246,232,.45)"/>`;
-      const rabEye = (x) => `<ellipse cx="${x}" cy="57" rx="3.7" ry="5.3" fill="${dark}"/><circle cx="${x - 1.1}" cy="54.8" r="1.4" fill="#FFFDF6"/>`;
-      out += rabEye(21.5) + rabEye(78.5);
-      out += `<path d="M24 76 l-4.5 3 5.5 2 M76 76 l4.5 3 -5.5 2" stroke="${d}" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/>`;
-      out += `<path d="M43.5 71 q3.2 -3.2 6.5 0 q3.3 -3.2 6.5 0" stroke="${dark}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M50 73.5 v4 M50 77.5 q-3.2 2.8 -6.5 1 M50 77.5 q3.2 2.8 6.5 1" stroke="${dark}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
-      out += `<path d="M35 70 L15 64 M35 75 L16 76 M65 70 L85 64 M65 75 L84 76" stroke="rgba(46,42,36,.4)" stroke-width="1.4" stroke-linecap="round"/>`;
-      if (a.coat % 3 === 2) out += `<ellipse cx="50" cy="86" rx="13" ry="4.5" fill="#FFF6E8" opacity=".55"/>`;
-      if (a.age === 'senior') out += `<ellipse cx="50" cy="78" rx="12" ry="6" fill="rgba(245,245,240,.45)"/>`;
-    } else {
-      const earCup = `<path d="M8 31 Q9 15 24 14 Q35 15 34 27 Q33 37 21 38 Q9 39 8 31 Z" fill="${d}"/><path d="M14.5 29.5 Q15.5 20 24 19.5 Q30 20 29.5 27 Q29 32.5 22 33 Q15.5 33.5 14.5 29.5 Z" fill="#D9A08C" opacity=".85"/>`;
-      out += earCup + `<g transform="translate(100 0) scale(-1 1)">${earCup}</g>`;
-      out += `<ellipse cx="50" cy="56" rx="34" ry="28" fill="${c}"/>`;
-      if (a.coat % 3 === 2){
-        out += `<ellipse cx="25" cy="44" rx="11" ry="9" fill="${d}" opacity=".7"/><ellipse cx="75" cy="44" rx="11" ry="9" fill="${d}" opacity=".7"/>`;
+        out += `<path d="M50 36.5 C61 36.5 70 39.5 75.5 46 C80 51 82.8 57 84.2 63.5 C85.6 70 84.2 76.5 80 81.5 C75 87 67.5 90.2 58.5 91.5 C53 92.2 47 92.2 41.5 91.5 C32.5 90.2 25 87 20 81.5 C15.8 76.5 14.4 70 15.8 63.5 C17.2 57 20 51 24.5 46 C30 39.5 39 36.5 50 36.5 Z" fill="${c}" stroke="${mix(c, d, .45)}" stroke-width="1.6"/>`;
+        const earLop = `<path d="M27 39 C13 44 6 52 6.5 66 C7 80 8 90 11 96 C12.5 99.2 17 98.8 18.5 94 C21 84 22 60 22.5 48 C22.8 42 24.5 38.6 27 39 Z" fill="${mix(c, d, .4)}"/><path d="M10.5 54 C8.5 67 8.8 81 11 91" stroke="${mix(c, cream, .5)}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+        out += earLop + mir(earLop);
       } else {
-        out += `<path d="M50 28 A28 28 0 0 1 50 84 A34 27 0 0 0 50 28 Z" fill="#FFF9EF" opacity=".92"/>`;
-        if (a.coat % 3 === 0) out += `<ellipse cx="26" cy="42" rx="12" ry="10" fill="${d}" opacity=".75"/>`;
-        if (a.coat % 3 === 1) out += `<ellipse cx="74" cy="42" rx="12" ry="10" fill="${d}" opacity=".75"/>`;
+        out += `<path d="M50 38 C60 38 68 41 73 47 C77 51.5 79.5 57 80.8 63 C82.2 69.5 81.3 74.2 78.3 78.5 L81.6 79.8 L77.5 82.8 C72.5 87 65.5 89.9 57.5 91.3 C52.5 92.2 47.5 92.2 42.5 91.3 C34.5 89.9 27.5 87 22.5 82.8 L18.4 79.8 L21.7 78.5 C18.7 74.2 17.8 69.5 19.2 63 C20.5 57 23 51.5 27 47 C32 41 40 38 50 38 Z" fill="${c}" stroke="${mix(c, d, .45)}" stroke-width="1.6"/>`;
       }
-      const pigEye = (x) => `<circle cx="${x}" cy="47" r="5.4" fill="${dark}"/><circle cx="${x - 1.7}" cy="45" r="1.9" fill="#FFFDF6"/>`;
-      out += pigEye(26) + pigEye(74);
-      out += `<ellipse cx="38" cy="66" rx="7" ry="4.5" fill="rgba(255,246,232,.35)"/><ellipse cx="62" cy="66" rx="7" ry="4.5" fill="rgba(255,246,232,.35)"/>`;
-      out += `<ellipse cx="50" cy="64" rx="7.5" ry="5" fill="#E8A0A8" opacity=".8"/><circle cx="46.5" cy="63.5" r="1.3" fill="#A34A54"/><circle cx="53.5" cy="63.5" r="1.3" fill="#A34A54"/>`;
-      out += `<path d="M50 69 v4 M50 73 q-3 2.8 -6 1.2 M50 73 q3 2.8 6 1.2" stroke="${dark}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
-      out += `<path d="M36 62 L14 56 M36 68 L15 70 M64 62 L86 56 M64 68 L85 70" stroke="rgba(46,42,36,.4)" stroke-width="1.5" stroke-linecap="round"/>`;
-      if (a.age === 'senior') out += `<ellipse cx="50" cy="70" rx="11" ry="5.5" fill="rgba(245,245,240,.45)"/>`;
-      if (traits.includes('vocal')) out += `<ellipse cx="50" cy="77" rx="3.8" ry="3.8" fill="#5A3A34"/>`;
+      const blazeR = a.coat % 3 === 0, dutch = a.coat % 3 === 2;
+      if (dutch) out += `<path d="M44 42 L56 42 L66 78 C66 84 59 88 50 88 C41 88 34 84 34 78 Z" fill="${cream}"/>`;
+      if (blazeR) out += `<path d="M47 44 L53 44 L64 76 C64 82 58 86 50 86 C42 86 36 82 36 76 Z" fill="${cream}"/>`;
+      const ringTone = senior ? '#E9E2D2' : mix(c, cream, .45);
+      out += `<ellipse cx="28.5" cy="59" rx="6" ry="7" fill="${ringTone}"/><ellipse cx="71.5" cy="59" rx="6" ry="7" fill="${ringTone}"/>`;
+      const rabEye = (x, hx) => `<ellipse cx="${x}" cy="59" rx="3.4" ry="5.2" fill="${dark}"/><circle cx="${hx}" cy="56.8" r="1.2" fill="#FFFDF6"/>`;
+      out += rabEye(28.5, 27.3) + rabEye(71.5, 70.3);
+      out += `<path d="M24.3 54.3 Q28.5 52.6 32.7 54.3 M75.7 54.3 Q71.5 52.6 67.3 54.3" stroke="${mix(c, d, .6)}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      if (senior) out += `<ellipse cx="50" cy="70" rx="7" ry="5.5" fill="#E9E2D2"/>`;
+      const lobeTone = (blazeR || dutch) ? cream : (senior ? '#E9E2D2' : mix(c, cream, .5));
+      out += `<ellipse cx="40" cy="82" rx="11.5" ry="8" fill="${lobeTone}"/><ellipse cx="60" cy="82" rx="11.5" ry="8" fill="${lobeTone}"/><ellipse cx="50" cy="90" rx="7" ry="3.5" fill="${lobeTone}"/>`;
+      out += `<path d="M41.5 73.5 L50 78 L58.5 73.5 L58.5 76.8 L50 81.3 L41.5 76.8 Z" fill="#B06A5A"/>`;
+      out += `<path d="M50 81 L50 84.5 M50 84.5 Q46.8 87.3 43.5 86.8 M50 84.5 Q53.2 87.3 56.5 86.8" stroke="${dark}" stroke-width="2.1" fill="none" stroke-linecap="round"/>`;
+      out += `<path d="M37 74 Q20 68 4 66 M37 78 Q19 78 3 79 M37 82 Q22 88 6 92 M63 74 Q80 68 96 66 M63 78 Q81 78 97 79 M63 82 Q78 88 94 92" stroke="${wc}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      out += `<path d="M33 89.5 Q50 97 67 89.5 Q50 93 33 89.5 Z" fill="${dutch ? cream : mix(c, d, .25)}"/>`;
+    } else {
+      const earPig = `<path d="M21 30 C12 26 4 30 3 38 C2 46 6 54 13 56 C19 57 23 50 22 40 Z" fill="${d}"/><path d="M18 34 C12 31.5 7.5 33.5 7 38.5 C6.6 44 9 49 13.5 49.8 C17.5 50.4 19.5 45 19 38 Z" fill="#DFAFA0"/>`;
+      const earPigAt = rot => `<g transform="rotate(${rot} 20 38)">${earPig}</g>`;
+      out += earPigAt(senior ? 9 : 0) + `<g transform="translate(100 0) scale(-1 1)">${earPigAt(senior ? 9 : 0)}</g>`;
+      out += `<path d="M28 22 C36 16 64 16 72 22 C84 28 86 42 85 56 C84 66 88 70 84 78 C78 86 64 89 50 89 C36 89 22 86 16 78 C12 70 16 66 15 56 C14 42 16 28 28 22 Z" fill="${c}" stroke="${mix(c, d, .45)}" stroke-width="1.6"/>`;
+      const pat = a.coat % 3;
+      if (pat === 0) out += `<path d="M43 20 C47 18 53 18 57 20 C56 32 55 44 57 56 C58 64 64 68 65 74 C65 82 58 86 50 86 C42 86 35 82 35 74 C36 68 42 64 43 56 C45 44 44 32 43 20 Z" fill="${cream}"/>`;
+      if (pat === 1) out += `<path d="M50 17 C66 16 80 21 85 32 C88 42 87 52 85.5 60 C88 68 87 74 83 79 C77 87 64 89.5 50 89.5 C51 75 47.5 65 49 52 C50.5 40 49 28 50 17 Z" fill="${d}"/>`;
+      if (pat === 2) out += `<ellipse cx="26" cy="41" rx="14" ry="12" fill="${mix(d, '#3A2C1C', .45)}"/><ellipse cx="76" cy="68" rx="12" ry="10" fill="${d}"/><ellipse cx="50" cy="80" rx="16" ry="8" fill="${cream}"/>`;
+      if (senior) out += `<ellipse cx="50" cy="75" rx="13" ry="11.5" fill="#DCD6CB"/>`;
+      const pigEye = (x, hx) => `<ellipse cx="${x}" cy="44" rx="3.6" ry="5.4" fill="${dark}"/><circle cx="${hx}" cy="42" r="1.1" fill="#FFFDF6"/>`;
+      out += pigEye(24, 22.8) + pigEye(76, 74.8);
+      out += `<path d="M20.3 39.3 Q24 37.6 27.7 39.3 M79.7 39.3 Q76 37.6 72.3 39.3" stroke="${mix(c, d, .55)}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      const onPale = pat === 0 || senior;
+      const noseTone = onPale ? '#A34A54' : mix(d, '#1A1512', .35);
+      if (pat === 0) out += `<ellipse cx="50" cy="67" rx="6" ry="3.5" fill="#EFC4BC"/>`;
+      out += `<ellipse cx="44.5" cy="68" rx="1.9" ry="1.3" fill="${noseTone}" transform="rotate(-25 44.5 68)"/><ellipse cx="55.5" cy="68" rx="1.9" ry="1.3" fill="${noseTone}" transform="rotate(25 55.5 68)"/>`;
+      out += `<path d="M50 70.5 L50 ${traits.includes('vocal') ? 76 : 77}" stroke="${noseTone}" stroke-width="2" stroke-linecap="round"/>`;
+      if (traits.includes('vocal')){
+        out += `<rect x="48.4" y="76.3" width="3.2" height="2.8" rx="0.8" fill="#FFFDF6"/><ellipse cx="50" cy="80.5" rx="5" ry="3.5" fill="#5A3A34"/><path d="M45.5 82.8 Q50 85.6 54.5 82.8" stroke="#C97B84" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      } else {
+        out += `<path d="M44 79.3 Q47 76.9 50 78.9 Q53 76.9 56 79.3" stroke="${noseTone}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      }
+      out += `<path d="M36 65 Q22 60 10 58 M36 68.5 Q20 68.5 9 69.5 M36 72 Q23 77 12 80 M64 65 Q78 60 90 58 M64 68.5 Q80 68.5 91 69.5 M64 72 Q77 77 88 80" stroke="${wc}" stroke-width="1.9" fill="none" stroke-linecap="round"/>`;
     }
     return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true">${out}</svg>`;
   }
