@@ -260,7 +260,8 @@
   #toast-slot .toast{ margin:6px 0 2px; }
   #screen{ flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
   .scroll-wrap{ flex:1; min-height:0; overflow-y:auto; width:100%; }
-  #main2{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; animation:pagein .35s ease both; }
+  #main2{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
+  #main2.enter{ animation:pagein .35s ease both; }
   .mid-row{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
   /* the corkboard, sized to the screen it lives on */
   .board-zone{ flex:1; min-height:0; display:flex; flex-direction:column;
@@ -270,7 +271,7 @@
   .bb-title{ background:var(--paper); color:var(--pen); font-family:var(--hand); font-weight:700; font-size:16.5px;
     padding:2px 11px 3px; transform:rotate(-1.2deg); box-shadow:0 2px 5px rgba(60,40,15,.3); border-radius:2px; white-space:nowrap; }
   .bb-phase{ flex:1; font-family:var(--hand); font-size:13.5px; color:#FFF7E4; text-shadow:0 1px 2px rgba(90,55,15,.5);
-    line-height:1.15; min-width:0; }
+    line-height:1.15; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .desk-btn{ flex:none; border:2px solid var(--pen); background:var(--paper); color:var(--pen); border-radius:999px;
     font-family:var(--hand); font-weight:700; font-size:14px; padding:4px 12px 5px; box-shadow:0 2px 5px rgba(60,40,15,.3); }
   .grid-wrap{ flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; }
@@ -281,7 +282,13 @@
   .kgrid{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
   .tile{ background:#FFF; border-radius:3px; padding:4px 4px 3px; text-align:center; position:relative;
     box-shadow:0 3px 6px rgba(60,40,15,.3); display:flex; flex-direction:column; align-items:center;
-    overflow:hidden; cursor:pointer; min-height:0; animation:deal .35s ease both; }
+    overflow:hidden; cursor:pointer; min-height:0; }
+  .tile.deal{ animation:deal .35s ease both; }
+  .board-legend{ flex:none; display:flex; align-items:center; gap:5px; font-family:var(--hand); font-size:12.5px;
+    color:#FFF3D8; text-shadow:0 1px 2px rgba(90,55,15,.5); margin:0 0 5px 2px; }
+  .board-legend .ndot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .dbadge{ background:var(--stamp); color:#FFF; font-family:-apple-system,sans-serif; font-size:9px; font-weight:800;
+    letter-spacing:.07em; padding:2px 6px; border-radius:99px; margin-left:6px; vertical-align:2px; }
   .tile .photo{ flex:1; min-height:0; width:100%; background:transparent !important; box-shadow:none; display:flex; align-items:center; justify-content:center; }
   .tile .photo svg{ height:100%; width:auto; max-width:100%; }
   .tile .tcap{ flex:none; display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%; height:16px; padding:0 1px; }
@@ -300,15 +307,17 @@
   .tile.empty{ background:rgba(255,253,246,.32); border:2px dashed rgba(255,247,228,.55); color:rgba(255,243,216,.85);
     align-items:center; justify-content:center; font-family:var(--hand); font-size:12.5px; box-shadow:none; cursor:default; animation:none; }
   /* the sheet: one animal (or one match) in front of you */
-  .sheet{ position:fixed; left:8px; right:8px; bottom:94px; z-index:65; max-height:54dvh; overflow-y:auto;
+  .sheet{ position:fixed; left:8px; right:8px; bottom:94px; z-index:65; max-height:30dvh; overflow-y:auto;
     background:var(--paper); border:1.5px solid #D9CFB8; border-radius:8px;
-    box-shadow:0 10px 30px rgba(50,32,8,.45); padding:10px 12px; animation:pagein .25s ease both; }
+    box-shadow:0 10px 30px rgba(50,32,8,.45); padding:10px 12px; }
+  .sheet.enter{ animation:pagein .25s ease both; }
+  @media (max-height:760px){ .sheet{ max-height:36dvh; } }
   .sheet-x{ position:absolute; top:6px; right:8px; border:none; background:rgba(39,70,144,.1); color:var(--pen);
     width:26px; height:26px; border-radius:50%; font-size:13px; font-weight:700; line-height:1; }
   .sheet .card{ background:none; box-shadow:none; border:none; padding:0; margin:0; }
   .sheet .card::before{ display:none; }
   .sheet-head{ display:flex; gap:11px; }
-  .sheet-face{ flex:none; width:56px; height:56px; border-radius:4px; display:flex; align-items:center; justify-content:center;
+  .sheet-face{ flex:none; width:50px; height:50px; border-radius:4px; display:flex; align-items:center; justify-content:center;
     box-shadow:inset 0 0 0 1px rgba(60,40,15,.1); }
   .sheet-info{ flex:1; min-width:0; }
   .sheet-info .kname{ font-family:var(--hand); font-weight:700; font-size:20px; color:var(--ink); line-height:1.1; }
@@ -343,7 +352,7 @@
     .grid-sec.ken{ flex:1.9; } .grid-sec.hut{ flex:1; }
     .mid-row{ flex-direction:row; }
     .board-zone{ flex:1.3 1 0; }
-    .sheet{ position:static; flex:1 1 0; max-height:none; animation:none; }
+    .sheet{ position:static; flex:1 1 0; max-height:none; }
   }
 </style>
 </head>
@@ -1032,6 +1041,7 @@ const CONTENT = {
     const n = cap || 5;
     return chips.slice(0, n).join('') + (chips.length > n ? `<span class="chip">+${chips.length - n} more</span>` : '');
   }
+  let dealNow = false;
   function tile(a, idx){
     const ready = SIM.isReady(a);
     const pickable = G.phase === 'morning' || (G.phase === 'open' && !a.atClinic);
@@ -1040,7 +1050,7 @@ const CONTENT = {
     const stat = a.atClinic ? '<span style="color:#B03A2E;font-size:9px">CLINIC</span>'
       : ready ? '<span style="color:#3F5A34;font-size:12.5px">✓</span>'
       : dots;
-    return `<div class="tile ${ready ? 'ready' : ''} ${selAnimal === a.id ? 'picked' : ''}" ${pickable ? `data-pick-animal="${a.id}"` : ''} style="animation-delay:${(idx || 0) * 30}ms">
+    return `<div class="tile ${ready ? 'ready' : ''} ${selAnimal === a.id ? 'picked' : ''} ${dealNow ? 'deal' : ''}" ${pickable ? `data-pick-animal="${a.id}"` : ''} ${dealNow ? `style="animation-delay:${(idx || 0) * 30}ms"` : ''}>
       <span class="photo">${face(a, 84)}</span>
       <span class="tcap"><span class="tname">${esc(a.name)}</span><span class="tstat">${stat}</span></span></div>`;
   }
@@ -1054,9 +1064,11 @@ const CONTENT = {
   function boardZone(){
     const big = G.animals.filter(a => !SIM.isSmall(a.species));
     const small = G.animals.filter(a => SIM.isSmall(a.species));
-    const phaseLine = G.phase === 'morning' ? `Morning — ${G.careLeft} care ${G.careLeft === 1 ? 'hour' : 'hours'} left.`
-      : 'Adoption hours.';
-    return `<div class="board-zone"><div class="board-bar"><span class="bb-title">The Kennel Board</span><span class="bb-phase">${phaseLine}</span><button class="desk-btn" id="btn-desk">The desk ▸${G.phase === 'morning' && G.letters.length ? ' 📬' : ''}</button></div>
+    const phaseLine = G.phase === 'morning' ? `Morning · ${G.careLeft} care hrs left`
+      : 'Adoption hours';
+    const legend = `<div class="board-legend"><span class="ndot" style="background:#FF8A75"></span> vet<span style="margin-left:8px"></span><span class="ndot" style="background:#9DB9EB"></span> training<span style="margin-left:8px"></span><span class="ndot" style="background:#F2C14E"></span> social<span style="margin-left:10px;color:#CDEBC2;font-weight:700">✓</span> ready for a home</div>`;
+    return `<div class="board-zone"><div class="board-bar"><span class="bb-title">The Kennel Board</span><span class="bb-phase">${phaseLine}</span><button class="desk-btn" id="btn-desk">The desk ▸${G.phase === 'morning' && G.letters.length ? ' 📬' : ''}${G.phase === 'morning' && G.candidate ? '<span class="dbadge">HIRING</span>' : ''}</button></div>
+      ${legend}
       <div class="grid-wrap">${gridSection(big, G.kennels, 'Kennels', 'ken')}${gridSection(small, G.hutches, 'The Hutches — small animals', 'hut')}</div></div>`;
   }
   function sheetCare(a){
@@ -1082,7 +1094,7 @@ const CONTENT = {
       <div class="kmeta">${C.SPECIES_LABEL[a.species]} · ${a.age} · ${a.sex === 'female' ? '♀' : '♂'} · ${a.daysHere}d here</div>
       <div class="readybar"><i style="width:${rd}%"></i></div>
       <div class="readylabel">${ready ? 'Ready for a home' : 'Settling in — ' + rd + '%'}</div>
-      <div class="chips">${chipsHTML(a)}</div></div></div>${withCare ? sheetCare(a) : ''}`;
+      <div class="chips">${chipsHTML(a, 4)}</div></div></div>${withCare ? sheetCare(a) : ''}`;
   }
   function visitorRail(){
     if (!G.visitors.length) return '';
@@ -1113,7 +1125,11 @@ const CONTENT = {
   }
   function mainShell(desk, deskTitle){
     const sh = sheetHTML();
-    return `<div id="main2">${G.phase === 'open' ? visitorRail() : ''}<div class="mid-row">${boardZone()}${sh ? `<div class="sheet"><button class="sheet-x" id="btn-sheet-x" aria-label="Close">✕</button>${sh}</div>` : ''}</div></div>` +
+    const dKey = G.day + ':' + G.phase + ':' + G.animals.length;
+    dealNow = dKey !== mainShell._k; mainShell._k = dKey;
+    const sKey = G.phase + ':' + selAnimal + ':' + selVisitor;
+    const sEnter = sKey !== mainShell._s; mainShell._s = sKey;
+    return `<div id="main2" class="${dealNow ? 'enter' : ''}">${G.phase === 'open' ? visitorRail() : ''}<div class="mid-row">${boardZone()}${sh ? `<div class="sheet ${sEnter ? 'enter' : ''}"><button class="sheet-x" id="btn-sheet-x" aria-label="Close">✕</button>${sh}</div>` : ''}</div></div>` +
       (deskOpen ? `<div class="scrim" id="scrim"></div><div id="drawer"><div class="drawer-bar"><b>${deskTitle}</b><button class="ghost-btn drawer-x" id="btn-desk-close">Close ✕</button></div>${desk}</div>` : '');
   }
 
