@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Book Nook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1c2733; --ink2:#243447; --paper:#f3e9d2; --paper2:#e9dcbc;
+  --oxblood:#722f2e; --oxblood2:#8a3b38; --brass:#b9975b; --brass2:#d3b578;
+  --cream:#faf3df; --shadow:rgba(10,14,20,.45);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--ink);color:var(--cream);
+  font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif; min-height:100%;}
+body{background:radial-gradient(120% 90% at 50% 0%, #2b3d52 0%, var(--ink) 55%, #131c26 100%);}
+#app{max-width:560px;margin:0 auto;padding:10px 12px 28px;}
+/* ---------- sign ---------- */
+.sign{text-align:center;padding:14px 10px 10px;position:relative;}
+.sign .plaque{display:inline-block;padding:12px 26px 10px;border-radius:10px;position:relative;
+  background:linear-gradient(180deg,#4a3823,#382a19 70%,#2e2113);
+  border:2px solid #6b532f;box-shadow:0 5px 0 #1d1206, 0 16px 26px var(--shadow), inset 0 2px 0 rgba(255,235,190,.3), inset 0 -3px 0 rgba(0,0,0,.4), inset 0 0 0 4px rgba(0,0,0,.18);
+  transform-origin:50% -14px;animation:swing 7s ease-in-out infinite;}
+.sign .plaque:before,.sign .plaque:after{content:"";position:absolute;top:-13px;width:2.5px;height:13px;background:#8a6f42;}
+.sign .plaque:before{left:22%;} .sign .plaque:after{right:22%;}
+@keyframes swing{0%,100%{transform:rotate(.5deg)}50%{transform:rotate(-.5deg)}}
+.sign h1{margin:0;font-size:35px;letter-spacing:.015em;font-weight:700;color:var(--paper);
+  font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;text-shadow:0 2px 3px rgba(0,0,0,.5);}
+.sign h1 .nook{color:var(--brass2);}
+.sign .sub{margin-top:3px;font-style:italic;font-size:14px;color:#cdbf9d;}
+.sign .rule{height:2px;background:linear-gradient(90deg,transparent,var(--brass),transparent);margin:10px 24px 0;}
+.hud{display:flex;justify-content:space-between;gap:8px;margin:10px 2px 0;font-size:14px;color:#e6d9b8;}
+.hud b{color:var(--brass2);font-weight:600;}
+.pill{background:linear-gradient(180deg, rgba(243,233,210,.14), rgba(243,233,210,.06));border:1px solid rgba(185,151,91,.5);border-radius:999px;padding:4px 11px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 3px 6px rgba(0,0,0,.35);}
+/* ---------- window ---------- */
+.window{margin-top:10px;border:4px solid #3a2e20;border-radius:10px;overflow:hidden;position:relative;
+  background:linear-gradient(180deg,#66798f,#4a6076 55%,#3a4f63);height:92px;
+  box-shadow:0 4px 14px var(--shadow) inset, inset 0 0 34px rgba(16,24,34,.5);}
+.window .street{position:absolute;inset:0;
+  background:radial-gradient(46px 46px at 78% 46%, rgba(255,196,96,.5), rgba(255,196,96,0) 70%);}
+.bldg{position:absolute;bottom:15px;background:#232d38;border-radius:2px 2px 0 0;box-shadow:inset 0 3px 0 #1a222b, 3px 0 6px rgba(10,16,24,.3);}
+.bldg.b1{left:3.5%;width:31%;height:58px;}
+.bldg.b2{right:15.5%;width:23%;height:45px;background:#4b617a;opacity:.75;filter:blur(.4px);}
+.bldg .win{position:absolute;width:5px;height:6.5px;background:#ffd98c;border-radius:.5px;
+  box-shadow:15px 13px 0 #ffca70, 30px 1px 0 rgba(255,217,140,.8), 15px 27px 0 rgba(255,217,140,.5), 31px 26px 0 #ffd98c, 46px 12px 0 rgba(255,202,112,.65);}
+.bldg .win.w1{left:9px;top:8px;} .bldg .win.w2{left:24px;top:21px;opacity:.85;
+  box-shadow:15px 12px 0 rgba(255,217,140,.75), 32px 0 0 #ffca70;}
+.bldg.b2 .win{box-shadow:15px 12px 0 #ffd98c, 29px 25px 0 rgba(255,202,112,.7), 14px 25px 0 rgba(255,217,140,.45);}
+.lamphead{position:absolute;left:calc(77% - 3px);bottom:55px;width:9px;height:9px;border-radius:50%;z-index:2;
+  background:#ffe3a1;box-shadow:0 0 12px 5px rgba(255,205,105,.55);}
+.window .street:before{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;
+  background:linear-gradient(180deg,#46586c,#2f3f50);border-top:2px solid rgba(230,240,250,.14);}
+.window .street:after{content:"";position:absolute;left:77%;bottom:14px;width:3.5px;height:44px;background:#1d242e;border-radius:2px;
+  box-shadow:0 -8px 0 -1px #1d242e;}
+.walker{position:absolute;bottom:11px;left:-46px;width:40px;height:30px;opacity:.85;animation:walk 26s linear infinite;z-index:2;}
+.walker .umb{width:40px;height:19px;border-radius:40px 40px 0 0;background:#5d2430;position:relative;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);}
+.walker .umb:after{content:"";position:absolute;left:50%;top:16px;width:2px;height:11px;background:#20242a;}
+.walker .fig{width:11px;height:13px;background:#232a33;border-radius:5px 5px 2px 2px;margin:-1px auto 0;}
+@keyframes walk{0%{transform:translateX(0)}58%{transform:translateX(120vw)}100%{transform:translateX(120vw)}}
+.window .lampglow{position:absolute;left:calc(77% - 24px);bottom:38px;width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle, rgba(255,205,105,.4), rgba(255,205,105,0) 65%);z-index:1;}
+.rain{position:absolute;inset:-20px 0 0 0;pointer-events:none;overflow:hidden;z-index:3;}
+.rain i{position:absolute;top:-16px;width:1.5px;height:13px;border-radius:2px;background:rgba(220,235,250,.5);
+  animation:fall linear infinite;}
+.rain.near{z-index:4;}
+.rain.near i{width:2.2px;height:21px;background:rgba(228,240,252,.75);filter:blur(.3px);}
+@keyframes fall{to{transform:translateY(130px);}}
+.window .sheen{position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:linear-gradient(112deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.07) 46%, rgba(255,255,255,.015) 54%, rgba(255,255,255,0) 66%);}
+.window{box-shadow:0 6px 16px var(--shadow), inset 0 0 38px rgba(13,20,30,.55), inset 0 2px 3px rgba(255,255,255,.14);}
+.window .glassline{position:absolute;left:50%;top:0;bottom:0;width:3px;background:rgba(30,22,14,.55);}
+.window .wlabel{position:absolute;right:10px;top:6px;font-style:italic;font-size:12px;color:#dbe7f2;text-shadow:0 1px 3px #000;}
+/* ---------- shelves strip ---------- */
+.shelves{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px;}
+.shelfbtn{border:2px solid #4a3823;border-radius:9px;color:var(--paper);padding:7px 3px 7px;cursor:pointer;text-align:center;min-height:78px;
+  background:linear-gradient(180deg, rgba(0,0,0,.16), rgba(0,0,0,0) 30%),
+    repeating-linear-gradient(0deg, rgba(255,220,160,.045) 0 2px, rgba(0,0,0,.05) 2px 4px),
+    linear-gradient(180deg,#543f27,#3d2d1b);
+  box-shadow:inset 0 -9px 0 rgba(24,16,8,.6), inset 0 -11px 0 rgba(120,88,44,.5), inset 0 2px 0 rgba(255,235,190,.2), inset 0 10px 12px rgba(0,0,0,.35), 0 6px 11px var(--shadow);
+  transition:transform .06s;}
+.shelfbtn:active{transform:translateY(2px);}
+.shelfbtn .spines{display:flex;gap:2px;justify-content:center;align-items:flex-end;height:30px;margin-bottom:5px;padding:0 4px;}
+.shelfbtn .sp{flex:0 0 7px;height:26px;border-radius:1.5px 1.5px 0 0;
+  background-image:linear-gradient(90deg, rgba(0,0,0,.4), rgba(255,255,255,.14) 45%, rgba(0,0,0,.25));
+  box-shadow:inset 0 3px 0 rgba(255,240,200,.5), 2px 3px 4px rgba(0,0,0,.45);border-bottom:2px solid rgba(0,0,0,.35);}
+.shelfbtn .sp:nth-child(odd){height:22px;} .shelfbtn .sp:nth-child(3n){height:29px;}
+.shelfbtn .spempty{font-size:11px;color:rgba(243,233,210,.4);font-style:italic;align-self:center;}
+.shelfbtn .nm{font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-size:11.5px;font-weight:700;
+  letter-spacing:.07em;text-transform:uppercase;line-height:1.2;display:block;}
+.shelfbtn .ct{display:block;margin-top:2px;font-size:11.5px;color:var(--brass2);}
+.shelfbtn.sel{outline:3px solid var(--brass);outline-offset:1px;background:linear-gradient(180deg,#6b5433,#4a3823);}
+/* ---------- counter / card ---------- */
+.card{margin-top:12px;background:linear-gradient(180deg,var(--paper),var(--paper2));color:#2c2417;
+  border-radius:14px;padding:16px 15px 20px;position:relative;
+  box-shadow:0 16px 32px var(--shadow), 0 4px 8px rgba(8,12,18,.35), inset 0 2px 0 rgba(255,255,255,.55),
+    inset 0 -13px 0 #77552c, inset 0 -16px 0 rgba(46,30,12,.7), inset 0 -18px 3px rgba(255,225,170,.18);
+  animation:cardin .38s ease both;}
+@keyframes cardin{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.card.foundglow{animation:cardin .38s ease both, glowpulse 1.6s ease .1s;}
+@keyframes glowpulse{0%{box-shadow:0 16px 32px var(--shadow), inset 0 -13px 0 #77552c, inset 0 -16px 0 rgba(46,30,12,.7)}35%{box-shadow:0 0 0 4px rgba(212,175,55,.55), 0 14px 38px rgba(212,175,55,.5), inset 0 -13px 0 #77552c, inset 0 -16px 0 rgba(46,30,12,.7)}100%{box-shadow:0 16px 32px var(--shadow), 0 4px 8px rgba(8,12,18,.35), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -13px 0 #77552c, inset 0 -16px 0 rgba(46,30,12,.7)}}
+.spark{position:absolute;top:10px;right:14px;font-size:19px;color:var(--brass);animation:sparkfloat 1.8s ease both;pointer-events:none;}
+.spark.s2{right:38px;animation-delay:.25s;font-size:14px;} .spark.s3{right:24px;top:30px;animation-delay:.5s;font-size:12px;}
+@keyframes sparkfloat{0%{opacity:0;transform:translateY(7px) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translateY(-13px) scale(1.1)}}
+.cover{animation:coverin .45s ease both;}
+@keyframes coverin{from{opacity:0;transform:perspective(650px) rotateY(-16deg) translateY(7px)}to{opacity:1;transform:perspective(650px) rotateY(-8deg) rotateX(1.5deg)}}
+.cover.picked{animation:none;}
+.card:before{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(114,47,46,.4);border-radius:9px;pointer-events:none;}
+.card h2{margin:0 0 4px;font-size:22px;font-weight:700;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;color:var(--oxblood);}
+.bookmeta .ttl{font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:700;}
+.card .phase{font-style:italic;font-size:13.5px;color:#6d5b39;margin-bottom:8px;}
+.card p{margin:7px 0;line-height:1.45;font-size:16px;}
+.bookline{display:flex;gap:14px;align-items:flex-start;margin:10px 0;perspective:700px;position:relative;}
+/* tending, made visible: dust leaves the book, a gold thread closes the spine */
+.mote{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 35%, #f6ecd2, #c9b586);
+  opacity:0;pointer-events:none;z-index:3;animation:mote .9s ease-out both;}
+@keyframes mote{0%{opacity:0;transform:translate(0,0) scale(1)}18%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.35)}}
+.cover.fx-dust{animation:coverin .45s ease both, dustwiggle .55s ease .02s;}
+@keyframes dustwiggle{0%,100%{transform:perspective(650px) rotateY(-8deg) rotateX(1.5deg)}30%{transform:perspective(650px) rotateY(-4.5deg) rotateX(1.5deg) translateX(2.5px)}65%{transform:perspective(650px) rotateY(-11deg) rotateX(1.5deg) translateX(-2px)}}
+.cover.fx-dust .frame{background:linear-gradient(115deg, transparent 30%, rgba(255,246,220,.38) 48%, transparent 62%);
+  background-size:250% 100%;animation:sheenmove .6s ease both;}
+@keyframes sheenmove{from{background-position:110% 0}to{background-position:-60% 0}}
+.cover .stitch{position:absolute;left:12.5%;top:7%;width:3px;height:86%;border-radius:2px;z-index:4;
+  background:repeating-linear-gradient(180deg,#e8cf96 0 5px, rgba(232,207,150,0) 5px 10px);
+  box-shadow:0 0 7px rgba(212,175,55,.55);transform-origin:top center;animation:stitchin .75s ease both;}
+@keyframes stitchin{from{transform:scaleY(0);opacity:0}25%{opacity:1}to{transform:scaleY(1);opacity:.95}}
+.cover .stitch.still{animation:none;opacity:.9;}
+.cover .stitch.part{animation:none;transform:scaleY(.45);opacity:.85;}
+.cover .stitch.partin{animation:stitchpart .6s ease both;}
+@keyframes stitchpart{from{transform:scaleY(0);opacity:0}to{transform:scaleY(.45);opacity:.9}}
+.cover.fx-mend2{animation:coverin .45s ease both, mendglow .9s ease;}
+.card.paper.morning{padding-top:12px;}
+.card.paper.morning .masthead{font-size:12.5px;}
+.cover.fx-mend{animation:coverin .45s ease both, mendglow .9s ease;}
+@keyframes mendglow{0%{filter:brightness(1)}35%{filter:brightness(1.14)}100%{filter:brightness(1)}}
+.shelfbtn.landed{animation:shelfpulse .65s ease;}
+@keyframes shelfpulse{0%{transform:scale(1)}30%{transform:scale(1.05);outline:3px solid rgba(212,175,55,.7);outline-offset:1px}100%{transform:scale(1)}}
+.cover{flex:0 0 94px;width:94px;height:126px;border-radius:3px 7px 7px 3px;color:#fdf6e3;padding:13px 9px 11px 15px;overflow:hidden;
+  position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
+  background-image:linear-gradient(90deg, rgba(0,0,0,.42) 0, rgba(0,0,0,.20) 6%, rgba(255,255,255,.16) 9%, rgba(255,255,255,0) 17%, rgba(0,0,0,.10) 93%, rgba(0,0,0,.34) 100%),
+    radial-gradient(130% 90% at 30% 0%, rgba(255,255,255,.10), rgba(255,255,255,0) 55%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.016) 0 2px, rgba(0,0,0,.016) 2px 4px);
+  transform:perspective(650px) rotateY(-8deg) rotateX(1.5deg);transform-origin:left center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 5px rgba(0,0,0,.28), inset -3px 0 4px rgba(0,0,0,.18),
+    13px 16px 22px rgba(40,25,5,.42), 3px 4px 6px rgba(40,25,5,.3);}
+.cover.picked{transform:perspective(650px) rotateY(-3deg) scale(1.05);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 5px rgba(0,0,0,.28),
+    18px 24px 30px rgba(40,25,5,.5), 4px 6px 8px rgba(40,25,5,.3);}
+.cover:before{content:"";position:absolute;right:0;top:3px;bottom:3px;width:4px;border-radius:0 4px 4px 0;
+  background:repeating-linear-gradient(0deg,#f0e7cd 0 2px,#d9cda9 2px 3px);box-shadow:-1px 0 2px rgba(0,0,0,.25);}
+.cover:after{content:"";position:absolute;left:7px;top:0;bottom:0;width:1.5px;background:rgba(0,0,0,.30);
+  box-shadow:1.5px 0 0 rgba(255,255,255,.10);}
+.cover .frame{position:absolute;inset:7px 8px 7px 12px;border:1.5px solid rgba(255,240,200,.55);pointer-events:none;}
+.cover .t{font-size:13.5px;line-height:1.3;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:700;overflow-wrap:break-word;
+  text-shadow:0 1px 2px rgba(0,0,0,.45);z-index:1;}
+.cover.long .t{font-size:11px;line-height:1.27;}
+.cover.vlong .t{font-size:10.5px;line-height:1.25;}
+.cover.long .m{font-size:13px;margin-top:3px;}
+.cover.long .rule{margin-top:4px;}
+.cover .rule{width:28px;height:1.5px;background:rgba(255,240,200,.75);margin-top:7px;z-index:1;flex:0 0 auto;}
+.cover .m{font-size:15px;margin-top:6px;color:rgba(255,244,214,.92);text-shadow:0 1px 2px rgba(0,0,0,.4);z-index:1;flex:0 0 auto;}
+.cover .a{margin-top:auto;font-size:8.5px;letter-spacing:.15em;text-transform:uppercase;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;
+  opacity:.95;z-index:1;overflow-wrap:break-word;text-shadow:0 1px 1px rgba(0,0,0,.4);flex:0 0 auto;}
+/* cloth hardcover: gold-foil centred type */
+.cover.s0 .t{color:#f2dc9f;}
+.cover.s0 .a{color:#f2dc9f;}
+/* framed vintage: double-rule frame, cream type */
+.cover.s1 .frame{border:3px double rgba(255,240,200,.65);}
+/* modern paperback: left-set title, solid band carrying the author */
+.cover.s2{align-items:flex-start;text-align:left;}
+.cover.s2 .frame{display:none;}
+.cover.s2 .t{font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-size:13px;}
+.cover.s2 .rule{margin-left:0;}
+.cover.s2 .m{align-self:flex-start;}
+.cover.s2{padding-bottom:32px;}
+.cover.s2 .a{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.34);padding:6px 6px 7px 13px;
+  text-align:left;font-size:8px;letter-spacing:.05em;line-height:1.3;overflow-wrap:normal;}
+.cover.s2.long .m{margin-top:2px;font-size:12px;}
+.bookmeta{flex:1;min-width:0;}
+.bookmeta .ttl{font-size:18px;font-weight:700;line-height:1.2;}
+.bookmeta .auth{font-style:italic;color:#6d5b39;font-size:14px;margin:2px 0 6px;}
+.opening{font-style:italic;background:rgba(255,252,240,.65);border-left:3px solid var(--brass);
+  padding:8px 10px;border-radius:0 8px 8px 0;font-size:15px;line-height:1.45;margin:8px 0;}
+.cond{font-size:13px;color:#7a2d2a;font-style:italic;}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+button.act{flex:1 1 auto;min-height:48px;border:none;border-radius:999px;cursor:pointer;
+  background:linear-gradient(180deg,var(--oxblood2),var(--oxblood) 55%);color:var(--cream);font-size:16.5px;letter-spacing:.02em;font-weight:600;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;
+  padding:11px 16px;box-shadow:0 5px 0 #471a19, 0 9px 16px rgba(60,20,15,.4), inset 0 1.5px 0 rgba(255,255,255,.28);
+  transition:transform .06s, box-shadow .06s;}
+button.act.alt{background:linear-gradient(180deg,#2e4258,var(--ink2) 55%);box-shadow:0 5px 0 #0e141d, 0 9px 16px rgba(10,16,24,.4), inset 0 1.5px 0 rgba(255,255,255,.22);}
+button.act.gold{background:linear-gradient(180deg,var(--brass2),var(--brass) 55%);color:#2c2110;box-shadow:0 5px 0 #7d5f27, 0 9px 16px rgba(80,60,15,.4), inset 0 1.5px 0 rgba(255,255,255,.4);}
+button.act:disabled{opacity:.45;cursor:default;}
+button.act:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.4), 0 3px 6px rgba(40,20,10,.35), inset 0 1.5px 0 rgba(255,255,255,.2);}
+.say{background:#fffaf0;border:1px solid #d9c892;border-radius:12px;padding:11px 12px;margin:9px 0;}
+.say .who{font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:700;color:var(--oxblood);font-size:15px;}
+.regtag{margin:-4px 0 10px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#8a6c33;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:600;}
+.regtag.gift{color:#a03a54;}
+.regtag.insp{color:#8a6c33;animation:inspglow 1.6s ease-in-out infinite alternate;}
+@keyframes inspglow{from{text-shadow:0 0 2px rgba(232,201,106,.3)}to{text-shadow:0 0 9px rgba(232,201,106,.95)}}
+.cover .ribbon{position:absolute;inset:0;z-index:5;pointer-events:none;
+  background:linear-gradient(90deg,transparent 43%, #b03a4a 43%, #b03a4a 57%, transparent 57%),linear-gradient(0deg,transparent 43%, #b03a4a 43%, #b03a4a 57%, transparent 57%);
+  animation:ribbonin .45s ease both;}
+.cover .ribbon::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #d4607a, #8e2438);transform:translate(-50%,-50%);box-shadow:0 1px 3px rgba(0,0,0,.4);}
+@keyframes ribbonin{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:scale(1)}}
+.say p{margin:4px 0 0;font-size:16.5px;}
+.reveal{background:#f7ecd2;border-left:4px solid var(--oxblood);padding:9px 11px;border-radius:0 10px 10px 0;margin:9px 0;font-size:15.5px;line-height:1.45;}
+.stocklist{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+.stockitem{display:flex;gap:10px;align-items:center;background:linear-gradient(180deg, rgba(255,253,244,.85), rgba(250,240,214,.7));
+  border:1.5px solid #cbb87a;border-radius:10px;padding:8px 10px;cursor:pointer;text-align:left;width:100%;color:#2c2417;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  box-shadow:0 3px 0 rgba(160,132,74,.55), 0 5px 9px rgba(60,40,10,.22);transition:transform .06s, box-shadow .06s;}
+.stockitem:active{transform:translateY(2.5px);box-shadow:0 .5px 0 rgba(160,132,74,.55), 0 2px 4px rgba(60,40,10,.2);}
+.stockitem .mini{flex:0 0 30px;width:30px;height:44px;border-radius:3px 5px 5px 3px;
+  background-image:linear-gradient(90deg, rgba(0,0,0,.42) 0, rgba(0,0,0,.15) 22%, rgba(255,255,255,.13) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.28) 100%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 2px, rgba(0,0,0,.03) 2px 4px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 2px 2px 4px rgba(40,25,5,.3);}
+.stockitem .st{font-size:15.5px;font-weight:700;line-height:1.2;}
+.stockitem .sa{font-size:13px;font-style:italic;color:#6d5b39;}
+
+.outcome{font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-size:19px;color:var(--oxblood);margin:4px 0;}
+.notebox{background:#fff8e6;border:1.5px solid var(--brass);border-radius:10px;padding:11px 12px;margin:10px 0;
+  font-style:italic;line-height:1.5;font-size:15.5px;transform:rotate(-.6deg);}
+.tally{line-height:1.65;font-size:16px;}
+.small{font-size:13px;color:#6d5b39;font-style:italic;}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink2);
+  color:var(--cream);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;pointer-events:none;
+  transition:all .3s;box-shadow:0 6px 18px var(--shadow);z-index:30;max-width:88vw;text-align:center;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+.journalbtn{display:block;width:100%;margin-top:10px;min-height:48px;border-radius:10px;cursor:pointer;
+  font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-size:15.5px;font-weight:600;letter-spacing:.03em;
+  color:#e8cf96;background:linear-gradient(180deg,#5d2430,#47202a 60%,#3a1a22);
+  border:1.5px solid #2c1218;box-shadow:0 4px 0 #22090f, 0 7px 13px var(--shadow), inset 0 1.5px 0 rgba(255,225,170,.25), inset 3px 0 0 rgba(232,207,150,.35);}
+.journalbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #22090f, 0 3px 6px var(--shadow);}
+.journalbtn .jnew{color:var(--cream);font-size:13px;}
+.journalbtn.shopbtn{margin-top:8px;background:linear-gradient(180deg,#4c3a26,#3a2c1c 60%,#2e2113);border-color:#1d1206;color:#ecd9a8;
+  box-shadow:0 4px 0 #170d04, 0 7px 13px var(--shadow), inset 0 1.5px 0 rgba(255,235,190,.22);}
+/* Pudding, the shop cat — an original silhouette in the shop's own inks */
+.cat{position:absolute;right:12px;bottom:5px;width:56px;height:40px;background:none;border:none;cursor:pointer;z-index:6;padding:0;}
+.cat .cbody{position:absolute;left:8px;bottom:2px;width:38px;height:20px;border-radius:50% 50% 46% 46%;background:#141a26;box-shadow:inset -4px -3px 0 rgba(255,255,255,.06);}
+.cat .chead{position:absolute;left:32px;bottom:15px;width:19px;height:17px;border-radius:50%;background:#141a26;}
+.cat .chead::before,.cat .chead::after{content:"";position:absolute;top:-5px;width:0;height:0;border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-bottom:7px solid #141a26;}
+.cat .chead::before{left:1px;transform:rotate(-12deg);} .cat .chead::after{right:1px;transform:rotate(12deg);}
+.cat .ctail{position:absolute;left:0;bottom:3px;width:17px;height:6px;border-radius:6px;background:#141a26;transform-origin:right center;animation:tailsway 3.4s ease-in-out infinite alternate;}
+@keyframes tailsway{from{transform:rotate(6deg)}to{transform:rotate(-14deg)}}
+.cat .cheart{position:absolute;left:32px;bottom:30px;font-size:13px;color:#d4607a;opacity:0;pointer-events:none;}
+.cat.petted .cheart{animation:heartfloat 1.1s ease-out both;}
+@keyframes heartfloat{0%{opacity:0;transform:translateY(2px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-13px) scale(1.15)}}
+/* the shop, furnished — owned comforts appear in the room, not just on a list */
+.seatcush{position:absolute;left:10px;bottom:4px;width:74px;height:15px;border-radius:9px 9px 4px 4px;z-index:5;
+  background:linear-gradient(180deg,#8a4a56,#6d3542);box-shadow:26px -4px 0 -2px #a05a66, inset 0 2px 0 rgba(255,255,255,.25);}
+.poemframe{position:absolute;left:10px;top:8px;z-index:5;padding:5px 7px;border:2px solid #8a6c33;border-radius:3px;
+  background:linear-gradient(180deg,#f7ecd2,#ecdcae);color:#5a4632;font-family:'Playfair Display',Didot,Georgia,serif;
+  font-size:8.5px;line-height:1.35;text-align:center;font-style:italic;box-shadow:0 2px 5px rgba(0,0,0,.35);transform:rotate(-2deg);}
+.rug{height:14px;margin:-2px 2px 8px;border-radius:0 0 8px 8px;
+  background:repeating-linear-gradient(90deg,#7c3550 0 14px,#c8a24a 14px 18px,#38666b 18px 32px,#c8a24a 32px 36px);
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.3);opacity:.92;}
+.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;box-shadow:inset 0 -2px 2px rgba(0,0,0,.3);}
+.fixtures .fx .fxi{font-size:16px;}
+.fixtures .fx[data-fx="tea"]{background:rgba(246,231,200,.13);}
+.fixtures .fx[data-fx="poetry"]{background:rgba(243,224,216,.13);}
+.fixtures .fx[data-fx="corner"]{background:rgba(220,232,210,.13);}
+.fixtures .fx[data-fx="seat"]{background:rgba(223,228,238,.13);}
+.stamps{display:flex;flex-wrap:wrap;gap:11px 9px;margin:10px 0 4px;}
+.stamp{width:70px;text-align:center;}
+.stamp .ring{width:52px;height:52px;margin:0 auto;border-radius:50%;border:2.5px solid var(--brass);color:#7a5b21;
+  display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',Didot,Georgia,serif;font-weight:800;font-size:14px;
+  transform:rotate(-8deg);background:radial-gradient(circle at 38% 32%, #fdf6df, #efdfba);box-shadow:inset 0 0 0 3px rgba(185,151,91,.25), 0 2px 5px rgba(80,60,15,.25);}
+.stamp.off{opacity:.3;filter:grayscale(1);}
+.stamp .snm{font-size:10.5px;font-weight:700;color:#5a4632;margin-top:4px;line-height:1.25;}
+.stamp .ssb{font-size:9.5px;color:#8a7455;line-height:1.25;}
+.fixtures{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+.fixtures .fx{background:rgba(243,233,210,.08);border:1px solid rgba(185,151,91,.45);color:#e6d9b8;border-radius:999px;
+  padding:4px 10px;font-size:12.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12);}
+.seasonbar{position:relative;height:16px;margin-top:9px;border-radius:999px;background:rgba(243,233,210,.07);
+  border:1px solid rgba(185,151,91,.4);overflow:hidden;}
+.seasonfill{position:absolute;inset:0;width:3%;background:linear-gradient(90deg,#8a6c33,var(--brass));border-radius:999px;transition:width .5s ease;}
+.seasonlbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;
+  letter-spacing:.14em;text-transform:uppercase;color:#d9c892;font-family:'Playfair Display',Didot,Georgia,serif;font-weight:600;}
+.shopitem{display:flex;gap:11px;align-items:flex-start;border-bottom:1px dashed #c4ab72;padding:11px 2px;}
+.shopitem:last-of-type{border-bottom:none;}
+.shopitem .ic{font-size:24px;line-height:1.1;}
+.shopitem .sn{font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:700;font-size:16.5px;color:#4a3421;}
+.shopitem .sd{font-size:14px;line-height:1.4;margin-top:1px;}
+.shopitem .buy{flex:0 0 auto;min-height:44px;border:none;border-radius:999px;cursor:pointer;padding:9px 14px;
+  background:linear-gradient(180deg,var(--brass2),var(--brass) 55%);color:#2c2110;font-family:'Playfair Display',Didot,Georgia,serif;font-weight:700;font-size:14px;
+  box-shadow:0 3px 0 #7d5f27, 0 5px 9px rgba(80,60,15,.35);}
+.shopitem .buy:disabled{opacity:.45;cursor:default;box-shadow:none;}
+.shopitem .owned{flex:0 0 auto;font-size:13px;color:#7a5b21;font-weight:700;padding-top:10px;}
+.deskform input[type="text"]{width:100%;box-sizing:border-box;margin:5px 0;padding:10px 12px;border-radius:10px;border:1.5px solid #c4ab72;
+  background:#fdf8ec;color:#3d2c17;font-family:'Iowan Old Style',Palatino,Georgia,serif;font-size:15px;min-height:44px;}
+.deskform select{padding:8px;border-radius:8px;border:1.5px solid #c4ab72;background:#fdf8ec;color:#3d2c17;font-size:14px;min-height:40px;}
+.deskrow{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0 2px;}
+.deskrow label{font-size:13px;color:#6a5138;display:flex;flex-direction:column;gap:3px;}
+.paper .masthead{text-align:center;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:800;
+  letter-spacing:.12em;text-transform:uppercase;font-size:14px;border-bottom:3px double #4a3421;padding-bottom:7px;margin-bottom:9px;}
+.paper h2{text-align:center;font-size:26px !important;}
+.jentry{border-bottom:1px dashed #c4ab72;padding:9px 2px;}
+.jentry:last-of-type{border-bottom:none;}
+.jentry .jd{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:#8a6c33;font-family:'Playfair Display',Didot,'Bodoni MT',Georgia,serif;font-weight:700;}
+.jentry .jt{margin-top:2px;font-size:15.5px;line-height:1.45;}
+.foot{text-align:center;margin-top:14px;color:#9db0c4;}
+.foot button{background:none;border:none;color:#9db0c4;font-size:13.5px;text-decoration:underline;cursor:pointer;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  min-height:44px;padding:10px 12px;}
+@media (min-width:700px){ .sign h1{font-size:40px;} }
+@media (orientation:landscape) and (max-height:520px){
+  #app{max-width:860px;}
+  .window{height:56px;} .walker{display:none;} .sign{padding-top:6px;} .sign h1{font-size:26px;}
+  .sign .plaque{padding:7px 18px 6px;}
+  .bldg{transform:scaleY(.6);transform-origin:bottom;}
+  .lamphead{bottom:33px;} .window .street:after{height:26px;bottom:10px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="sign">
+    <div class="plaque"><h1>The Book <span class="nook">Nook</span></h1></div>
+    <div class="sub">secondhand books &middot; rain or shine &middot; est. today</div>
+    <div class="rule"></div>
+    <div class="hud">
+      <span class="pill" id="hudDay">Day 1</span>
+      <span class="pill" id="hudPhase">Morning</span>
+      <span class="pill">&#9679; <b id="hudCoins">0</b> coins</span>
+      <span class="pill">Shelved <b id="hudStock">0</b></span>
+    </div>
+  </div>
+  <div class="window"><div class="street"></div><div class="bldg b1"><i class="win w1"></i><i class="win w2"></i></div><div class="bldg b2"><i class="win w1"></i></div><div class="lampglow"></div><div class="lamphead"></div><div class="walker"><div class="umb"></div><div class="fig"></div></div><div class="rain" id="rain"></div><div class="rain near" id="rain2"></div><div class="sheen"></div><div class="glassline"></div><button class="cat" id="catBtn" title="Pudding, in residence" style="display:none"><span class="ctail"></span><span class="cbody"></span><span class="chead"></span><span class="cheart">♥</span></button><div class="seatcush" id="seatCush" style="display:none"></div><div class="poemframe" id="poemFrame" style="display:none">a poem<br>for the<br>rainy day</div><div class="wlabel" id="wlabel">rain, steady</div></div>
+  <div class="shelves" id="shelves"></div>
+  <div class="rug" id="cornerRug" style="display:none"></div>
+  <button id="journalBtn" class="journalbtn">📖 The Counter Journal <span class="jnew" id="jNew"></span></button>
+  <button id="shopBtn" class="journalbtn shopbtn">🛠 Improve the Shop <span class="jnew" id="shopHint"></span></button>
+  <div class="fixtures" id="fixtures"></div>
+  <div class="seasonbar"><div class="seasonfill" id="seasonFill"></div><span class="seasonlbl" id="seasonLbl"></span></div>
+  <div id="main"></div>
+  <div class="foot"><button id="soundBtn">sound: on</button> &middot; <button id="resetBtn">start the shop over</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= SIM (pure logic, no DOM) ================= */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const SHELVES=["Stories","Comfort","Hard Things","Wonder"];
+/* feelings: grief hope funny escape courage love nature wonder comfort family starting childhood */
+const BOOKS=[
+["The Salt Road Home","M. Ellery",0,["family","hope","grief"],"She had not meant to go back to the house by the sea, but the tide had other plans.","#37556e","~"],
+["The Night Train to Alba","R. Okafor",0,["escape","love","hope"],"The train left at midnight, and for the first time in years, so did she.","#5b3a5e","✦"],
+["What the River Kept","June Park",0,["grief","family","hope"],"Every spring the river gave something back. This year it gave back his brother's boat.","#3e5c4b","~"],
+["A Field Guide to Leaving","T. Abernathy",2,["starting","courage","grief"],"Step one: pack the good pan. Step two: admit you are not coming back for the rest.","#722f2e","✂"],
+["The Cartographer's Daughter","Ines Vidal",0,["wonder","family","escape"],"Her father had mapped every country except the one where her mother was born.","#7a4a21","✧"],
+["Letters I Never Sent","H. Whitcombe",2,["grief","love","family"],"The drawer held forty-one letters. The forty-second she wrote to herself.","#4a4a55","✉"],
+["The Baker of Small Hours","P. Lindqvist",1,["comfort","hope","family"],"He opened at four in the morning for the people who could not sleep, and there were more of them than anyone knew.","#8a5a2b","☀"],
+["Soup for One, Feeds Four","D. Marchetti",1,["comfort","family","hope"],"The recipe said serves one. Rosa had never once made it that way.","#7c4a3a","♨"],
+["The Quiet Art of Starting Over","S. Nakamura",2,["starting","hope","courage"],"At fifty-eight, Emiko bought a notebook and wrote on the first page: Again.","#54604a","✿"],
+["How to Be Funny at a Funeral","C. Donnelly",1,["funny","grief","comfort"],"Uncle Ray's only request was that nobody wear black or behave, and only half the family managed either.","#6e3b4d","☺"],
+["The Mended Umbrella Society","A. Fontaine",1,["comfort","friendship","hope"],"They met on rainy Tuesdays to fix broken things and, without ever saying so, each other.","#46606e","☂"],
+["Goats on the Roof","B. Petrov",1,["funny","escape","family"],"Nobody in the village could explain the goats, and after a while nobody wanted to.","#707a3a","♞"],
+["The Lighthouse Keeper's Cat","E. Sorensen",3,["wonder","comfort","nature"],"The cat had guided three ships home, though the official log credited the light.","#33526b","✦"],
+["A Child's Atlas of the Night Sky","M. Reyes",3,["wonder","childhood","nature"],"First, find the brightest star. That one is just a planet showing off.","#2e3a5c","★"],
+["The Orchard at the End of the Lane","F. Gallagher",3,["nature","childhood","family"],"The apples were sour, the tree was climbable, and that was the whole review.","#5c6e35","❀"],
+["Walking the Long Way Home","K. Adeyemi",3,["nature","hope","starting"],"There were two roads. He took the one where the dog lived.","#6b4f35","➤"],
+["The Courage of Small Things","L. Beaumont",2,["courage","hope","starting"],"She was not brave in the way of speeches. She was brave in the way of showing up on Thursday.","#7a3049","⚑"],
+["After the Fire, the Garden","N. Haddad",2,["grief","hope","nature"],"The first thing that came back was not the roses. It was the mint, which fears nothing.","#4d5e2f","✿"],
+["Your Mother's Handwriting","O. Brennan",2,["family","grief","love"],"It was only a grocery list, but she read it the way other people read scripture.","#5e4633","✎"],
+["The Second-Chance Dress Shop","V. Moreau",0,["love","starting","hope"],"Every dress in the shop had already been to one wedding. Some were ready for a better one.","#7c3550","♥"],
+["Notes from a Small Island","G. MacAllister",3,["nature","escape","comfort"],"Population: ninety-one people, four hundred sheep, and one opinion about everything.","#3d5a66","~"],
+["The Boy Who Collected Last Words","H. Lindgren",0,["wonder","childhood","grief"],"He wrote them in a green notebook, because first words get all the attention.","#44553a","✎"],
+["Tea with Mrs. Abernathy","R. Castellanos",1,["comfort","funny","family"],"Mrs. Abernathy poured the tea first and delivered the verdict second, which everyone agreed was the correct order.","#84603a","☕"],
+["The Unfinished Symphony Society","D. Kovacs",1,["funny","hope","starting"],"They only performed pieces nobody had completed, on the theory that finishing is a kind of rudeness.","#54466e","♪"],
+["Where the Road Runs Out","J. Calloway",0,["escape","courage","starting"],"The map ended at mile forty. She filled her tank, bought peaches, and kept driving.","#6e4526","➤"],
+["A Brief History of Almost","P. Nakamura",0,["love","hope","escape"],"They met in an airport, a bookstore, and a flood — and missed, by minutes, every time but the last.","#4a5d7a","✦"],
+["The Winter Bees","C. Halloran",3,["nature","wonder","hope"],"Even in January, something in the hive was dreaming of flowers.","#77652e","✿"],
+["Grandfather's Boat","T. Nguyen",2,["family","grief","childhood"],"He could not fix the boat. He could sit in it with his grandson, which turned out to be the repair.","#3a5a6e","⚓"],
+["The Department of Lost Umbrellas","S. Whitfield",1,["funny","wonder","comfort"],"Every umbrella in the city eventually arrived here, each still holding a little of its last storm.","#4d6470","☂"],
+["Braver Than Yesterday","A. Osei",2,["courage","childhood","hope"],"Yesterday she had been afraid of the deep end. Today she was afraid of it from the water.","#38666b","⚑"],
+["The Night Market Cookbook","L. Ferreira",1,["comfort","escape","funny"],"Rule one of the night market: follow the smoke. Rule two: never ask what time it closes.","#7a4a28","♨"],
+["Letters from the Rain Country","E. Mwangi",0,["escape","nature","love"],"It rains here one hundred days a year, and the letters still always begin with the weather.","#40586a","✉"],
+["The Small Hours Club","N. Petrov",1,["comfort","hope","grief"],"They met at 3 a.m., the bakers and the grieving and the new parents, and nobody had to explain a thing.","#554a63","☾"],
+["How the Garden Learned Our Names","I. Kowalski",3,["nature","family","wonder"],"Plants do not hurry, which is why the garden understood the children before the adults did.","#4e6b34","❀"],
+["The Map of Forgotten Rooms","C. Beaumont",3,["wonder","escape","childhood"],"Behind the linen cupboard was a door that had not been in the house plans, or in anyone's memory.","#5c4360","✧"],
+["One More Summer","D. O'Connell",0,["love","family","hope"],"They were too old for summer, they agreed, and then they rented the lake house anyway.","#a06a30","☀"]
+];
+const CUSTOMERS=[
+["Elena","I need something for a long train ride. Nothing heavy, please.","Is it a fun trip?","It is a trip home. My father's house is being sold, and I am the one who has to empty it.",["family","grief"],"Oh. This is the one. How did you know?","This will do nicely for the train, thank you.","That's kind, but I think I need to keep looking today."],
+["Marcus","My kid starts a new school Monday. She's putting on a brave face.","How old is she?","Nine. Braver than me, honestly. I am the one lying awake.",["childhood","courage"],"She read the first page in the shop and laughed out loud. Sold.","He'll like this one, I think. Thank you.","Maybe not this one. She's picky in the best way."],
+["Priya","I just got a promotion and I am fairly sure it's a clerical error.","Congratulations! How does it feel?","Terrifying. Everyone keeps saying I earned it, which is the scariest part.",["courage","starting"],"Reading this on the bus. If I cry, it's your fault in a good way.","This looks good. A start, anyway.","Hmm. Not quite the voice I need in my head right now."],
+["Tom","I'm moving. New city, new job, don't know a soul.","When do you leave?","Friday. I keep telling everyone it's an adventure so I'll start believing it.",["starting","escape"],"An adventure it is, then. This goes in the car, front seat.","Good travelling company. Thanks.","I think I need something that feels more like leaving, you know?"],
+["Rosa","My brother and I haven't spoken in two years. His birthday is Thursday.","Do you want to send him something?","I want to give him a book like we used to swap. No card. The book has to say it.",["family","love"],"We swapped this author as kids. He'll know exactly what it means.","He might like this. It's a beginning.","Not this one. It has to be exactly right, or not at all."],
+["Ingrid","I am retired as of yesterday. Forty-one years. Now what?","How did you spend today?","I organized a drawer. Then I sat down and thought, oh no.",["starting","hope"],"Again. Yes. That is exactly the word I needed.","A new chapter, as they say. I'll try it.","Pleasant, but I need something with more nerve."],
+["Ben","My daughter says I never read anything with magic in it anymore.","When did you stop?","When I became the person who fixes the boiler. Somewhere in there.",["wonder","childhood"],"A door behind the linen cupboard. She is going to be unbearable about being right.","Magic, noted. She'll be pleased.","Bit earthy for a magic comeback, but a kind try."],
+["Dev","We're fostering a dog, a garden, and possibly each other. It's a lot.","Who's we?","Me and my partner. First house. Everything is alive and needs feeding.",["nature","family"],"The garden learning our names. That's us, that's literally us.","Lovely. It'll live on the kitchen table.","Sweet, but we need something more outdoorsy, I think."],
+["Felix","Work sent me home with a box. Twenty years, one box.","I'm sorry. What do you need first?","Not advice. A road. Somewhere a person can go when the map runs out.",["escape","starting"],"Mile forty. That's precisely where I am.","A road sounds right. Thank you.","Too settled a book for a man with a box, I'm afraid."],
+["Ana","My son is six and asks approximately nine hundred questions before breakfast.","What's today's question?","Why stars don't fall down. I said gravity and he said 'try again, Mama.'",["wonder","nature"],"A planet showing off! He will quote this at me for a year.","He'll love looking at this with me.","He needs the sky specifically. Stars are an emergency."],
+["Nora","New baby at home. I read in six-minute pieces now, standing up.","Six minutes, standing up. What's bearable?","Something warm that doesn't mind being interrupted by a small dictator.",["comfort","hope"],"Warm and interruptible. You understand my whole life right now.","This looks kind. Kind is what I have room for.","Too gripping, maybe. I can't afford gripping."],
+["Hugo","I have three weeks off for the first time in a decade and no idea what people do.","What did you used to do?","Travel. Badly, happily, with a paper map and strong opinions.",["escape","hope"],"A paper map and strong opinions. Yes. Exactly this energy.","This could get me out the door, I think.","Bit stay-at-home for a man with three weeks, but thanks."],
+["Pearl","I walk the same trail every morning and it never once bores me. I want a book like that.","What do you notice out there?","Bees, mostly. And how the light can't make its mind up in winter.",["nature","hope"],"Bees dreaming of flowers. She gets it. This author gets it.","A good walking companion of a book. Thank you.","Lovely, but I need the outdoors in it, properly in it."],
+["Arthur","My wife is in a care home now. I read to her on Sundays.","What does she still respond to?","Love stories. She squeezes my hand at the good parts, same as 1968.",["love","hope"],"Missed by minutes, every time but the last. She'll squeeze at that ending.","A Sunday book. Yes, I'll read her this.","Too sad for Sundays. We do hope on Sundays."],
+["Milo","I'm nine and three quarters and I've finished the whole library corner at school.","The whole corner? What now?","Something with real magic. Not baby magic. The kind with doors.",["childhood","wonder"],"A door that isn't in the house plans! That's REAL magic. Checking it out myself.","Doors and stars. Acceptable. Highly acceptable.","Not enough magic. I have standards."],
+["Sadie","I run a food truck and business is good, which is somehow more stressful than bad.","Good-stressful how?","Queues round the block and me dreaming about ticket orders. I need to laugh and run away, in that order.",["funny","escape"],"Follow the smoke! That's my whole business plan in one line.","Funny and far away. Sold, bookseller.","Too cozy. I need chaos. Respectful chaos."],
+["Theo","It's my mum's birthday. She'd never buy herself anything with magic in it, but she used to love it.","What changed?","Work, bills, me leaving home. I want to give her back one evening of it.",["wonder","hope"],"Magic for Mum. She'll pretend it's for the shelf and read it in one night.","She'll like this. Thank you — wrap it plain, she hates fuss.","Not quite her. She has very specific magic standards."],
+["Grace","My husband retires on Friday. Forty years. I want a book that says 'now what' without being a greeting card.","Forty years! How is he about it?","Terrified, and pretending it's a holiday. It needs nerve and kindness in equal measure.",["starting","hope"],"Nerve and kindness. He'll read the first page in the car park. I know him.","A beginning. Yes. This says it properly.","Too much like a card, this one. He'd smell it a mile off."],
+["Omar","It's for my sister. She's had the worst year on record and I can't fix any of it.","What used to make her laugh?","Everything. She was the funny one. I want to post her something that sounds like her.",["funny","comfort"],"That sounds like her laughing. I can almost hear it. Posted tonight.","Funny and kind. She'll ring me. Thank you.","Sweet, but she needs sillier than this. She's a professional."],
+["Lily","It's for my grandpa. He taught me to read, at this kind of counter, actually.","What did you read together?","Everything with families in it. His eyes are still fine — it's everything else that's tired. Something gentle.",["family","comfort"],"For Grandpa. He'll read it and then ring me to discuss it, which is the whole gift.","Gentle and familial. He'll keep it by his chair.","A bit brisk for him. He likes his books like his tea — unhurried."]
+];
+/* Gift-buyers: the need belongs to someone they love. Indices into CUSTOMERS. */
+const GIFTS=[16,17,18,19];
+/* The regulars: six people whose stories the shop gets to keep. Each has three visits;
+   a visit only counts when they take a book home. Stage records share the customer shape:
+   [say, ask, answer, need, foundLine, closeLine, notLine]. */
+const REGULARS=[
+{name:"Maggie", met:"Met Maggie, seventy-three. Wants a love story, no embarrassment. Standards like a cliff edge.",
+ stages:[
+  ["I want a love story. No embarrassment, please, I'm seventy-three.","None at all. What kind?","The kind where they have the sense to rent the lake house anyway.",["love","hope"],"Too old for summer, indeed. Maggie, one. Bookshop, one.","Charming. Yes, I'll take it.","Bit young for me, dear, but thank you kindly."],
+  ["My sister lost her husband last year and has gone very quiet. I want to post her a book.","What was she like, before the quiet?","Loud. Sang in the kitchen. I want a book that reminds her, gently.",["grief","hope"],"Grief in the room, not the whole room, and a song under it. She'll write back. I know her.","Kind enough. She may write back.","Too bright for her just now, dear. But thank you."],
+  ["She sang. In the kitchen. Three verses, and the neighbours heard. Now I want one for me — something funny. Love at my age is a comedy and nobody writes it.","What should it get right?","That we're not cute. We're dangerous, and we know where the lake houses are.",["funny","hope"],"Dangerous and romantic. She'll steal it off me by Sunday, and I'll allow it.","Amusing. Yes. For the train to hers.","Not a giggle in it, dear. At my age I invoice for giggles."]],
+ done:"Maggie's sister sang in her kitchen again, three verses. Maggie takes full credit, and some of it is even hers.",
+ post:["Just browsing today, dear. Unless something wonderful has come in.","Show me anyway. What's new?","Something with weather and wanting in it. You know my order by now.",["love","hope"],"Weather and wanting. You do know my order.","For the shelf by my chair.","Not today, dear. Even I have a to-be-read pile. It's structural now."]},
+{name:"Old Mr. Abernathy", met:"Met Mr. Abernathy. His wife used to choose all his books. He's learning his own taste at eighty-something.",
+ stages:[
+  ["My wife used to pick all my books. I don't know my own taste yet.","What did she love?","Big stories. Weather in them. She said a book without weather was a book lying.",["nature","escape"],"Weather on the first page. She would have approved, and so do I.","This seems a fine book. I'll take it home.","Not today. But thank you for not rushing me."],
+  ["My grandson asks about her. He's nine. I run out of words by the second question.","What does he ask?","Whether she was funny. She was extremely funny, and I have no evidence in book form.",["family","grief"],"Funny, and gone, and loved. He'll keep this one, and so will I.","Evidence enough. Thank you.","Too solemn. She'd have thrown it at the wall, fondly."],
+  ["The boy read it to ME this time. All the voices. Now I want weather again. Spring weather.","Spring specifically?","Spring. Things starting, against the odds. She specialised in that.",["nature","hope"],"Spring on the first page. She'd have approved of the whole arrangement.","Spring it is. I'll read it on the step.","Autumnal, this one. Come back to me in the spring pile."]],
+ done:"Mr. Abernathy's grandson read to him on Sunday, all the voices. The weather report was read aloud too, in her honour.",
+ post:["In for my weather, if you've got any in.","What kind today?","Whatever's coming over the hills in it. Surprise an old man.",["nature","escape"],"Weather, and plenty of it. She'd have stolen this one too.","A fine sky in this one. Home it comes.","Calm seas. I need a bit of storm in it."]},
+{name:"June", met:"Met June. Everything in her life is serious right now. She is funny anyway, which the journal notes with respect.",
+ stages:[
+  ["Everything in my life is very serious right now and I would like it to stop for one evening.","Serious how?","Hospital waiting rooms. Forms. I just want to laugh without feeling guilty about it.",["funny","comfort"],"I laughed at the opening line in a bookshop. The evening is already better.","Funny is good medicine. I'll take it.","It's sweet, but I need sillier than this today."],
+  ["Mum's home now. The house is full of soup and leaflets. I need something for the evenings that is neither.","How is she?","Tired, bossy, alive. The book can be quiet. Quiet is underrated in our house right now.",["comfort","hope"],"Quiet and warm. She'll fall asleep to this in the best way, and so will I.","Warm will do our house good.","Too exciting. Our house has a doctor's note against exciting."],
+  ["I'm going back to college in September. Part-time. Don't tell the waiting room, it thinks it owns me.","What will you study?","Whatever I like, for the first time ever. I need a beginning that's mine.",["starting","hope"],"A beginning. Mine, this time. Thank you.","A start. Yes. September, look out.","Too much other people's beginnings. I need my own flavour."]],
+ done:"June starts college in September. The waiting room has been notified and has taken it surprisingly well.",
+ post:["Just in to browse between lectures. Browsing is a module now, probably.","What are you reading for yourself?","Something funny. Some things don't change, thank goodness.",["funny","comfort"],"Still got it, this shop. Laughed on page one.","For the bus. Perfect bus length.","Too worthy. I do worthy all week."]},
+{name:"Clara", met:"Met Clara. She lost her best friend in the spring. She is honest in a way that makes the whole shop quieter and better.",
+ stages:[
+  ["I lost my best friend in the spring. I don't want a book about that. Except maybe I do.","That's honest. What feels bearable?","Something where grief is in the room but isn't the whole room.",["grief","hope"],"Grief in the room, not the whole room. Yes. This one understands.","I think I can sit with this one. Thank you.","Too much, too directly. But I may come back for it."],
+  ["I read it in the garden. I cried once, in a good place. Her birthday is next week and I'm not hiding from it this year.","What do you want the week to feel like?","Like she's missed on purpose. Not avoided.",["comfort","grief"],"Missed on purpose. Yes. This one can sit with me through it.","Gentle enough. I'll take it home.","Too light for this week. She deserves weight."],
+  ["I planted her roses. They are, against all predictions, alive. I want something with a bit of wonder in it. I've earned wonder.","You have. What kind?","The kind that notices small living things and treats them as headlines.",["wonder","hope"],"Wonder, earned. The roses agree.","Small and shining. Yes.","A bit grand for the roses. They prefer their wonders local."]],
+ done:"Clara's friend's roses are blooming. She brought one in, in a jam jar, for the counter. It is still there.",
+ post:["In to see the rose, mostly. And whatever you'd put in my hands.","How are the roses?","Showing off. Something kind today. Kind and a little bit marvellous.",["comfort","hope"],"Kind and marvellous. For the garden chair.","Yes. This one comes home.","Not today. But the rose visit was worth it."]},
+{name:"Sam", met:"Met Sam, of the 3 a.m. club. Awake while the world sleeps, thinking everything at full volume.",
+ stages:[
+  ["I can't sleep. I've tried everything except, apparently, the right book.","What kind of awake is it?","The 3 a.m. kind where your whole life shows up for a meeting.",["comfort","hope"],"A club for people awake at 3 a.m.? Finally, my people.","Warm is good. Warm might work.","Too lively for 3 a.m., I think. But thank you."],
+  ["The club book worked. I sleep till four now, which is basically a lie-in. My sister has the same 3 a.m. problem. Family trait.","Same kind of awake?","Hers is list-making. Mine is life-review. We need a book that covers both departments.",["comfort","family"],"Both departments. She'll ring me at a civilised hour to discuss it, which is progress in itself.","Cosy and familial. She'll approve.","Too solitary. Hers is a family condition."],
+  ["I write the 3 a.m. thoughts down now. Half of them are shopping lists. The other half might be a novel.","A novel? What does it need?","A road. A map. Permission to leave town on paper.",["escape","hope"],"A road and a map. For the novel. The shopping can fend for itself.","A journey. Yes. Research, I'll call it.","Too stay-at-home for a man with a novel to write."]],
+ done:"Sam is writing a novel at 3 a.m. The shop has been promised a signed copy and intends to collect.",
+ post:["Novel's at chapter nine. I'm here procrastinating with intent.","What does chapter nine need?","Nothing. I need cake-adjacent literature and no questions about chapter nine.",["comfort","hope"],"Warm and undemanding. Chapter nine can wait till 3 a.m.","This'll do nicely for the desk.","Too gripping. Gripping is how chapter nine happened."]},
+{name:"Walter", met:"Met Walter. Fixes things for the whole street. Currently at war, lovingly, with his granddad's boat.",
+ stages:[
+  ["I fix things for the whole street but I can't fix my granddad's boat.","Does it need fixing?","It needs to float one more time so my boy can remember it right.",["family","childhood"],"Sitting in it was the repair. Yes. This one comes home.","That's a good, kind book. Thank you.","Not the boat book I need. But there is one, I can feel it."],
+  ["The boat floats. The boy cried, then denied it, then asked to go again. Now I want something for my daughter — she's the one who actually kept that boat alive.","What should it say to her?","That some repairs are love with overalls on. She won't read a card that says it. A book might get away with it.",["family","love"],"Love with overalls on. She'll pretend not to cry. Family tradition.","She'll like this. It's got her written in it.","Too floaty. My daughter respects torque."],
+  ["The boy wants to take the boat out alone. He's eleven. His mother says ask the bookshop, like you're an oracle.","What do you think, oracle's customer?","I think courage is a family heirloom too, apparently. Something brave, and watery.",["childhood","courage"],"Brave and watery. The oracle has spoken. He goes out Saturday, with me waving like a fool.","Brave enough. The oracle is thanked.","Too dry. A boat book needs water in its shoes."]],
+ done:"Walter's grandson took the boat out alone on Saturday. Walter waved like a fool. The boat, the boy and the grandfather all came back.",
+ post:["In for a browse and a sit-down. The street can fix itself for one hour.","What are you in the mood for?","Family nonsense. The good kind. Extra relatives if you've got them.",["family","childhood"],"The good kind of nonsense. For the bench outside.","Kind and daft. Home it comes.","Too sensible. I get sensible at home."]}
+];
+function CUSTREC(ci){
+  if(ci<1000) return CUSTOMERS[ci];
+  const ri=Math.floor((ci-1000)/10), st=(ci-1000)%10, r=REGULARS[ri];
+  const rec= st>=3? r.post : r.stages[st];
+  return [r.name].concat(rec); // same 8-field shape as a pool customer
+}
+function regCode(ri,stage){ return 1000+ri*10+stage; }
+const NOTES=[
+"Found inside a returned book, on a train ticket: 'Read it twice. The second time was for me.'",
+"A postcard, no stamp: 'Gave it to my sister. We talked for an hour. An actual hour.'",
+"On the back of a receipt: 'The funny one worked. Laughed in the waiting room. Got looks. Worth it.'",
+"A pressed leaf and four words: 'The garden one. Yes.'",
+"In pencil, inside the back cover: 'Whoever gets this next — the middle chapter. Trust me.'",
+"A note on shop paper: 'He read the first page out loud in the car. We missed our exit.'"
+];
+const WEATHERS=["rain, steady","rain, softening","a grey, kind light","rain, with wind","clearing by evening"];
+
+function newGame(seed){
+  return {v:1, seed:seed, day:1, coins:0, phase:"crate", crate:[], stock:[], customers:[],
+    custIdx:0, asked:false, outcomes:[], note:"", weather:0, usedBooks:[], usedCust:[], sold:0, found:0,
+    regStages:[0,0,0,0,0,0], regMet:[false,false,false,false,false,false], regNext:0,
+    regLast:[0,0,0,0,0,0], regPostSeen:[], journal:[], jSeen:0, lastServed:-1,
+    upgrades:[], chairUsed:false, sStats:{found:0,close:0,not:0,earned:0}, seasonLogged:0, inspired:false, inspiredSeen:false,
+    bundle:null, yday:null, mendedTotal:0, cat:false, catDay:0, catGraceDay:0, catGraceSeen:false,
+    foundShelf:[0,0,0,0], wrappedTotal:0, stampsSeen:[], clubDay:0, myBook:null, myBookSold:false};
+}
+function journalPush(g,text){ g.journal.push({day:g.day, text:text}); if(g.journal.length>90)g.journal.splice(0,g.journal.length-90); }
+/* Serving a regular moves their story — but only when they take a book home.
+   A miss costs nothing: they come back tomorrow, same place in their story. */
+/* The Inspiration Aura (cloned from Tiny Bookshop): a perfect hand warms the shop.
+   The next customer is easier to land for — and a perfect hand from them keeps it going. */
+function inspiredScore(g, bookId, cust){ return scoreBook(bookId, cust)+(g.inspired?1:0); }
+function applyServe(g, custCode, outcome){
+  g.inspired = (outcome==="found");
+  if(custCode<1000) return;
+  const ri=Math.floor((custCode-1000)/10), st=(custCode-1000)%10, r=REGULARS[ri];
+  g.regLast[ri]=g.day;
+  if(st>=3){ if(!g.regPostSeen.includes(ri)){ g.regPostSeen.push(ri);
+      journalPush(g, r.name+" came by just to browse today, and stayed an hour. The shop counts this as a kind of selling."); } return; }
+  if(outcome==="not"){ g.regNext=ri; return; }
+  if(outcome==="found") journalPush(g, "Found exactly the book for "+r.name+". The counter felt it.");
+  g.regStages[ri]=st+1;
+  g.regNext=(ri+1)%REGULARS.length;
+  if(g.regStages[ri]>=3) journalPush(g, r.done);
+}
+/* Shelf Stamps (cloned from Tiny Bookshop's stamp books): progress you collect, never lose.
+   Every stamp is a pure function of the shop's state — no stamp can be un-earned. */
+const STAMPS=[
+ {id:"stories", mark:"St", name:"Stories shelf", sub:"a perfect hand from Stories"},
+ {id:"comfort", mark:"Co", name:"Comfort shelf", sub:"a perfect hand from Comfort"},
+ {id:"hard", mark:"Ha", name:"Hard Things shelf", sub:"a perfect hand from Hard Things"},
+ {id:"wonder", mark:"Wo", name:"Wonder shelf", sub:"a perfect hand from Wonder"},
+ {id:"mend1", mark:"✚", name:"First mend", sub:"a spine made whole"},
+ {id:"mend10", mark:"✚✚", name:"Ten mends", sub:"ten spines made whole"},
+ {id:"friend", mark:"✦", name:"A story finished", sub:"one regular's whole story"},
+ {id:"allsix", mark:"✦✦", name:"All six stories", sub:"every regular, every visit"},
+ {id:"hands25", mark:"25", name:"Twenty-five hands", sub:"twenty-five perfect hands"},
+ {id:"comforts", mark:"⌂", name:"Fully furnished", sub:"all five comforts in place"},
+ {id:"season2", mark:"S2", name:"A second season", sub:"the shop endures"},
+ {id:"cat", mark:"🐾", name:"A cat in residence", sub:"Pudding approves of the window"},
+ {id:"wrapped", mark:"🎀", name:"First gift wrapped", sub:"brown paper, string, care"}
+];
+/* The Book Club's weekly inspection (cloned from Ex Libris): your shelves are scored
+   by their emptiest member — variety is the virtue. Coins follow the weakest shelf. */
+function clubReward(counts){
+  const m=Math.min.apply(null, counts);
+  return m*3 + (m>=2?8:0) + (m>=5?12:0);
+}
+const FEELINGS=["love","grief","comfort","hope","funny","wonder","nature","family","childhood","escape","courage","starting"];
+function stampEarned(g){
+  const e=[], fs=g.foundShelf||[0,0,0,0];
+  if(fs[0]>0)e.push("stories"); if(fs[1]>0)e.push("comfort"); if(fs[2]>0)e.push("hard"); if(fs[3]>0)e.push("wonder");
+  if((g.mendedTotal||0)>=1)e.push("mend1"); if((g.mendedTotal||0)>=10)e.push("mend10");
+  if(g.regStages.some(s=>s>=3))e.push("friend"); if(g.regStages.every(s=>s>=3))e.push("allsix");
+  if(g.found>=25)e.push("hands25"); if((g.upgrades||[]).length>=5)e.push("comforts");
+  if(seasonOf(g.day).season>=2)e.push("season2"); if(g.cat)e.push("cat"); if((g.wrappedTotal||0)>=1)e.push("wrapped");
+  return e;
+}
+function daySeed(g){ return (g.seed* 1000 + g.day*77)>>>0; }
+function startDay(g){
+  const rng=mulberry32(daySeed(g));
+  g.weather=Math.floor(rng()*WEATHERS.length);
+  if(g.journal.length===0) journalPush(g,"Opened the shop. Rain on the window, kettle on, five books in the crate and no idea who'd walk in.");
+  // today's regular: the next unfinished story in rotation; once all six are told,
+  // they keep visiting as friends of the shop, least-recent first.
+  let ri=-1;
+  for(let k=0;k<REGULARS.length;k++){ const cand=(g.regNext+k)%REGULARS.length; if(g.regStages[cand]<3){ ri=cand; break; } }
+  let rStage;
+  if(ri<0){ ri=0; for(let k=1;k<REGULARS.length;k++) if(g.regLast[k]<g.regLast[ri]) ri=k; rStage=3; }
+  else rStage=g.regStages[ri];
+  const regNeed=CUSTREC(regCode(ri,rStage))[4];
+  if(!g.regMet[ri]){ g.regMet[ri]=true; journalPush(g, REGULARS[ri].met); }
+  // crate: 5 books not used recently. If the shelves can't already answer today's
+  // regular, the crate quietly makes sure an answer arrives with the morning delivery.
+  const crateN= hasUp(g,"corner")?6:5;
+  let pool=BOOKS.map((b,i)=>i).filter(i=>!g.usedBooks.includes(i));
+  if(pool.length<crateN){ g.usedBooks=[]; pool=BOOKS.map((b,i)=>i); }
+  g.crate=[];
+  const covers=(f)=>regNeed.every(x=>f.includes(x));
+  if(!g.stock.some(s=>covers(BOOKS[s.id][3]))){
+    let cand=pool.filter(i=>covers(BOOKS[i][3]));
+    if(!cand.length) cand=BOOKS.map((b,i)=>i).filter(i=>covers(BOOKS[i][3])&&!g.crate.some(c=>c.id===i));
+    if(cand.length){ const bi=cand[Math.floor(rng()*cand.length)]; const pi=pool.indexOf(bi); if(pi>=0)pool.splice(pi,1);
+      if(!g.usedBooks.includes(bi)) g.usedBooks.push(bi);
+      g.crate.push({id:bi, cond: rng()<0.45?"worn":(rng()<0.5?"loved":"good"), tended:false, mended:false, mendStep:0, shelf:-1}); }
+  }
+  for(let k=g.crate.length;k<crateN;k++){ const j=Math.floor(rng()*pool.length); const bi=pool.splice(j,1)[0];
+    g.usedBooks.push(bi);
+    g.crate.push({id:bi, cond: rng()<0.45?"worn":(rng()<0.5?"loved":"good"), tended:false, mended:false, mendStep:0, shelf:-1}); }
+  // Some mornings a neighbour is clearing a shelf (cloned from Tiny Bookshop's classifieds):
+  // three books, one price, take the lot or leave it. Extra stock is the only thing coins can't get from the crate.
+  g.bundle=null;
+  if(g.day>1 && rng()<0.5){
+    const taken=new Set([...g.stock.map(s=>s.id), ...g.crate.map(c=>c.id)]);
+    const freshIds=BOOKS.map((b,i)=>i).filter(i=>!taken.has(i)&&!g.usedBooks.includes(i));
+    const anyIds=BOOKS.map((b,i)=>i).filter(i=>!taken.has(i));
+    const src=freshIds.length>=3?freshIds:anyIds;
+    if(src.length>=3){ const items=[];
+      for(let k=0;k<3;k++){ const bi=src.splice(Math.floor(rng()*src.length),1)[0];
+        items.push({id:bi, cond: rng()<0.4?"worn":(rng()<0.5?"loved":"good")}); }
+      const FROM=["Mrs. Abernathy's niece","the man from No. 9","a student leaving town","the chapel librarian","Old Tom's daughter","the lady with the blue door"];
+      g.bundle={ items:items, price:15, from:FROM[Math.floor(rng()*FROM.length)] };
+    }
+  }
+  // customers matched to crate books so a right answer always exists in today's crate
+  const crateFeel=new Set(); g.crate.forEach(c=>BOOKS[c.id][3].forEach(f=>crateFeel.add(f)));
+  // First, up to 3 customers are drawn to a specific crate book whose feelings fully cover
+  // their need — a perfect hand exists for a listener who pays attention. The rest are
+  // primary-matches to the crate, so a close hand always exists for them too.
+  g.customers=[regCode(ri,rStage)];
+  const pushCust=ci=>{ const ui=g.usedCust.indexOf(ci); if(ui>=0)g.usedCust.splice(ui,1); g.usedCust.push(ci); g.customers.push(ci); };
+  const crateOrder=g.crate.map(c=>c.id).sort(()=>rng()-0.5);
+  const recentCust=new Set(g.usedCust.slice(-8)); // last two days of visitors never return immediately
+  for(const bid of crateOrder){ if(g.customers.length>=3)break;
+    const f=BOOKS[bid][3];
+    let cand=CUSTOMERS.map((c,i)=>i).filter(i=>!g.customers.includes(i)&&!g.usedCust.includes(i)&&CUSTOMERS[i][4].every(x=>f.includes(x)));
+    if(!cand.length) cand=CUSTOMERS.map((c,i)=>i).filter(i=>!g.customers.includes(i)&&!recentCust.has(i)&&CUSTOMERS[i][4].every(x=>f.includes(x)));
+    if(cand.length) pushCust(cand[Math.floor(rng()*cand.length)]); }
+  const custN= hasUp(g,"seat")?5:4;
+  const fresh=CUSTOMERS.map((c,i)=>i).filter(i=>!g.usedCust.includes(i)&&!g.customers.includes(i)&&crateFeel.has(CUSTOMERS[i][4][0]));
+  const extra=g.usedCust.filter(i=>crateFeel.has(CUSTOMERS[i][4][0])&&!g.customers.includes(i)); // oldest-first; only used if fresh runs out
+  for(let k=g.customers.length;k<custN;k++){ let ci;
+    if(fresh.length){ const j=Math.floor(rng()*fresh.length); ci=fresh.splice(j,1)[0]; }
+    else if(extra.length){ ci=extra.shift(); if(g.customers.includes(ci)){ k--; continue; } }
+    else break;
+    pushCust(ci); }
+  g.customers.sort(()=>rng()-0.5);
+  if(g.day>=2 && !g.cat){ g.cat=true; journalPush(g, "A cat has moved into the window. A note by the till, in suspiciously feline handwriting, says her name is Pudding and she accepts devotion in the mornings."); }
+  g.custIdx=0; g.asked=false; g.outcomes=[]; g.phase="crate"; g.lastServed=-1; g.chairUsed=false;
+  g.note=NOTES[Math.floor(rng()*NOTES.length)];
+  journalPush(g, g.note);
+  return g;
+}
+function scoreBook(bookId, cust){
+  const f=BOOKS[bookId][3], need=CUSTREC(cust)[4];
+  return (f.includes(need[0])?2:0)+(f.includes(need[1])?1:0);
+}
+function outcomeFor(score){ return score>=3?"found":(score>=1?"close":"not"); }
+function priceFor(outcome, mended, mods){
+  let p= outcome==="found"?12+(mended?2:0):outcome==="close"?8:2;
+  if(mods){ if(mods.poetry&&outcome==="found")p+=2;
+    if(mods.tea&&mods.asked&&outcome!=="not")p+=2; }
+  return p;
+}
+/* A season is thirty days. The global day counter never resets; seasons are a view of it. */
+function seasonOf(day){ return { season: Math.floor((day-1)/30)+1, day: ((day-1)%30)+1 }; }
+const UPGRADES=[
+ {id:"tea", name:"The Tea Tray", cost:45, icon:"🫖", desc:"Ask a question, then hand them the right book, and there are 2 extra coins in the saucer. Listening, warmed."},
+ {id:"poetry", name:"The Poetry Wall", cost:55, icon:"✒️", desc:"Copied-out lines by the door. A perfect hand earns 2 more coins — everyone stops to read one on the way out."},
+ {id:"chair", name:"The Reading Chair", cost:70, icon:"🪑", desc:"Once a day, a customer who said “not this one” can be offered the chair, a minute to sit — and a second chance with another book."},
+ {id:"corner", name:"The Children's Corner", cost:85, icon:"🧸", desc:"A rug, a low shelf, a bear of few words. The morning crate arrives with 6 books instead of 5."},
+ {id:"seat", name:"The Window Seat", cost:110, icon:"🪟", desc:"Cushions in the window, visible from the street. One more customer comes in every day."}
+];
+function hasUp(g,id){ return Array.isArray(g.upgrades)&&g.upgrades.includes(id); }
+if(typeof module!=="undefined"){ module.exports={newGame,startDay,scoreBook,inspiredScore,outcomeFor,priceFor,BOOKS,CUSTOMERS,GIFTS,REGULARS,CUSTREC,regCode,applyServe,seasonOf,UPGRADES,hasUp,STAMPS,stampEarned,clubReward,FEELINGS,SHELVES}; }
+
+/* ================= UI ================= */
+const KEY="book-nook-v1";
+let G=null;
+try{ const raw=localStorage.getItem(KEY); if(raw){ G=JSON.parse(raw); } }catch(e){}
+if(!G||G.v!==1){ G=newGame((Math.random()*1e9)>>>0); startDay(G); }
+/* older saves gain newer fields without losing the shop — checked field by field,
+   every load, because a save from ANY earlier pass may be missing ANY newer field */
+{ const d=newGame(1);
+  ["regStages","regMet","regNext","regLast","regPostSeen","journal","jSeen","lastServed","upgrades","chairUsed","sStats","seasonLogged","inspired","inspiredSeen","bundle","yday","mendedTotal","cat","catDay","catGraceDay","catGraceSeen","foundShelf","wrappedTotal","stampsSeen","clubDay","myBook","myBookSold"].forEach(k=>{ if(G[k]===undefined)G[k]=d[k]; }); }
+/* your own book, if you've written one, joins the bank (cloned from Book Bound) */
+function ensureMyBook(){ if(!G.myBook) return; const rec=[G.myBook.title,"the bookseller",G.myBook.shelf,G.myBook.feels,G.myBook.opening,G.myBook.color,"✎"];
+  if(BOOKS.length===G.myBook.id) BOOKS.push(rec); else if(BOOKS[G.myBook.id]) BOOKS[G.myBook.id]=rec; }
+ensureMyBook();
+if(navigator.storage&&navigator.storage.persist){ navigator.storage.persist(); }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(G)); }catch(e){} }
+let browseShelf=-1, pendingBook=-1;
+
+const AC = window.AudioContext? new AudioContext():null;
+let soundOn=true; try{ soundOn=localStorage.getItem("book-nook-sound")!=="off"; }catch(e){}
+function tone(f,t0,d,type,g0){ if(!AC||!soundOn) return; try{ if(AC.state==="suspended")AC.resume();
+  const o=AC.createOscillator(), gn=AC.createGain(); o.type=type||"sine"; o.frequency.value=f;
+  gn.gain.setValueAtTime(g0||0.06, AC.currentTime+t0); gn.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+t0+d);
+  o.connect(gn); gn.connect(AC.destination); o.start(AC.currentTime+t0); o.stop(AC.currentTime+t0+d);}catch(e){} }
+const sfx={ bell(){tone(1560,0,.5,"sine",.05);tone(2090,.02,.4,"sine",.03);},
+  page(){tone(320,.0,.07,"triangle",.03);tone(410,.05,.06,"triangle",.02);},
+  thump(){tone(140,0,.12,"sine",.09);}, coin(){tone(1240,0,.15,"sine",.04);tone(1660,.07,.2,"sine",.04);},
+  kettle(){ tone(1750,0,.05,"square",.018); tone(1250,.09,.05,"square",.015);
+    if(!AC||!soundOn)return; try{ const o=AC.createOscillator(), gn=AC.createGain(); o.type="sine";
+    o.frequency.setValueAtTime(1450,AC.currentTime+0.18); o.frequency.exponentialRampToValueAtTime(1980,AC.currentTime+0.75);
+    gn.gain.setValueAtTime(0.0001,AC.currentTime+0.18); gn.gain.exponentialRampToValueAtTime(0.022,AC.currentTime+0.4);
+    gn.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+0.95);
+    o.connect(gn); gn.connect(AC.destination); o.start(AC.currentTime+0.18); o.stop(AC.currentTime+1.0);}catch(e){} } };
+/* ambient: rain (looped brown noise) + a slow pentatonic pluck, started on first touch */
+let ambGain=null, ambStarted=false, pluckIdx=0;
+const PLUCKS=[261.63,329.63,392.0,329.63,293.66,349.23,440.0,392.0];
+function pluck(){ if(!AC||!ambGain)return; try{ const f=PLUCKS[pluckIdx++%PLUCKS.length];
+  const o=AC.createOscillator(), gn=AC.createGain(); o.type="triangle"; o.frequency.value=f;
+  gn.gain.setValueAtTime(0.05,AC.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+2.1);
+  o.connect(gn); gn.connect(ambGain); o.start(); o.stop(AC.currentTime+2.2);
+  if(pluckIdx%2===0){ const o2=AC.createOscillator(), g2=AC.createGain(); o2.type="sine"; o2.frequency.value=f/2;
+    g2.gain.setValueAtTime(0.02,AC.currentTime); g2.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+2.4);
+    o2.connect(g2); g2.connect(ambGain); o2.start(); o2.stop(AC.currentTime+2.5);} }catch(e){} }
+function startAmbient(){ if(!AC||ambStarted)return; ambStarted=true; try{
+  ambGain=AC.createGain(); ambGain.gain.value=soundOn?1:0; ambGain.connect(AC.destination);
+  const len=2*AC.sampleRate, buf=AC.createBuffer(1,len,AC.sampleRate), ch=buf.getChannelData(0); let last=0;
+  for(let i=0;i<len;i++){ const w=Math.random()*2-1; last=(last+0.02*w)/1.02; ch[i]=last*2.6; }
+  const src=AC.createBufferSource(); src.buffer=buf; src.loop=true;
+  const lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=820;
+  const rg=AC.createGain(); rg.gain.value=0.16;
+  src.connect(lp); lp.connect(rg); rg.connect(ambGain); src.start();
+  setTimeout(pluck,700); setInterval(pluck,2900);
+ }catch(e){} }
+document.addEventListener("pointerdown",()=>{ if(AC&&AC.state==="suspended")AC.resume(); startAmbient(); });
+
+const $=id=>document.getElementById(id);
+function fillRain(el,count,hBase,hVar,dBase,dVar){ let s="";
+  for(let i=0;i<count;i++){ const l=(Math.random()*100).toFixed(1), d=(dBase+Math.random()*dVar).toFixed(2), dl=(Math.random()*0.9).toFixed(2);
+    s+='<i style="left:'+l+'%;animation-duration:'+d+'s;animation-delay:'+dl+'s"></i>'; }
+  el.innerHTML=s; }
+fillRain($("rain"),36,13,0,0.55,0.65);
+fillRain($("rain2"),13,21,0,0.34,0.22);
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),2100); }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function coverHTML(b,cls,fx){ const t=BOOKS[b.id]; const maxWord=Math.max.apply(null,t[0].split(' ').map(w=>w.length));
+  const sizeCls=(t[0].length>20||maxWord>=11)?(maxWord>=12?' vlong':' long'):'';
+  return '<div class="cover s'+(b.id%3)+sizeCls+' '+(cls||"")+'" style="background-color:'+t[5]+'"><div class="frame"></div>'+(fx==="mend"?'<div class="stitch"></div>':fx==="mend2"?'<div class="stitch partin"></div>':(b.mended?'<div class="stitch still"></div>':(b.mendStep===2?'<div class="stitch part"></div>':"")))+'<div class="t">'+esc(t[0])+'</div><div class="rule"></div><div class="m">'+t[6]+'</div><div class="a">'+esc(t[1])+'</div></div>'; }
+let tendFx=null, shelfFx=-1;
+function shelfCounts(){ const c=[0,0,0,0]; G.stock.forEach(s=>{ if(s.shelf>=0)c[s.shelf]++; }); return c; }
+const SHELFCOLORS=["#a34a58","#c07a3a","#5a6e8a","#7a5aa0"];
+function renderHUD(){
+  const so=seasonOf(G.day);
+  $("hudDay").textContent="Day "+so.day+" of 30";
+  $("seasonFill").style.width=Math.round(so.day/30*100)+"%";
+  $("seasonLbl").textContent= so.season>1? "Season "+so.season+" · day "+so.day+" of 30" : "The first season · day "+so.day+" of 30";
+  $("fixtures").innerHTML= (G.upgrades||[]).map(id=>{ const u=UPGRADES.find(x=>x.id===id); return u? '<span class="fx" data-fx="'+u.id+'"><span class="fxi">'+u.icon+'</span> '+u.name.replace(/^The /,"")+'</span>':""; }).join("");
+  $("shopHint").textContent= UPGRADES.some(u=>!hasUp(G,u.id)&&G.coins>=u.cost)? "· something's affordable" : "";
+  $("hudPhase").textContent= G.phase==="crate"?"Morning crate":G.phase==="open"?"Open hours":G.phase==="seasonend"?"Season's end":"Evening";
+  $("hudCoins").textContent=G.coins; $("hudStock").textContent=G.stock.length;
+  $("catBtn").style.display= G.cat? "block":"none";
+  $("seatCush").style.display= hasUp(G,"seat")? "block":"none";
+  $("poemFrame").style.display= hasUp(G,"poetry")? "block":"none";
+  $("cornerRug").style.display= hasUp(G,"corner")? "block":"none";
+  $("wlabel").textContent=WEATHERS[G.weather];
+  const c=shelfCounts();
+  $("shelves").innerHTML=SHELVES.map((s,i)=>{
+    const mine=G.stock.filter(x=>x.shelf===i).slice(0,7);
+    const spines= mine.length? mine.map(x=>'<span class="sp" style="background-color:'+BOOKS[x.id][5]+';border-top:4px solid '+SHELFCOLORS[i]+'"></span>').join("") : '<span class="spempty">empty</span>';
+    return '<button class="shelfbtn'+(browseShelf===i&&G.phase==="open"?" sel":"")+(shelfFx===i?" landed":"")+'" data-shelf="'+i+'"><span class="spines">'+spines+'</span><span class="nm"><i class="sdot" style="background:'+SHELFCOLORS[i]+'"></i>'+s+'</span><span class="ct">'+c[i]+(c[i]===1?" book":" books")+'</span></button>'; }).join("");
+  shelfFx=-1;
+  document.querySelectorAll(".shelfbtn").forEach(b=>b.onclick=()=>{ browseShelf=+b.dataset.shelf; sfx.page(); render(); });
+}
+let journalOpen=false, shopOpen=false;
+const ARRIVE={ tea:"The tea tray arrived. Two cups, one pot, no rush. The counter smells faintly of bergamot now.",
+  poetry:"The poetry wall is up by the door. First line copied out: “Whatever is loved can be saved.” Customers keep stopping.",
+  chair:"The reading chair is in, by the Hard Things shelf. Deep, green, slightly disreputable. Perfect.",
+  corner:"The children's corner is open: rug, low shelf, bear. The bear has been named twice already by passing experts.",
+  seat:"The window seat is built and cushioned. From the street it looks like an invitation, which is the entire point." };
+function renderShop(){
+  const m=$("main");
+  let html='<div class="card"><h2>Improve the Shop</h2><div class="phase">Coins are for making the shop more itself. You have <b>'+G.coins+'</b>.</div>';
+  UPGRADES.forEach(u=>{ const owned=hasUp(G,u.id);
+    html+='<div class="shopitem"><div class="ic">'+u.icon+'</div><div style="flex:1"><div class="sn">'+u.name+'</div><div class="sd">'+u.desc+'</div></div>'+
+      (owned? '<div class="owned">In the shop ✓</div>' : '<button class="buy" data-buy="'+u.id+'" '+(G.coins<u.cost?"disabled":"")+'>'+u.cost+' coins</button>')+'</div>'; });
+  if(G.found>=15){ // the Writing Desk unlocks once the shop has taught its keeper what a book can do
+    html+='<div class="phase" style="margin-top:14px">✎ The Writing Desk</div>';
+    if(G.myBook) html+='<p>On the shelves of this town there is a book by <b>the bookseller</b>: <i>'+esc(G.myBook.title)+'</i>. '+(G.myBookSold?"Someone has taken it home. It is out in the world now, doing its work.":"It waits for its first reader.")+'</p><p class="small">You may write a different one — it replaces the old on the shelf of the world.</p>';
+    else html+='<p>Fifteen perfect hands. You know what a book can do for a person. There is a desk in the back, and it is time.</p>';
+    html+='<div class="deskform"><input id="bkTitle" type="text" maxlength="42" placeholder="Its title"><input id="bkOpening" type="text" maxlength="110" placeholder="Its first line (or leave it to the muse)">'+
+      '<div class="deskrow"><label>Shelf <select id="bkShelf">'+SHELVES.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join("")+'</select></label>'+
+      '<label>It feels like <select id="bkFeel1">'+FEELINGS.map(f=>'<option>'+f+'</option>').join("")+'</select></label>'+
+      '<label>and <select id="bkFeel2">'+FEELINGS.map(f=>'<option>'+f+'</option>').join("")+'</select></label></div>'+
+      '<div class="btnrow"><button class="act gold" id="writeBtn">'+(G.myBook?"Write a different one":"Write it")+'</button></div></div>';
+  }
+  html+='<div class="btnrow"><button class="act gold" id="shopBack">Back to the counter</button></div></div>';
+  m.innerHTML=html;
+  document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{ const u=UPGRADES.find(x=>x.id===b.dataset.buy);
+    if(!u||hasUp(G,u.id)||G.coins<u.cost)return;
+    G.coins-=u.cost; G.upgrades.push(u.id); journalPush(G, ARRIVE[u.id]); sfx.coin(); render(); });
+  const wr=$("writeBtn"); if(wr)wr.onclick=()=>{ const title=$("bkTitle").value.trim();
+    if(!title){ toast("A book needs a title. Even a shy one."); return; }
+    const shelf=+$("bkShelf").value, f1=$("bkFeel1").value, f2=$("bkFeel2").value;
+    const opening=$("bkOpening").value.trim()||"The first page is the hardest. This one took a whole season of evenings.";
+    const colors=["#7c3550","#84603a","#38666b","#2e3a5c"];
+    G.myBook={ id: G.myBook? G.myBook.id : BOOKS.length, title:title, shelf:shelf, feels:[f1,f2], opening:opening, color:colors[shelf] };
+    G.myBookSold=false; ensureMyBook();
+    journalPush(G, "You wrote a book: “"+title+".” It is in the world now — in the crate some mornings, on a shelf, waiting like all the others. The kettle witnessed the whole thing.");
+    sfx.coin(); render(); };
+  $("shopBack").onclick=()=>{ shopOpen=false; sfx.page(); render(); };
+}
+function renderJournal(){
+  const m=$("main");
+  const entries=G.journal.slice().reverse();
+  let html='<div class="card"><h2>The Counter Journal</h2><div class="phase">Kept in pencil, by the till. Everything the shop remembers.</div>';
+  const earned=stampEarned(G);
+  html+='<div class="phase" style="margin-top:6px">The stamp card — progress you keep</div><div class="stamps">'+
+    STAMPS.map(st=>'<div class="stamp'+(earned.includes(st.id)?"":" off")+'"><div class="ring">'+st.mark+'</div><div class="snm">'+st.name+'</div><div class="ssb">'+st.sub+'</div></div>').join("")+'</div>';
+  if(!entries.length) html+='<p>Nothing written yet. The day is young.</p>';
+  entries.forEach(e=>{ const es=seasonOf(e.day); html+='<div class="jentry"><div class="jd">Day '+es.day+(es.season>1?' · Season '+es.season:'')+'</div><div class="jt">'+esc(e.text)+'</div></div>'; });
+  html+='<div class="btnrow"><button class="act gold" id="jBack">Back to the counter</button></div></div>';
+  m.innerHTML=html;
+  $("jBack").onclick=()=>{ journalOpen=false; sfx.page(); render(); };
+}
+function checkStamps(){ // newly-earned stamps announce themselves in the journal, once each
+  const now=stampEarned(G); let fresh=false;
+  now.forEach(id=>{ if(!G.stampsSeen.includes(id)){ G.stampsSeen.push(id); const st=STAMPS.find(s=>s.id===id);
+    journalPush(G, "Stamp earned — "+st.name+": "+st.sub+". It goes on the card inside the journal cover."); fresh=true; } });
+  if(fresh) toast("A new stamp for the journal card ✦");
+}
+function render(){ renderHUD(); checkStamps();
+  const unseen=G.journal.length-(G.jSeen||0);
+  $("jNew").textContent= unseen>0? "· "+unseen+" new" : "";
+  save();
+  if(shopOpen) renderShop();
+  else if(journalOpen) renderJournal();
+  else if(G.phase==="crate") renderCrate(); else if(G.phase==="open") renderOpen(); else if(G.phase==="seasonend") renderSeasonEnd(); else renderEvening();
+}
+$("journalBtn").onclick=()=>{ journalOpen=!journalOpen; shopOpen=false; if(journalOpen){ G.jSeen=G.journal.length; } sfx.page(); render(); };
+$("shopBtn").onclick=()=>{ shopOpen=!shopOpen; journalOpen=false; sfx.page(); render(); };
+function paperHTML(){
+  if(G.day<=1 && !G.bundle) return "";
+  let h='<div class="card paper morning"><div class="masthead">The Morning Paper · Day '+seasonOf(G.day).day+'</div>';
+  h+='<p class="small" style="text-align:center">Forecast for the street: <b>'+WEATHERS[G.weather]+'</b>.</p>';
+  if(G.yday) h+='<p>Yesterday at the Nook: <b>'+G.yday.f+'</b> found their book, <b>'+G.yday.c+'</b> took a close one, and the till took <b>'+G.yday.e+'</b> coins.</p>';
+  if(G.bundle){ const titles=G.bundle.items.map(it=>esc(BOOKS[it.id][0])).join(" · ");
+    h+='<div class="notebox"><b>Classifieds.</b> '+esc(G.bundle.from)+' is clearing a shelf: <i>'+titles+'</i> — <b>'+G.bundle.price+' coins the lot</b>, no picking.<div class="btnrow"><button class="act gold" id="takeBtn" '+(G.coins<G.bundle.price?"disabled":"")+'>Take the lot</button><button class="act alt" id="leaveBtn">Leave them</button></div></div>'; }
+  return h+'</div>';
+}
+function wirePaper(){
+  const t=$("takeBtn"); if(t)t.onclick=()=>{ if(!G.bundle||G.coins<G.bundle.price)return;
+    const from=G.bundle.from;
+    G.coins-=G.bundle.price; G.bundle.items.forEach(it=>{ G.crate.push({id:it.id, cond:it.cond, tended:false, mended:false, mendStep:0, shelf:-1}); if(!G.usedBooks.includes(it.id))G.usedBooks.push(it.id); });
+    journalPush(G, "Took in the shelf from "+from+". Three more lives for the stock."); G.bundle=null; sfx.coin(); render(); };
+  const l=$("leaveBtn"); if(l)l.onclick=()=>{ G.bundle=null; sfx.page(); render(); };
+}
+function renderCrate(){
+  const m=$("main");
+  const paper=paperHTML();
+  if(!G.crate.length){ m.innerHTML=paper+'<div class="card"><h2>The crate is empty</h2><p>Every book has a shelf. Time to open the shop.</p><div class="btnrow"><button class="act gold" id="openBtn">Open the shop</button></div></div>';
+    $("openBtn").onclick=()=>{ G.phase="open"; sfx.bell(); render(); }; wirePaper(); return; }
+  const item=G.crate[0], b=BOOKS[item.id];
+  let html=paper+'<div class="card"><h2>Morning crate</h2><div class="phase">'+G.crate.length+(G.crate.length===1?" book":" books")+' to tend &middot; handle each one, then choose its shelf</div>';
+  let motes="";
+  if(tendFx==="dust"){ for(let i=0;i<9;i++){ const dx=((i*37)%70)-35, dy=-14-((i*23)%38), lft=8+((i*29)%80), tp=6+((i*41)%96), sz=(3+(i%3)*1.7).toFixed(1), dl=((i%5)*0.05).toFixed(2);
+    motes+='<span class="mote" style="left:'+lft+'px;top:'+tp+'px;width:'+sz+'px;height:'+sz+'px;--dx:'+dx+'px;--dy:'+dy+'px;animation-delay:'+dl+'s"></span>'; } }
+  html+='<div class="bookline">'+coverHTML(item, tendFx?("fx-"+tendFx):"", tendFx)+motes+'<div class="bookmeta"><div class="ttl">'+esc(b[0])+'</div><div class="auth">by '+esc(b[1])+' &middot; belongs in '+SHELVES[b[2]]+', usually</div>';
+  tendFx=null;
+  if(item.cond==="worn"&&!item.mended) html+='<div class="cond">The spine is cracked and a page is bent. It wants mending.</div>';
+  else if(item.cond==="loved") html+='<div class="cond">Well loved — soft corners, a stranger\'s notes in the margins.</div>';
+  else html+='<div class="cond">Good condition'+(item.mended?", mended by you":"")+'.</div>';
+  html+='<div class="opening">&ldquo;'+esc(b[4])+'&rdquo;</div></div></div>';
+  html+='<div class="btnrow">';
+  if(item.cond==="worn"&&!item.mended){ const st=item.mendStep||0;
+    html+='<button class="act" id="mendBtn">'+(st===0?"Brush it clean":st===1?"Glue the spine":"Press in the gold thread")+'</button>'; }
+  else if(!item.tended) html+='<button class="act alt" id="dustBtn">Dust it off</button>';
+  html+='</div>';
+  if(item.tended){
+    html+='<p class="small">Where should it live? Your shelves are your memory — books stay where you put them.</p><div class="btnrow">'+
+      SHELVES.map((s,i)=>'<button class="act'+(i===b[2]?" gold":"")+'" data-put="'+i+'">'+s+'</button>').join("")+'</div>';
+  } else html+='<p class="small">Dust it first. A book tells you where it belongs once you\'ve held it.</p>';
+  html+='</div>'; m.innerHTML=html;
+  const d=$("dustBtn"); if(d)d.onclick=()=>{ item.tended=true; tendFx="dust"; sfx.page(); render(); };
+  const md=$("mendBtn"); if(md)md.onclick=()=>{ const st=(item.mendStep||0)+1; item.mendStep=st;
+    if(st===1){ item.tended=true; tendFx="dust"; sfx.page(); }
+    else if(st===2){ tendFx="mend2"; sfx.thump(); }
+    else { item.mended=true; G.mendedTotal=(G.mendedTotal||0)+1; tendFx="mend"; sfx.thump(); toast("Mended. Someone will love that you bothered."); }
+    render(); };
+  wirePaper();
+  document.querySelectorAll("[data-put]").forEach(btn=>btn.onclick=()=>{ item.shelf=+btn.dataset.put; shelfFx=item.shelf; G.stock.push(item); G.crate.shift(); sfx.thump(); render(); });
+}
+function renderOpen(){
+  const m=$("main");
+  if(G.custIdx>=G.customers.length){ G.phase="evening"; render(); return; }
+  const ci=G.customers[G.custIdx], c=CUSTREC(ci);
+  let html='<div class="card"><h2>Open hours</h2><div class="phase">Customer '+(G.custIdx+1)+' of '+G.customers.length+' &middot; the bell rings, in they come</div>';
+  html+='<div class="say"><span class="who">'+esc(c[0])+'</span><p>&ldquo;'+esc(c[1])+'&rdquo;</p></div>';
+  if(ci>=1000){ const st=(ci-1000)%10;
+    html+='<div class="regtag">'+(st>=3?"✦ A friend of the shop":"✦ A regular &middot; visit "+(st+1)+" of 3")+'</div>'; }
+  if(GIFTS.includes(ci)) html+='<div class="regtag gift">🎁 Buying a gift — the right book is for someone they love</div>';
+  if(G.inspired) html+='<div class="regtag insp">✦ Inspired by the last good hand — your listening lands easier with this one</div>';
+  if(G.asked) html+='<div class="reveal">You asked: &ldquo;'+esc(c[2])+'&rdquo;<br>&ldquo;'+esc(c[3])+'&rdquo;</div>';
+  html+='<div class="btnrow">';
+  if(!G.asked) html+='<button class="act alt" id="askBtn">Ask one question</button>';
+  html+='<button class="act" id="recBtn">'+(pendingBook>=0?"Choose a different book":"Recommend a book")+'</button></div>';
+  if(pendingBook>=0){
+    const pb=G.stock[pendingBook], b=BOOKS[pb.id];
+    html+='<div class="bookline">'+coverHTML(pb,"picked")+'<div class="bookmeta"><div class="ttl">'+esc(b[0])+'</div><div class="auth">by '+esc(b[1])+(pb.mended?" &middot; mended by you":"")+'</div><div class="opening">&ldquo;'+esc(b[4])+'&rdquo;</div></div></div>';
+    html+='<div class="btnrow"><button class="act gold" id="handBtn">Place it on the counter</button></div>';
+  } else if(browseShelf>=0){
+    const items=G.stock.map((s,idx)=>({s,idx})).filter(x=>x.s.shelf===browseShelf);
+    html+='<p class="small">'+SHELVES[browseShelf]+' shelf — tap a book to bring it to the counter.</p><div class="stocklist">';
+    if(!items.length) html+='<p>Nothing here yet. Books live where you shelved them this morning.</p>';
+    items.forEach(x=>{ const b=BOOKS[x.s.id]; html+='<button class="stockitem" data-pick="'+x.idx+'"><span class="mini" style="background-color:'+b[5]+'"></span><span><span class="st">'+esc(b[0])+'</span><br><span class="sa">'+esc(b[1])+(x.s.mended?" · mended by you":"")+'</span></span></button>'; });
+    html+='</div>';
+  } else html+='<p class="small">Tap a shelf above to browse what you have, or recommend and browse from there.</p>';
+  html+='</div>'; m.innerHTML=html;
+  const a=$("askBtn"); if(a)a.onclick=()=>{ G.asked=true; sfx.page(); render(); };
+  const r=$("recBtn"); if(r)r.onclick=()=>{ if(pendingBook>=0){ pendingBook=-1; if(browseShelf<0)browseShelf=0; } else if(browseShelf<0)browseShelf=0; sfx.page(); render(); };
+  document.querySelectorAll("[data-pick]").forEach(btn=>btn.onclick=()=>{ pendingBook=+btn.dataset.pick; sfx.thump(); render(); });
+  const h=$("handBtn"); if(h)h.onclick=()=>{
+    const pb=G.stock[pendingBook], sc=inspiredScore(G, pb.id, ci), out=outcomeFor(sc);
+    const price=priceFor(out, pb.mended, {tea:hasUp(G,"tea"), poetry:hasUp(G,"poetry"), asked:G.asked});
+    const bonus=price-priceFor(out, pb.mended);
+    G.coins+=price; G.outcomes.push({cust:ci,out:out,book:pb.id,price:price,inspiredIn:!!G.inspired});
+    if(G.sStats){ G.sStats[out]++; G.sStats.earned+=price; }
+    applyServe(G, ci, out);
+    if(out==="found"){ if(!Array.isArray(G.foundShelf))G.foundShelf=[0,0,0,0]; G.foundShelf[pb.shelf]=(G.foundShelf[pb.shelf]||0)+1; }
+    if(G.inspired&&!G.inspiredSeen){ G.inspiredSeen=true; journalPush(G, "A perfect hand, and the next customer walked in already half-persuaded. A good recommendation warms the whole shop."); }
+    if(out!=="not"){ G.stock.splice(pendingBook,1); G.sold++; if(out==="found")G.found++;
+      if(G.myBook&&pb.id===G.myBook.id&&!G.myBookSold){ G.myBookSold=true; journalPush(G, "Someone took your book home today. You stood at the counter and said nothing wise at all, and your hands were not quite steady. It is out in the world now."); } }
+    pendingBook=-1;
+    renderHUD(); // the outcome card replaces #main directly, so refresh coins/shelves/season bar here too
+    const line= out==="found"?c[5]:out==="close"?c[6]:c[7];
+    if(out==="found")sfx.coin();
+    m.innerHTML='<div class="card'+(out==="found"?" foundglow":"")+'">'+(out==="found"?'<span class="spark">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>':"")+'<h2>'+esc(c[0])+' takes the book</h2><div class="outcome">'+(out==="found"?"✦ Found it.":out==="close"?"A good, close hand.":"Not this one — and that\'s all right.")+'</div>'+
+      '<div class="bookline">'+coverHTML(pb)+'<div class="bookmeta"><div class="ttl">'+esc(BOOKS[pb.id][0])+'</div><div class="opening">&ldquo;'+esc(line)+'&rdquo;</div></div></div>'+
+      '<p>'+(out==="not"?"They leave it gently on the counter — and you learned something true about what they need. It goes back on its shelf.":"They pay "+price+" coins"+(pb.mended?" — the mended spine noticed, and worth a little more":"")+(bonus>0?" — and the shop's little comforts added "+bonus+" more":"")+" and tuck it under an arm like it matters.")+'</p>'+
+      ((out==="not"&&hasUp(G,"chair")&&!G.chairUsed)? '<div class="btnrow"><button class="act alt" id="chairBtn">🪑 Offer the reading chair — a minute to sit, then another book</button></div>' : "")+
+      ((out==="not"&&G.cat&&G.catDay===G.day&&G.catGraceDay!==G.day)? '<div class="btnrow"><button class="act alt" id="puddingBtn">🐾 Pudding knocks it off the counter. They laugh. Try another.</button></div>' : "")+
+      ((out!=="not"&&GIFTS.includes(ci))? '<div class="btnrow"><button class="act alt" id="wrapBtn">🎀 Wrap it — brown paper, string, care (+2 coins)</button></div>' : "")+
+      '<div class="btnrow"><button class="act gold" id="nextBtn">'+(G.custIdx+1>=G.customers.length?"Close for the evening":"Welcome the next customer")+'</button></div></div>';
+    const wb=$("wrapBtn"); if(wb)wb.onclick=()=>{ const last=G.outcomes[G.outcomes.length-1];
+      if(last&&!last.wrapped){ last.wrapped=true; last.price+=2; G.coins+=2; if(G.sStats)G.sStats.earned+=2; G.wrappedTotal=(G.wrappedTotal||0)+1;
+        const cv=m.querySelector(".cover"); if(cv){ const rb=document.createElement("div"); rb.className="ribbon"; cv.appendChild(rb); }
+        wb.textContent="🎀 Wrapped. Brown paper, string, no card — the book is the card."; wb.disabled=true;
+        journalPush(G, "Wrapped a book for "+c[0]+" to give away. Brown paper, string, care."); renderHUD(); save(); } };
+    const undoLast=()=>{ const last=G.outcomes.pop();
+      if(last){ G.coins-=last.price; if(G.sStats){ G.sStats[last.out]--; G.sStats.earned-=last.price; } G.inspired=!!last.inspiredIn; }
+      pendingBook=-1; browseShelf=-1; sfx.page(); render(); };
+    const cb=$("chairBtn"); if(cb)cb.onclick=()=>{ G.chairUsed=true; undoLast(); }; // the chair undoes a miss, once a day
+    const pb2=$("puddingBtn"); if(pb2)pb2.onclick=()=>{ G.catGraceDay=G.day; // Pudding's daily grace: same kindness, furrier
+      if(!G.catGraceSeen){ G.catGraceSeen=true; journalPush(G, "Pudding knocked a rejected book off the counter at exactly the right moment. The customer laughed for the first time today. Cats know."); }
+      undoLast(); };
+    $("nextBtn").onclick=()=>{ G.custIdx++; G.asked=false; browseShelf=-1; if(G.custIdx>=G.customers.length){ G.phase="evening"; sfx.kettle(); } else sfx.bell(); render(); };
+    save();
+  };
+}
+function renderEvening(){
+  const m=$("main");
+  const found=G.outcomes.filter(o=>o.out==="found").length, close=G.outcomes.filter(o=>o.out==="close").length, not=G.outcomes.filter(o=>o.out==="not").length;
+  const earned=G.outcomes.reduce((a,o)=>a+o.price,0);
+  G.yday={f:found,c:close,n:not,e:earned}; save(); // tomorrow's Morning Paper reports tonight's numbers
+  let html='<div class="card"><h2>Evening</h2><div class="phase">The sign flips to CLOSED. The kettle clicks off.</div><div class="tally">';
+  html+='Today: <b>'+found+'</b> found their book, <b>'+close+'</b> took a close one, <b>'+not+'</b> left still looking — and every one of them may be back.<br>Coins today: <b>'+earned+'</b> &middot; on the shelves: <b>'+G.stock.length+'</b> '+(G.stock.length===1?'book':'books')+'.</div>';
+  if(G.day%7===0){ const counts=shelfCounts(), reward=clubReward(counts);
+    if(G.clubDay!==G.day){ G.clubDay=G.day; G.coins+=reward; save();
+      journalPush(G, "Book Club night. They scored the shelves by the emptiest one, as is their custom, and left "+reward+" coins and three strong opinions."); }
+    html+='<div class="notebox"><b>📚 The Book Club\'s weekly visit.</b> They judge a shop by its emptiest shelf — variety is the virtue.<br>'+
+      SHELVES.map((s,i)=>s+": <b>"+counts[i]+"</b>").join(" · ")+'<br>For the weakest shelf, they left <b>'+reward+' coins</b> and three strong opinions.</div>'; }
+  if(found>0||G.day===1) html+='<div class="notebox">'+esc(G.note)+'</div>';
+  html+='<p class="small">Notes like this turn up in returned books. This is how the shop remembers people.</p>';
+  const lastDay= seasonOf(G.day).day===30;
+  html+='<div class="btnrow"><button class="act gold" id="nextDay">'+(lastDay?"Close the season":"Sleep, then Day "+(seasonOf(G.day+1).day)+" of 30")+'</button></div></div>';
+  m.innerHTML=html;
+  $("nextDay").onclick=()=>{ if(lastDay){ G.phase="seasonend"; sfx.page(); render(); return; }
+    G.day++; startDay(G); pendingBook=-1; browseShelf=-1; sfx.bell(); render(); toast("A new crate is waiting by the door."); };
+}
+function renderSeasonEnd(){
+  const m=$("main"), so=seasonOf(G.day), st=G.sStats||{found:0,close:0,not:0,earned:0};
+  const told=G.regStages.filter(s=>s>=3).length;
+  const headline= st.found>=55? "The Little Shop That Listens" : st.found>=35? "A Small Shop, Quietly Essential" : "The Bookshop on the Rainy Street Endures";
+  const verdict= st.found>=55? "Thirty days is enough to learn a street. This reporter watched the Nook hand the right book to the right person too many times to call it luck. It isn't luck. It's listening, practised daily, at a counter, in the rain."
+    : st.found>=35? "Not every hand was perfect — no honest shop claims that — but the Nook has become the place this street brings its unspoken questions, and leaves carrying answers under one arm."
+    : "The Nook's season was a quiet one, and the paper declines to mistake quiet for failure. The kettle is on, the regulars are loyal, and the street is better for the light in that window.";
+  if(G.seasonLogged!==so.season){ G.seasonLogged=so.season;
+    journalPush(G, "The town paper wrote up the shop: “"+headline+".” It is pinned by the till, slightly crooked, where it will stay."); }
+  let html='<div class="card paper"><div class="masthead">The Town Paper · Season '+so.season+' Review</div><h2>'+headline+'</h2>'+
+    '<p>'+verdict+'</p><div class="tally">This season: <b>'+st.found+'</b> perfect hands, <b>'+st.close+'</b> close ones, <b>'+st.not+'</b> still looking.<br>'+
+    'Coins earned: <b>'+st.earned+'</b> &middot; stories completed at the counter: <b>'+told+'</b> of 6 &middot; the shop now has <b>'+(G.upgrades||[]).length+'</b> of its 5 comforts.</div>'+
+    '<p class="small">Everything carries into next season: the coins, the shelves, the journal, the regulars, and every improvement. Nothing here resets. That was always the point.</p>'+
+    '<div class="btnrow"><button class="act gold" id="nextSeason">Open Season '+(so.season+1)+'</button></div></div>';
+  m.innerHTML=html;
+  $("nextSeason").onclick=()=>{ G.day++; G.sStats={found:0,close:0,not:0,earned:0}; startDay(G); pendingBook=-1; browseShelf=-1; sfx.bell(); render(); toast("Season "+(so.season+1)+". The crate is by the door."); };
+}
+$("resetBtn").onclick=()=>{ if(confirm("Start the shop over from Day 1?")){ localStorage.removeItem(KEY); G=newGame((Math.random()*1e9)>>>0); startDay(G); pendingBook=-1; browseShelf=-1; journalOpen=false; shopOpen=false; tendFx=null; render(); } };
+$("catBtn").onclick=()=>{ const c=$("catBtn");
+  if(G.catDay===G.day){ toast("Pudding is asleep. It is a whole thing she's doing."); return; }
+  G.catDay=G.day; c.classList.remove("petted"); void c.offsetWidth; c.classList.add("petted");
+  toast("Pudding accepts your devotion. Today's first wrong book is on her."); save(); };
+const soundBtn=$("soundBtn");
+function paintSoundBtn(){ soundBtn.textContent="sound: "+(soundOn?"on":"off"); }
+soundBtn.onclick=()=>{ soundOn=!soundOn; try{ localStorage.setItem("book-nook-sound", soundOn?"on":"off"); }catch(e){}
+  if(ambGain) ambGain.gain.value=soundOn?1:0; paintSoundBtn(); if(soundOn){ startAmbient(); sfx.bell(); } };
+paintSoundBtn();
+render();
+</script>
+</body>
+</html>
