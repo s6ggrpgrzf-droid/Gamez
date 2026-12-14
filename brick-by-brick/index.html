@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Brick by Brick</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { font-family:ui-rounded,system-ui,sans-serif; background:#14100D; color:#F2EAD9; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center; }
+  #hud { width:100%; max-width:520px; display:flex; align-items:center; gap:10px; padding:10px 14px 6px; flex:none; }
+  #hud .score { font-size:20px; font-weight:800; letter-spacing:.04em; }
+  #hud .lbl { font-size:9.5px; letter-spacing:2.5px; color:#A2937A; font-weight:800; }
+  #hud .mid { margin-left:auto; text-align:right; }
+  #hud .lives { font-size:15px; letter-spacing:2px; color:#E07840; }
+  .hbtn { flex:none; font-family:inherit; font-size:10px; font-weight:800; letter-spacing:2px; color:#D8CCAF;
+    background:#241C15; border:1px solid #4A3B28; border-radius:999px; padding:7px 11px; cursor:pointer; }
+  .hbtn.off { color:#7A6C55; }
+  #wrap { position:relative; width:100%; max-width:520px; flex:1; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  #veil { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:24px; background:rgba(16,12,9,.72); z-index:3; }
+  #veil h1 { font-size:34px; font-weight:800; letter-spacing:.1em; line-height:1.1;
+    background:linear-gradient(180deg,#FFE9C4,#D88A4A); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #veil .sub { margin-top:8px; font-size:14.5px; color:#CBBd9F; max-width:300px; line-height:1.45; }
+  #veil .go { margin-top:20px; font-family:inherit; font-size:14px; font-weight:800; letter-spacing:2.5px; color:#1D1305;
+    background:linear-gradient(180deg,#FFC978,#E07840); border:none; border-radius:999px; padding:13px 30px; cursor:pointer;
+    box-shadow:0 6px 22px rgba(224,120,64,.45); }
+  #veil .best { margin-top:14px; font-size:11px; letter-spacing:2px; color:#8D7E63; font-weight:700; }
+  #veil.hide { display:none; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div><div class="lbl">SCORE</div><div class="score" id="score">0</div></div>
+  <div class="mid"><div class="lbl">LEVEL <span id="level">1</span></div><div class="lives" id="lives">●●●</div></div>
+  <button class="hbtn" id="sndBtn">SND</button>
+  <button class="hbtn" id="calmBtn">CALM</button>
+</div>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="veil">
+    <h1>BRICK<br>BY BRICK</h1>
+    <div class="sub">One ball. One paddle. A whole wall to bring down. Drag to move, tap to launch.</div>
+    <button class="go" id="goBtn">START</button>
+    <div class="best" id="bestLine"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* ============ save safety (2026-12-11 standard) ============ */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+/* ============ sound: three helpers, one bus (adopted 2026-12-13) ============ */
+const Snd = (() => {
+  let ctx = null, bus = null, on = localStorage.getItem('bbb_sound') !== 'off';
+  function ensure() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      bus = ctx.createGain(); bus.gain.value = 0.5; bus.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume();
+    return ctx;
+  }
+  const jit = (f, pct) => f * (1 + (Math.random() * 2 - 1) * pct);
+  function tone(freq, dur, type, vol, slideTo, jitterPct) {
+    if (!on) return; const c = ensure(), t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(jit(freq, jitterPct == null ? 0.02 : jitterPct), t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function noiseHit(dur, freq, vol, q) {
+    if (!on) return; const c = ensure(), t = c.currentTime;
+    const len = Math.max(1, (dur * c.sampleRate) | 0);
+    const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass';
+    f.frequency.value = jit(freq, 0.2); f.Q.value = q || 1;
+    const g = c.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(bus); src.start(t);
+  }
+  // modal strike: inharmonic partials, per-partial decay — wood vs steel by table
+  function modes(base, table, vol) {
+    if (!on) return; const c = ensure(), t = c.currentTime;
+    table.forEach(([ratio, decay, amp]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = jit(base * ratio, 0.045);
+      g.gain.setValueAtTime(vol * amp, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + decay + 0.02);
+    });
+  }
+  const WOOD = [[1, 0.09, 1], [2.7, 0.045, 0.5], [5.1, 0.025, 0.22]];       // T60 ~0.1s, highs die fast
+  const STEEL = [[1, 0.5, 0.7], [2.02, 0.38, 0.45], [2.94, 0.3, 0.3], [4.2, 0.2, 0.18]];
+  return {
+    get on() { return on; },
+    toggle() { on = !on; localStorage.setItem('bbb_sound', on ? 'on' : 'off'); if (on) ensure(); return on; },
+    unlock() { if (on) ensure(); },
+    paddle() { modes(210, WOOD, 0.5); },
+    wall() { tone(180, 0.05, 'triangle', 0.18); },
+    brick(row) { modes(340 + row * 45, WOOD, 0.55); noiseHit(0.05, 2400, 0.10); },
+    launch() { tone(300, 0.12, 'sine', 0.25, 620); },
+    lose() { tone(320, 0.35, 'sawtooth', 0.10, 70, 0.01); },
+    clear() { [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'sine', 0.22), i * 70)); },
+    over() { modes(140, STEEL, 0.4); },
+  };
+})();
+
+/* ============ game ============ */
+const W = 400, H = 600;               // logical field
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const wrap = document.getElementById('wrap');
+let DPR = 1, VIEW = { s: 1, ox: 0, oy: 0 };
+function fit() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const r = wrap.getBoundingClientRect();
+  cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR);
+  const s = Math.min(r.width / W, r.height / H);
+  VIEW = { s, ox: (r.width - W * s) / 2, oy: (r.height - H * s) / 2 };
+}
+window.addEventListener('resize', fit);
+
+const ROW_COLORS = ['#C94F30', '#D96C33', '#E08A3C', '#E5A84B', '#D9B45C', '#B8C078', '#7FB08A', '#6FA8A0'];
+const COLS = 8, BH = 20, BGAP = 4, BTOP = 64, BSIDE = 12;
+const BW = (W - BSIDE * 2 - BGAP * (COLS - 1)) / COLS;
+/* A real wall: running bond — odd courses shifted half a brick, closed with
+   half bricks at the ends, exactly as a mason lays them. */
+function course(r, include) {
+  const out = [], y = BTOP + r * (BH + BGAP), step = BW + BGAP;
+  if (r % 2 === 0) {
+    for (let c = 0; c < COLS; c++) if (include(r, c)) out.push({ x: BSIDE + c * step, y, w: BW, h: BH, r });
+  } else {
+    const half = (BW - BGAP) / 2;
+    if (include(r, 0)) out.push({ x: BSIDE, y, w: half, h: BH, r });
+    for (let c = 0; c < COLS - 1; c++) if (include(r, c + 1)) out.push({ x: BSIDE + half + BGAP + c * step, y, w: BW, h: BH, r });
+    if (include(r, COLS)) out.push({ x: W - BSIDE - half, y, w: half, h: BH, r });
+  }
+  return out;
+}
+const LEVELS = [
+  () => { let a = []; for (let r = 0; r < 6; r++) a = a.concat(course(r, () => true)); return a; },                                     // the full wall
+  () => { let a = []; for (let r = 0; r < 7; r++) a = a.concat(course(r, (rr, c) => (rr + c) % 2 === 0)); return a; },                  // checker courses
+  () => { let a = []; for (let r = 0; r < 6; r++) a = a.concat(course(r, (rr, c) => c === 0 || c >= COLS - 1 || rr === 0 || rr === 5 || (rr === 2 && c > 2 && c < COLS - 2))); return a; }, // the fortress
+];
+
+let G = null;
+function newGame() {
+  G = { state: 'serve', score: 0, lives: 3, level: 1, bricks: [], broken: 0, total: 0,
+        paddleX: W / 2, ball: { x: W / 2, y: H - 60, vx: 0, vy: 0, stuck: true },
+        parts: [], shake: 0, calm: localStorage.getItem('bbb_calm') === 'on' };
+  loadLevel(1);
+}
+function loadLevel(n) {
+  G.bricks = LEVELS[(n - 1) % LEVELS.length]();
+  G.total = G.bricks.length; G.broken = 0;
+  G.ball.stuck = true; G.state = 'serve';
+  document.getElementById('level').textContent = n;
+}
+function ballSpeed() { return Math.min(300 + (G.level - 1) * 26 + G.broken * 2.2, 560); }
+function launch() {
+  if (!G.ball.stuck) return;
+  const sp = ballSpeed(), a = (Math.random() * 0.5 - 0.25);
+  G.ball.vx = sp * Math.sin(a); G.ball.vy = -sp * Math.cos(a);
+  G.ball.stuck = false; G.state = 'play'; Snd.launch();
+}
+function loseBall() {
+  G.lives--; Snd.lose(); updateHud();
+  if (G.lives <= 0) { G.state = 'over'; Snd.over(); showVeil(false); }
+  else { G.ball.stuck = true; G.state = 'serve'; }
+}
+function updateHud() {
+  document.getElementById('score').textContent = G.score;
+  document.getElementById('lives').textContent = '●'.repeat(Math.max(0, G.lives));
+}
+function step(dt) {
+  const b = G.ball, PW = 86, PH = 12, PY = H - 40;
+  if (b.stuck) { b.x = G.paddleX; b.y = PY - 9; }
+  else if (G.state === 'play') {
+    let px = b.x, py = b.y;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < 8) { b.x = 8; b.vx = Math.abs(b.vx); Snd.wall(); }
+    if (b.x > W - 8) { b.x = W - 8; b.vx = -Math.abs(b.vx); Snd.wall(); }
+    if (b.y < 8) { b.y = 8; b.vy = Math.abs(b.vy); Snd.wall(); }
+    if (b.y > H + 14) { loseBall(); return; }
+    // paddle
+    if (b.vy > 0 && py <= PY + 1 && b.y >= PY - 8 && b.y <= PY + PH + 6 && Math.abs(b.x - G.paddleX) <= PW / 2 + 7) {
+      const off = Math.max(-1, Math.min(1, (b.x - G.paddleX) / (PW / 2)));
+      const sp = Math.min(Math.hypot(b.vx, b.vy) * 1.012, 580), ang = off * 1.05;
+      b.vx = sp * Math.sin(ang); b.vy = -sp * Math.cos(ang); b.y = PY - 9;
+      Snd.paddle();
+    }
+    // bricks
+    for (let bi = 0; bi < G.bricks.length; bi++) {
+      const rc = G.bricks[bi];
+      if (b.x + 7 > rc.x && b.x - 7 < rc.x + rc.w && b.y + 7 > rc.y && b.y - 7 < rc.y + rc.h) {
+        G.bricks.splice(bi, 1); G.broken++;
+        G.score += (8 - rc.r) * 10; updateHud(); Snd.brick(rc.r);
+        if (!G.calm) {
+          G.shake = Math.min(G.shake + 1.6, 3.5);
+          for (let k = 0; k < 7; k++) G.parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 130, vy: (Math.random() - 0.5) * 130 - 30, life: 0.42, col: ROW_COLORS[rc.r % ROW_COLORS.length] });
+        }
+        if (px + 7 <= rc.x || px - 7 >= rc.x + rc.w) b.vx = -b.vx; else b.vy = -b.vy;
+        const sp = ballSpeed(), cur = Math.hypot(b.vx, b.vy) || 1;
+        b.vx = b.vx / cur * sp; b.vy = b.vy / cur * sp;
+        break;
+      }
+    }
+    if (G.bricks.length === 0 && G.state === 'play') {
+      G.state = 'clear'; Snd.clear();
+      setTimeout(() => { G.level++; loadLevel(G.level); }, 900);
+    }
+  }
+  for (let i = G.parts.length - 1; i >= 0; i--) {
+    const p = G.parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt;
+    if (p.life <= 0) { G.parts[i] = G.parts[G.parts.length - 1]; G.parts.pop(); }
+  }
+  if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 9);
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#100C09'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(DPR * VIEW.s, 0, 0, DPR * VIEW.s, DPR * VIEW.ox, DPR * VIEW.oy);
+  const shx = G.shake ? (Math.random() - 0.5) * G.shake : 0, shy = G.shake ? (Math.random() - 0.5) * G.shake : 0;
+  ctx.save(); ctx.translate(shx, shy);
+  // the yard: dark warm ground with a faint mortar grid
+  ctx.fillStyle = '#171310'; ctx.fillRect(-6, -6, W + 12, H + 12);
+  ctx.strokeStyle = 'rgba(255,235,200,0.045)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 25) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // bricks — running bond, mortar gaps, per-brick value variation
+  for (const rc of G.bricks) {
+    const col = ROW_COLORS[rc.r % ROW_COLORS.length];
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(rc.x + 2, rc.y + 2, rc.w - 4, 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(rc.x + 2, rc.y + rc.h - 4, rc.w - 4, 2);
+  }
+  // particles
+  for (const p of G.parts) { ctx.globalAlpha = Math.max(0, p.life / 0.42); ctx.fillStyle = p.col; ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5); }
+  ctx.globalAlpha = 1;
+  // paddle — a steel trowel
+  const PW = 86, PH = 12, PY = H - 40;
+  const grad = ctx.createLinearGradient(0, PY, 0, PY + PH);
+  grad.addColorStop(0, '#E8E4DA'); grad.addColorStop(0.5, '#B9B2A2'); grad.addColorStop(1, '#7E7768');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.roundRect(G.paddleX - PW / 2, PY, PW, PH, 6); ctx.fill();
+  ctx.fillStyle = '#4A4438'; ctx.fillRect(G.paddleX - 3, PY - 5, 6, 5);
+  // ball
+  const b = G.ball;
+  const bg = ctx.createRadialGradient(b.x - 2.5, b.y - 2.5, 1, b.x, b.y, 8);
+  bg.addColorStop(0, '#FFF6DE'); bg.addColorStop(0.6, '#F2C063'); bg.addColorStop(1, '#D88A2E');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fill();
+  if (G.state === 'serve') {
+    ctx.fillStyle = 'rgba(242,234,217,0.75)'; ctx.font = '700 13px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('tap to launch', W / 2, H - 84);
+  }
+  if (G.state === 'clear') {
+    ctx.fillStyle = '#FFE9C4'; ctx.font = '800 24px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('WALL DOWN', W / 2, H / 2);
+  }
+  ctx.restore();
+}
+let last = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((ts - last) / 1000 || 0, 0.1); last = ts;
+  if (G && G.state !== 'over') step(dt);
+  if (G) draw();
+}
+document.addEventListener('visibilitychange', () => { last = performance.now(); });
+
+/* input — pointer drag moves the paddle; a tap launches */
+let dragging = false;
+function toLogical(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left - VIEW.ox) / VIEW.s; }
+cv.addEventListener('pointerdown', e => { Snd.unlock(); dragging = true; cv.setPointerCapture(e.pointerId); G.paddleX = Math.max(43, Math.min(W - 43, toLogical(e))); });
+cv.addEventListener('pointermove', e => { if (dragging) G.paddleX = Math.max(43, Math.min(W - 43, toLogical(e))); });
+cv.addEventListener('pointerup', () => { dragging = false; if (G.state === 'serve') launch(); });
+cv.addEventListener('pointercancel', () => { dragging = false; });
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft') G.paddleX = Math.max(43, G.paddleX - 26);
+  if (e.code === 'ArrowRight') G.paddleX = Math.min(W - 43, G.paddleX + 26);
+  if (e.code === 'Space') { e.preventDefault(); Snd.unlock(); if (G.state === 'serve') launch(); }
+});
+
+/* veil + buttons */
+const veil = document.getElementById('veil');
+function showVeil(start) {
+  veil.classList.remove('hide');
+  document.querySelector('#veil h1').innerHTML = start ? 'BRICK<br>BY BRICK' : 'WALL<br>STANDS';
+  document.querySelector('#veil .sub').textContent = start
+    ? 'One ball. One paddle. A whole wall to bring down. Drag to move, tap to launch.'
+    : 'The wall wins this round. Final score ' + G.score + ' — the bricks are already asking for a rematch.';
+  document.getElementById('goBtn').textContent = start ? 'START' : 'BUILD AGAIN';
+  const best = +(localStorage.getItem('bbb_best') || 0);
+  document.getElementById('bestLine').textContent = best ? 'BEST ' + best : '';
+}
+document.getElementById('goBtn').addEventListener('click', () => {
+  Snd.unlock();
+  if (G.state === 'over') { const best = Math.max(+(localStorage.getItem('bbb_best') || 0), G.score); localStorage.setItem('bbb_best', best); newGame(); updateHud(); }
+  veil.classList.add('hide');
+});
+const sndBtn = document.getElementById('sndBtn'), calmBtn = document.getElementById('calmBtn');
+function paintBtns() { sndBtn.classList.toggle('off', !Snd.on); calmBtn.classList.toggle('off', !(G && G.calm)); }
+sndBtn.addEventListener('click', () => { Snd.toggle(); paintBtns(); });
+calmBtn.addEventListener('click', () => { G.calm = !G.calm; localStorage.setItem('bbb_calm', G.calm ? 'on' : 'off'); paintBtns(); });
+setInterval(() => { if (G && G.state === 'play') { const best = Math.max(+(localStorage.getItem('bbb_best') || 0), G.score); localStorage.setItem('bbb_best', best); } }, 4000);
+
+newGame(); updateHud(); fit(); paintBtns();
+requestAnimationFrame(loop);
+window.__bbb = { get G() { return G; }, get VIEW() { return VIEW; }, launch };
+</script>
+</body>
+</html>
