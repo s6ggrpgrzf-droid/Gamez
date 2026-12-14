@@ -7,27 +7,27 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; }
-  body { font-family:ui-rounded,system-ui,sans-serif; background:#14100D; color:#F2EAD9; overflow:hidden;
+  body { font-family:ui-rounded,system-ui,sans-serif; background:#04060C; color:#E6F2FF; overflow:hidden;
     display:flex; flex-direction:column; align-items:center; }
   #hud { width:100%; max-width:520px; display:flex; align-items:center; gap:10px; padding:10px 14px 6px; flex:none; }
   #hud .score { font-size:20px; font-weight:800; letter-spacing:.04em; }
-  #hud .lbl { font-size:9.5px; letter-spacing:2.5px; color:#A2937A; font-weight:800; }
+  #hud .lbl { font-size:9.5px; letter-spacing:2.5px; color:#7E93B5; font-weight:800; }
   #hud .mid { margin-left:auto; text-align:right; }
-  #hud .lives { font-size:15px; letter-spacing:2px; color:#E07840; }
-  .hbtn { flex:none; font-family:inherit; font-size:10px; font-weight:800; letter-spacing:2px; color:#D8CCAF;
-    background:#241C15; border:1px solid #4A3B28; border-radius:999px; padding:7px 11px; cursor:pointer; }
-  .hbtn.off { color:#7A6C55; }
+  #hud .lives { font-size:15px; letter-spacing:2px; color:#38E1FF; }
+  .hbtn { flex:none; font-family:inherit; font-size:10px; font-weight:800; letter-spacing:2px; color:#BFE3FF;
+    background:#0A1220; border:1px solid #274264; border-radius:999px; padding:7px 11px; cursor:pointer; }
+  .hbtn.off { color:#5A6E8C; }
   #wrap { position:relative; width:100%; max-width:520px; flex:1; }
   canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
   #veil { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:24px; background:rgba(16,12,9,.72); z-index:3; }
+    text-align:center; padding:24px; background:rgba(3,6,14,.74); z-index:3; }
   #veil h1 { font-size:34px; font-weight:800; letter-spacing:.1em; line-height:1.1;
-    background:linear-gradient(180deg,#FFE9C4,#D88A4A); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  #veil .sub { margin-top:8px; font-size:14.5px; color:#CBBd9F; max-width:300px; line-height:1.45; }
-  #veil .go { margin-top:20px; font-family:inherit; font-size:14px; font-weight:800; letter-spacing:2.5px; color:#1D1305;
-    background:linear-gradient(180deg,#FFC978,#E07840); border:none; border-radius:999px; padding:13px 30px; cursor:pointer;
-    box-shadow:0 6px 22px rgba(224,120,64,.45); }
-  #veil .best { margin-top:14px; font-size:11px; letter-spacing:2px; color:#8D7E63; font-weight:700; }
+    background:linear-gradient(180deg,#FFFFFF,#57C8FF 60%,#2E7FE0); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #veil .sub { margin-top:8px; font-size:14.5px; color:#A9C2DE; max-width:300px; line-height:1.45; }
+  #veil .go { margin-top:20px; font-family:inherit; font-size:14px; font-weight:800; letter-spacing:2.5px; color:#02101D;
+    background:linear-gradient(180deg,#A8ECFF,#2FB9EC); border:none; border-radius:999px; padding:13px 30px; cursor:pointer;
+    box-shadow:0 6px 22px rgba(56,225,255,.4); }
+  #veil .best { margin-top:14px; font-size:11px; letter-spacing:2px; color:#63769A; font-weight:700; }
   #veil.hide { display:none; }
 </style>
 </head>
@@ -126,7 +126,7 @@ function fit() {
 }
 window.addEventListener('resize', fit);
 
-const ROW_COLORS = ['#C94F30', '#D96C33', '#E08A3C', '#E5A84B', '#D9B45C', '#B8C078', '#7FB08A', '#6FA8A0'];
+const ROW_COLORS = ['#B18CFF', '#7D7CFF', '#4E9CFF', '#2FB9EC', '#2FD8D0', '#4FE3B0', '#8CF0C8', '#C8FFF0'];
 const COLS = 8, BH = 20, BGAP = 4, BTOP = 64, BSIDE = 12;
 const BW = (W - BSIDE * 2 - BGAP * (COLS - 1)) / COLS;
 /* A real wall: running bond — odd courses shifted half a brick, closed with
@@ -239,64 +239,75 @@ function step(dt) {
 }
 function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#100C09'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#030509'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(DPR * VIEW.s, 0, 0, DPR * VIEW.s, DPR * VIEW.ox, DPR * VIEW.oy);
   const shx = G.shake ? (Math.random() - 0.5) * G.shake : 0, shy = G.shake ? (Math.random() - 0.5) * G.shake : 0;
   ctx.save(); ctx.translate(shx, shy);
-  // the yard: dark warm ground with a faint mortar grid
-  ctx.fillStyle = '#171310'; ctx.fillRect(-6, -6, W + 12, H + 12);
-  ctx.strokeStyle = 'rgba(255,235,200,0.045)'; ctx.lineWidth = 1;
+  // the bay: near-black blue ground, faint blueprint grid
+  ctx.fillStyle = '#05080F'; ctx.fillRect(-6, -6, W + 12, H + 12);
+  ctx.strokeStyle = 'rgba(110,180,255,0.055)'; ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
   for (let y = 0; y <= H; y += 25) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  // the mortar bed the wall is laid in — gaps between bricks read as joints
+  // the reactor frame the barrier is mounted in — gaps read as seams in the panel
   const wallH = BTOP + 7 * (BH + BGAP);
-  ctx.fillStyle = '#2B211A'; ctx.beginPath(); ctx.roundRect(6, BTOP - 8, W - 12, wallH - BTOP + 14, 6); ctx.fill();
-  ctx.fillStyle = 'rgba(255,230,190,0.05)'; ctx.fillRect(8, BTOP - 6, W - 16, 2);
-  // bricks — running bond; each brick's value varies by a fixed hash (fired clay is never uniform)
+  ctx.fillStyle = '#0A101E'; ctx.beginPath(); ctx.roundRect(6, BTOP - 8, W - 12, wallH - BTOP + 14, 6); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,180,255,0.35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(6.5, BTOP - 7.5, W - 13, wallH - BTOP + 13, 6); ctx.stroke();
+  ctx.fillStyle = 'rgba(140,220,255,0.5)';
+  for (const [bx, by] of [[12, BTOP - 2], [W - 14, BTOP - 2], [12, wallH + 2], [W - 14, wallH + 2]]) { ctx.beginPath(); ctx.arc(bx, by, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  // panels — running bond kept; each panel is glass: hard top stop, diagonal sheen,
+  // charge varying by a fixed hash (no two panels burn at quite the same level)
   for (const rc of G.bricks) {
     const col = ROW_COLORS[rc.r % ROW_COLORS.length];
     const hash = ((rc.x * 7 + rc.y * 13) % 10) / 10 - 0.5;   // deterministic, never shimmers
-    ctx.fillStyle = col;
-    ctx.globalAlpha = 1; ctx.beginPath(); ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 3); ctx.fill();
-    ctx.fillStyle = hash > 0 ? 'rgba(255,240,210,' + (hash * 0.16) + ')' : 'rgba(10,0,0,' + (-hash * 0.2) + ')';
+    const grad = ctx.createLinearGradient(0, rc.y, 0, rc.y + rc.h);
+    grad.addColorStop(0, col); grad.addColorStop(1, 'rgba(4,10,24,0.55)');
+    ctx.fillStyle = grad;
     ctx.beginPath(); ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 3); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(rc.x + 2, rc.y + 2, rc.w - 4, 3);
-    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(rc.x + 2, rc.y + rc.h - 4, rc.w - 4, 2);
+    ctx.fillStyle = hash > 0 ? 'rgba(230,250,255,' + (hash * 0.15) + ')' : 'rgba(0,0,10,' + (-hash * 0.22) + ')';
+    ctx.beginPath(); ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(rc.x + 2, rc.y + 1.5, rc.w - 4, 1.6);   // the hard stop
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.beginPath(); ctx.moveTo(rc.x + rc.w * 0.15, rc.y + rc.h); ctx.lineTo(rc.x + rc.w * 0.55, rc.y); ctx.lineTo(rc.x + rc.w * 0.8, rc.y); ctx.lineTo(rc.x + rc.w * 0.4, rc.y + rc.h); ctx.closePath(); ctx.fill();
   }
   ctx.globalAlpha = 1;
   // particles
   for (const p of G.parts) { ctx.globalAlpha = Math.max(0, p.life / 0.42); ctx.fillStyle = p.col; ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5); }
   ctx.globalAlpha = 1;
-  // paddle — a steel trowel
+  // paddle — a graphite light-bar: dark body, one lit edge
   const PW = 86, PH = 12, PY = H - 40;
   const grad = ctx.createLinearGradient(0, PY, 0, PY + PH);
-  grad.addColorStop(0, '#E8E4DA'); grad.addColorStop(0.5, '#B9B2A2'); grad.addColorStop(1, '#7E7768');
+  grad.addColorStop(0, '#3A4356'); grad.addColorStop(0.45, '#1B2231'); grad.addColorStop(1, '#0A0E18');
   ctx.fillStyle = grad;
   ctx.beginPath(); ctx.roundRect(G.paddleX - PW / 2, PY, PW, PH, 6); ctx.fill();
-  ctx.fillStyle = '#4A4438'; ctx.fillRect(G.paddleX - 3, PY - 5, 6, 5);
+  ctx.fillStyle = '#5FF2FF'; ctx.fillRect(G.paddleX - PW / 2 + 5, PY + 1.5, PW - 10, 2);
+  ctx.fillStyle = 'rgba(95,242,255,0.35)'; ctx.fillRect(G.paddleX - PW / 2 + 5, PY + 3.5, PW - 10, 2);
+  ctx.fillStyle = '#5FF2FF';
+  ctx.beginPath(); ctx.arc(G.paddleX - PW / 2 + 3.5, PY + PH / 2, 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(G.paddleX + PW / 2 - 3.5, PY + PH / 2, 1.8, 0, Math.PI * 2); ctx.fill();
   // score popups
   ctx.textAlign = 'center'; ctx.font = '800 12px ui-rounded, system-ui, sans-serif';
-  for (const p of G.pops) { ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.4)); ctx.fillStyle = '#FFE9C4'; ctx.fillText(p.txt, p.x, p.y); }
+  for (const p of G.pops) { ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.4)); ctx.fillStyle = '#D8F6FF'; ctx.fillText(p.txt, p.x, p.y); }
   ctx.globalAlpha = 1;
   // ball — the field's one light source: a small pool around it, a short trail behind
   const b = G.ball;
   if (!G.calm) for (let i = G.trail.length - 1; i >= 2; i -= 2) {
     const t = G.trail[i]; ctx.globalAlpha = 0.10 * (1 - i / G.trail.length);
-    ctx.fillStyle = '#F2C063'; ctx.beginPath(); ctx.arc(t.x, t.y, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#57C8FF'; ctx.beginPath(); ctx.arc(t.x, t.y, 5.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
   const pool = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 34);
-  pool.addColorStop(0, 'rgba(242,192,99,0.20)'); pool.addColorStop(1, 'rgba(242,192,99,0)');
+  pool.addColorStop(0, 'rgba(87,200,255,0.22)'); pool.addColorStop(1, 'rgba(87,200,255,0)');
   ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(b.x, b.y, 34, 0, Math.PI * 2); ctx.fill();
   const bg = ctx.createRadialGradient(b.x - 2.5, b.y - 2.5, 1, b.x, b.y, 8);
-  bg.addColorStop(0, '#FFF6DE'); bg.addColorStop(0.6, '#F2C063'); bg.addColorStop(1, '#D88A2E');
+  bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(0.55, '#A8ECFF'); bg.addColorStop(1, '#2E9FE0');
   ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fill();
   if (G.state === 'serve') {
-    ctx.fillStyle = 'rgba(242,234,217,0.75)'; ctx.font = '700 13px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(216,240,255,0.78)'; ctx.font = '700 13px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('tap to launch', W / 2, H - 84);
   }
   if (G.state === 'clear') {
-    ctx.fillStyle = '#FFE9C4'; ctx.font = '800 24px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#D8F6FF'; ctx.font = '800 24px ui-rounded, system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('WALL DOWN', W / 2, H / 2);
   }
   ctx.restore();
