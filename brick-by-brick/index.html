@@ -152,8 +152,9 @@ const LEVELS = [
 let G = null;
 function newGame() {
   G = { state: 'serve', score: 0, lives: 3, level: 1, bricks: [], broken: 0, total: 0,
-        paddleX: W / 2, ball: { x: W / 2, y: H - 60, vx: 0, vy: 0, stuck: true },
-        parts: [], shake: 0, calm: localStorage.getItem('bbb_calm') === 'on' };
+        paddleX: W / 2, paddleVel: 0, rally: 0, hitStop: 0,
+        ball: { x: W / 2, y: H - 60, vx: 0, vy: 0, stuck: true },
+        parts: [], pops: [], trail: [], shake: 0, calm: localStorage.getItem('bbb_calm') === 'on' };
   loadLevel(1);
 }
 function loadLevel(n) {
@@ -170,7 +171,7 @@ function launch() {
   G.ball.stuck = false; G.state = 'play'; Snd.launch();
 }
 function loseBall() {
-  G.lives--; Snd.lose(); updateHud();
+  G.lives--; G.hitStop = 0.13; Snd.lose(); updateHud();
   if (G.lives <= 0) { G.state = 'over'; Snd.over(); showVeil(false); }
   else { G.ball.stuck = true; G.state = 'serve'; }
 }
@@ -180,6 +181,9 @@ function updateHud() {
 }
 function step(dt) {
   const b = G.ball, PW = 86, PH = 12, PY = H - 40;
+  if (G.hitStop > 0) { G.hitStop -= dt; return; }
+  if (!G.calm) { G.trail.unshift({ x: b.x, y: b.y }); if (G.trail.length > 9) G.trail.pop(); }
+  else if (G.trail.length) G.trail.length = 0;
   if (b.stuck) { b.x = G.paddleX; b.y = PY - 9; }
   else if (G.state === 'play') {
     let px = b.x, py = b.y;
@@ -192,15 +196,20 @@ function step(dt) {
     if (b.vy > 0 && py <= PY + 1 && b.y >= PY - 8 && b.y <= PY + PH + 6 && Math.abs(b.x - G.paddleX) <= PW / 2 + 7) {
       const off = Math.max(-1, Math.min(1, (b.x - G.paddleX) / (PW / 2)));
       const sp = Math.min(Math.hypot(b.vx, b.vy) * 1.012, 580), ang = off * 1.05;
-      b.vx = sp * Math.sin(ang); b.vy = -sp * Math.cos(ang); b.y = PY - 9;
+      b.vx = sp * Math.sin(ang) + G.paddleVel * 0.32;               // english from a moving paddle
+      b.vx = Math.max(-sp * 0.92, Math.min(sp * 0.92, b.vx));
+      b.vy = -Math.sqrt(Math.max(900, sp * sp - b.vx * b.vx));
+      b.y = PY - 9; G.rally = 0;
       Snd.paddle();
     }
     // bricks
     for (let bi = 0; bi < G.bricks.length; bi++) {
       const rc = G.bricks[bi];
       if (b.x + 7 > rc.x && b.x - 7 < rc.x + rc.w && b.y + 7 > rc.y && b.y - 7 < rc.y + rc.h) {
-        G.bricks.splice(bi, 1); G.broken++;
-        G.score += (8 - rc.r) * 10; updateHud(); Snd.brick(rc.r);
+        G.bricks.splice(bi, 1); G.broken++; G.rally++;
+        const gained = (8 - rc.r) * 10;
+        G.score += gained; updateHud(); Snd.brick(rc.r + Math.min(G.rally, 6) * 0.55);
+        if (!G.calm) G.pops.push({ x: rc.x + rc.w / 2, y: rc.y + 4, life: 0.7, txt: '+' + gained });
         if (!G.calm) {
           G.shake = Math.min(G.shake + 1.6, 3.5);
           for (let k = 0; k < 7; k++) G.parts.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 130, vy: (Math.random() - 0.5) * 130 - 30, life: 0.42, col: ROW_COLORS[rc.r % ROW_COLORS.length] });
@@ -216,9 +225,15 @@ function step(dt) {
       setTimeout(() => { G.level++; loadLevel(G.level); }, 900);
     }
   }
+  const instVel = dt > 0 ? (G.paddleX - (G.prevPaddleX == null ? G.paddleX : G.prevPaddleX)) / dt : 0;
+  G.paddleVel = G.paddleVel * 0.7 + instVel * 0.3; G.prevPaddleX = G.paddleX;
   for (let i = G.parts.length - 1; i >= 0; i--) {
     const p = G.parts[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt;
     if (p.life <= 0) { G.parts[i] = G.parts[G.parts.length - 1]; G.parts.pop(); }
+  }
+  for (let i = G.pops.length - 1; i >= 0; i--) {
+    const p = G.pops[i]; p.life -= dt; p.y -= 26 * dt;
+    if (p.life <= 0) { G.pops[i] = G.pops[G.pops.length - 1]; G.pops.pop(); }
   }
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 9);
 }
@@ -233,14 +248,22 @@ function draw() {
   ctx.strokeStyle = 'rgba(255,235,200,0.045)'; ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
   for (let y = 0; y <= H; y += 25) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  // bricks — running bond, mortar gaps, per-brick value variation
+  // the mortar bed the wall is laid in — gaps between bricks read as joints
+  const wallH = BTOP + 7 * (BH + BGAP);
+  ctx.fillStyle = '#2B211A'; ctx.beginPath(); ctx.roundRect(6, BTOP - 8, W - 12, wallH - BTOP + 14, 6); ctx.fill();
+  ctx.fillStyle = 'rgba(255,230,190,0.05)'; ctx.fillRect(8, BTOP - 6, W - 16, 2);
+  // bricks — running bond; each brick's value varies by a fixed hash (fired clay is never uniform)
   for (const rc of G.bricks) {
     const col = ROW_COLORS[rc.r % ROW_COLORS.length];
+    const hash = ((rc.x * 7 + rc.y * 13) % 10) / 10 - 0.5;   // deterministic, never shimmers
     ctx.fillStyle = col;
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 3); ctx.fill();
+    ctx.fillStyle = hash > 0 ? 'rgba(255,240,210,' + (hash * 0.16) + ')' : 'rgba(10,0,0,' + (-hash * 0.2) + ')';
     ctx.beginPath(); ctx.roundRect(rc.x, rc.y, rc.w, rc.h, 3); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(rc.x + 2, rc.y + 2, rc.w - 4, 3);
     ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(rc.x + 2, rc.y + rc.h - 4, rc.w - 4, 2);
   }
+  ctx.globalAlpha = 1;
   // particles
   for (const p of G.parts) { ctx.globalAlpha = Math.max(0, p.life / 0.42); ctx.fillStyle = p.col; ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5); }
   ctx.globalAlpha = 1;
@@ -251,8 +274,20 @@ function draw() {
   ctx.fillStyle = grad;
   ctx.beginPath(); ctx.roundRect(G.paddleX - PW / 2, PY, PW, PH, 6); ctx.fill();
   ctx.fillStyle = '#4A4438'; ctx.fillRect(G.paddleX - 3, PY - 5, 6, 5);
-  // ball
+  // score popups
+  ctx.textAlign = 'center'; ctx.font = '800 12px ui-rounded, system-ui, sans-serif';
+  for (const p of G.pops) { ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.4)); ctx.fillStyle = '#FFE9C4'; ctx.fillText(p.txt, p.x, p.y); }
+  ctx.globalAlpha = 1;
+  // ball — the field's one light source: a small pool around it, a short trail behind
   const b = G.ball;
+  if (!G.calm) for (let i = G.trail.length - 1; i >= 2; i -= 2) {
+    const t = G.trail[i]; ctx.globalAlpha = 0.10 * (1 - i / G.trail.length);
+    ctx.fillStyle = '#F2C063'; ctx.beginPath(); ctx.arc(t.x, t.y, 5.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const pool = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, 34);
+  pool.addColorStop(0, 'rgba(242,192,99,0.20)'); pool.addColorStop(1, 'rgba(242,192,99,0)');
+  ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(b.x, b.y, 34, 0, Math.PI * 2); ctx.fill();
   const bg = ctx.createRadialGradient(b.x - 2.5, b.y - 2.5, 1, b.x, b.y, 8);
   bg.addColorStop(0, '#FFF6DE'); bg.addColorStop(0.6, '#F2C063'); bg.addColorStop(1, '#D88A2E');
   ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fill();
