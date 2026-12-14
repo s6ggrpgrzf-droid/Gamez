@@ -2,10 +2,15 @@
 const app = document.getElementById('app');
 const SAVE_KEY = 'starlight_motel_v1';
 const WD = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const WDS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; // the deskbar's register: short days, never an ellipsis (Pass 0 fix, 2026-12-13)
 let G = null;
 let draft = null;
 let uiView = 'desk', uiPhase = null;
 let uiTab = 'tonight'; // the morning's three drawers: tonight / house / office
+const LAND = () => { try { return !!(window.matchMedia && matchMedia('(orientation: landscape)').matches); } catch(e){ return false; } };
+// Pass 0 fix (2026-12-13): in landscape the decision tabs get the full dawn
+// building, as the House tab has — the slim postcard strip stretched over a
+// tall pane was two-thirds empty sky. Portrait keeps the strip.
 let catOpen = 'shop'; // the catalog section to land on (consumed by renderCatalog)
 let prestigeMore = false; // the grounds card: one line until tapped for more
 let uiFlash = null, uiKnockKey = null;
@@ -24,7 +29,18 @@ function exitCard(id, commit){
 let renovPick = null, fitPick = null, roomPick = null;
 let lastViewKey = null;
 
-/* ---------- sound: a small synthesized evening, off until asked ---------- */
+/* ---------- sound: a small synthesized evening ----------
+   Pass 0 sound pass (2026-12-13, the adopted craft rules): three helpers
+   only — tone(), noiseBurst(), modes() — through the one master bus.
+   Jitter is by class: pitched ±1.5%, modal partials ±4%, noise centre
+   ±20%; identity sounds (the bell) take almost none. Every pitched
+   sound lives in the music pad's A-minor family. Materials are modal:
+   a beep may not carry a material name.
+   iOS silent switch — DECIDED, not defaulted into: the game follows
+   the phone. WebAudio's ambient behaviour means the switch mutes the
+   whole synthesized evening, and that is the house rule here — the
+   desk's own SOUND toggle is the in-game control; the switch is the
+   room's. Written down so nobody re-litigates it per pass. */
 const audio = { ctx: null, master: null, music: null, ambience: null, on: (() => { try { const v = localStorage.getItem('starlight_sound'); return v === null ? true : v === 'on'; } catch(e){ return true; } })() };
 function ensureAudio(){
   try {
@@ -36,19 +52,22 @@ function ensureAudio(){
       audio.master.gain.value = 0.85;
       audio.master.connect(audio.ctx.destination);
     }
-    if (audio.ctx.state === 'suspended') audio.ctx.resume();
+    if (audio.ctx.state === 'suspended' || audio.ctx.state === 'interrupted') audio.ctx.resume();
   } catch(e){}
 }
-function tone(f, delay, dur, type, vol, slide){
+function tone(f, delay, dur, type, vol, slide, jit, lp){
   if (!audio.ctx) return;
   const ctx = audio.ctx, t = ctx.currentTime + (delay || 0);
+  const jf = 1 + (Math.random() * 2 - 1) * (jit == null ? 0.015 : jit); // pitched class: ±1.5%
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f * jf, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide * jf, t + dur);
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(vol, t + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + dur + 0.05);
+  if (lp){ const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); fl.connect(g); }
+  else o.connect(g);
+  g.connect(audio.master); o.start(t); o.stop(t + dur + 0.05);
 }
 function noiseBurst(delay, dur, vol, freq){
   if (!audio.ctx) return;
@@ -58,24 +77,48 @@ function noiseBurst(delay, dur, vol, freq){
   const d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
   const src = ctx.createBufferSource(); src.buffer = buf;
-  const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = freq || 900;
+  const fl = ctx.createBiquadFilter(); fl.type = 'lowpass';
+  fl.frequency.value = (freq || 900) * (1 + (Math.random() * 2 - 1) * 0.2); // noise class: centre ±20%
   const g = ctx.createGain(); g.gain.value = vol;
   src.connect(fl); fl.connect(g); g.connect(audio.master); src.start(t);
+}
+/* modes(): a struck material is inharmonic partials, each decaying at its
+   own rate — the highs die first. [ratio, relative decay, relative gain].
+   Wood's highs die in a tenth of a second; brass rings for seconds. */
+const MODES = {
+  wood:  [[1, 1.0, 1.0], [2.7, 0.45, 0.5], [5.1, 0.22, 0.22]],
+  metal: [[1, 1.0, 1.0], [2.76, 0.55, 0.55], [5.4, 0.3, 0.3], [8.9, 0.16, 0.16]],
+  bell:  [[1, 1.0, 1.0], [2.02, 0.7, 0.6], [2.74, 0.5, 0.42], [3.76, 0.32, 0.26], [5.4, 0.18, 0.14]]
+};
+function modes(table, base, dur, vol, delay){
+  if (!audio.ctx) return;
+  const ctx = audio.ctx, t = ctx.currentTime + (delay || 0);
+  for (const [ratio, rel, gain] of MODES[table]){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(base * ratio * (1 + (Math.random() * 2 - 1) * 0.04), t); // modal class: ±4%
+    const d = Math.max(0.03, dur * rel);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol * gain, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+    o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + d + 0.05);
+  }
 }
 function sfx(name){
   if (!audio.on) return;
   try {
     ensureAudio(); if (!audio.ctx) return;
     switch (name){
-      case 'tick':  tone(1150, 0, 0.05, 'sine', 0.045); break;
-      case 'stamp': noiseBurst(0, 0.07, 0.20, 700); tone(150, 0, 0.09, 'sine', 0.15, 70); break;
+      case 'tick':  tone(1318.5, 0, 0.05, 'sine', 0.045); break;              // E6 — the pad's family
+      case 'stamp': noiseBurst(0, 0.07, 0.20, 700); modes('wood', 170, 0.11, 0.20); tone(150, 0, 0.09, 'sine', 0.12, 70); break;
       case 'assign': tone(392, 0, 0.10, 'sine', 0.09); tone(587, 0.07, 0.15, 'sine', 0.09); noiseBurst(0, 0.04, 0.05, 2200); break;
       case 'knock': tone(110, 0, 0.10, 'sine', 0.22, 60); tone(110, 0.19, 0.11, 'sine', 0.19, 60); break;
-      case 'coin':  tone(988, 0, 0.07, 'triangle', 0.09); tone(1319, 0.06, 0.13, 'triangle', 0.09); break;
+      case 'coin':  modes('metal', 1568, 0.16, 0.10); modes('metal', 2093, 0.22, 0.07, 0.055); break;  // struck metal, not two beeps
+      case 'bell':  modes('bell', 1318.5, 1.15, 0.085); break;                 // the desk bell — an identity sound, near-zero jitter in the table's nature
       case 'page':  noiseBurst(0, 0.16, 0.06, 1400); break;
-      case 'deny':  tone(196, 0, 0.15, 'sine', 0.09, 147); break;
+      case 'deny':  tone(196, 0, 0.15, 'sine', 0.064, 147, 0.01, 520); break;  // short, falling, lowpassed, ~3.5 dB under a success
       case 'night': tone(330, 0, 1.15, 'triangle', 0.05, 262); tone(262, 0.18, 1.3, 'triangle', 0.045, 196); tone(196, 0.4, 1.4, 'sine', 0.035, 147); break;
-      case 'till':  tone(1568, 0, 0.09, 'triangle', 0.07); tone(2093, 0.07, 0.16, 'triangle', 0.06); noiseBurst(0.02, 0.05, 0.04, 900); break;
+      case 'till':  modes('metal', 1174.7, 0.3, 0.09); noiseBurst(0.03, 0.09, 0.05, 640); modes('metal', 1568, 0.18, 0.05, 0.07); break; // the register: bell, drawer, change
       case 'ledger': tone(220, 0, 0.22, 'sine', 0.06, 175); noiseBurst(0, 0.14, 0.05, 1200); break;
     }
   } catch(e){}
@@ -484,7 +527,7 @@ function deskbarHTML(){
   const dn = (G.lastReport && (G.over || G.tonight)) ? G.lastReport.night : G.night;
   return `<div class="deskbar">
     <span class="db-sys">★ THE STARLIGHT</span>
-    <span class="db-night">Night ${dn} · ${WD[SIM.dowOf(dn)]}</span>
+    <span class="db-night">Night ${dn} · ${WDS[SIM.dowOf(dn)]}</span>
     <span><span class="db-stars">${stars(G.rating)}</span> <span class="db-rating">${G.rating.toFixed(1)}</span></span>
     <span class="db-house">${occ}/${G.rooms.length} in house</span>
     ${G.credit > 0 ? `<span class="db-credit${G.squeeze ? ' squeeze' : ''}">Credit ${money(G.credit)}</span>` : ''}
@@ -905,7 +948,7 @@ function renderMorning(){
       <button data-mtab="office" class="${uiTab === 'office' ? 'on' : ''}">The Office</button>
     </div>`;
 
-  app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning', uiTab === 'house' ? undefined : { slim: true }) + deskOpen(`
+  app.innerHTML = sceneHTML('sky-dawn', G.rooms, 'morning', (uiTab === 'house' || LAND()) ? undefined : { slim: true }) + deskOpen(`
     ${tabBarHTML}
     ${uiTab === 'tonight' ? coachCard() : ''}
     ${uiTab === 'office' ? reportHTML() : ''}
@@ -973,7 +1016,7 @@ function renderMorning(){
   });
   document.getElementById('btn-open').onclick = () => {
     if (draftMinutes() > pool) { alert('Housekeeping is over the minutes you have. Deep-clean fewer rooms, or call in the second cleaner.'); return; }
-    applyDraftToPlan(); draft.sel = null; uiTab = 'tonight'; queueRise = true; sfx('page'); save(); render();
+    applyDraftToPlan(); draft.sel = null; uiTab = 'tonight'; queueRise = true; sfx('bell'); save(); render();
   };
   document.getElementById('btn-quit').onclick = () => { save(); G = null; draft = null; render(); };
   document.querySelectorAll('[data-inq]').forEach(b => b.onclick = () => { draft.inquiryDecision = b.dataset.inq; sfx('stamp'); render(); });

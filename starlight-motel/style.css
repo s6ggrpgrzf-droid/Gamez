@@ -17,6 +17,14 @@ button{ font:inherit; }
 #scene{ position:relative; overflow:hidden; height:clamp(300px,52vh,480px); transition:background 1.2s ease; }
 #scene.sky-desk{ background:linear-gradient(to bottom,#232C4E 0%,#38345E 34%,#5A4066 58%,#A85A48 78%,#E2703A 90%,#F2A03D 100%); }
 #scene.sky-dawn{ background:linear-gradient(to bottom,#5A4066 0%,#8A5A6E 30%,#D97A44 58%,#E2703A 76%,#F2A03D 92%,#F6C87E 100%); }
+#scene.sky-morning{ background:linear-gradient(to bottom,#46538A 0%,#7A6A94 30%,#C97E5E 55%,#E8975A 78%,#F2B96E 92%,#F8DC9E 100%); }
+#scene.sky-morning::before{ opacity:.18; }
+#scene.sky-morning .moon{ opacity:.25; }
+#scene.sky-morning .n-halo{ opacity:0; }
+#scene.sky-morning .n-tube{ stroke:#C46A45; fill:rgba(226,112,58,.16); }
+#scene.sky-morning .n-core{ fill:#E8B48C; }
+#scene.sky-morning .n-script{ fill:var(--rose); stroke:none; }
+#scene.sky-morning .n-motel{ fill:#EAD9B8; }
 #scene.sky-night{ background:linear-gradient(to bottom,#12182F 0%,#232C4E 52%,#372C50 80%,#5A4066 100%); }
 #scene::before{ content:''; position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 1.2s;
   background-image:
@@ -1508,7 +1516,7 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
 @media (orientation:landscape) and (max-height:500px){
   .deskbar{ flex-wrap:nowrap; align-items:center; padding:7px 2px; gap:5px; width:100%; box-sizing:border-box; }
   .deskbar .db-sys, .deskbar .db-house{ display:none; }
-  .deskbar .db-night{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1 1 auto; font-size:11.5px; }
+  .deskbar .db-night{ white-space:nowrap; flex:0 0 auto; font-size:11.5px; }
   .deskbar .db-stars{ letter-spacing:1px; font-size:12px; }
   .deskbar > span{ white-space:nowrap; flex:none; }
   .deskbar .db-cash{ font-size:14px; }

@@ -2456,14 +2456,14 @@ const SIM = (() => {
   }
   const MOMENTS = [
     { id:'lasttrip', name:'Walter and Rose Hartley',
-      scene:[ 'Walter and Rose Hartley — married fifty-one years, driving the old highway one more time while they’re both still able.',
-              'Rose asks, gentle as anything, whether the end room is free. “We like to hear the road,” she says. “Just not the ice machine.”' ],
+      scene:[ 'Walter and Rose Hartley — fifty-one years married, driving the highway one last time.',
+              '“We like the road — not the ice machine,” Rose says. “Is the end room free?”' ],
       choices:[
         { key:'end', label:'The quiet end, and pie on the house',
-          terms:'They take the far room at the card, and the kitchen sends up pie — $6 out of the till, and a kindness in the room with them. The far room is the one your light sleepers want, though. Tonight it would be theirs.',
+          terms:'The room at the card, pie on the house — the room your light sleepers want, given away tonight.',
           done:'You gave the Hartleys the quiet end, and sent up pie. Walter carried both bags in like a man half his age.' },
         { key:'first', label:'The first room going, at the card',
-          terms:'A fair room at a fair price, no fuss either way — and the end room stays free for whoever needs it more.',
+          terms:'A fair room at a fair price, no fuss — and the room stays free for whoever needs it more.',
           done:'You gave the Hartleys the first room going, at the card. Rose thanked you like it was the end one anyway.' } ],
       answer(g, key){
         if (key === 'end'){
@@ -2483,14 +2483,14 @@ const SIM = (() => {
         return { ok:true, line:`The Hartleys took Room ${room.id} at the card, and settled like people who have slept everywhere.` };
       } },
     { id:'runaway', name:'Billie Rae Tiller',
-      scene:[ 'Billie Rae Tiller — nineteen if she’s a day, a backpack, and eyes like she’s been rehearsing this at the door.',
-              '“One night. I’ll pay cash.” A pause. “I’d rather my name wasn’t in any book.”' ],
+      scene:[ 'Billie Rae Tiller — nineteen if she’s a day, a backpack, and a speech rehearsed at the door.',
+              '“One night. Cash.” “I’d rather my name wasn’t in any book.”' ],
       choices:[
         { key:'noname', label:'Take the cash — no name in the book',
-          terms:'She sleeps safe tonight and the book stays blank. What walks in unnamed can knock later, though — that’s the trade, and the desk knows it.',
+          terms:'She sleeps safe and the book stays blank. What walks in unnamed can knock later — that’s the trade.',
           done:'You took Billie Rae’s cash and left the book blank. She slept with the backpack by the door, and was gone before the coffee.' },
         { key:'book', label:'Her name in the book — and you’ll make a call',
-          terms:'The house keeps its rules and its conscience: her name written down, and one call made to the number on the shelter card by the phone. She won’t stay to hear it ring.',
+          terms:'Her name down, and one call to the number on the shelter card. She won’t stay to hear it ring.',
           done:'You wrote her name down and made the call. Billie Rae was out the door before it rang twice — but the call was made.' } ],
       answer(g, key){
         if (key === 'noname'){
@@ -2510,14 +2510,14 @@ const SIM = (() => {
         return { ok:true, line:'Billie Rae’s name is in the book, and the call was made. Where she slept that night, the book doesn’t say.' };
       } },
     { id:'cashname', name:'Aldo Ferro',
-      scene:[ 'A man in a suit too good for the hour puts twice the rate on the desk, in cash, folded once.',
-              '“Aldo Ferro, if the card in my wallet is mine. And the book can say John Smith. Some of us travel quieter than we live.”' ],
+      scene:[ 'A man in a suit too good for the hour lays double cash on the desk.',
+              '“Aldo Ferro, if my wallet’s card is mine. The book can say John Smith.”' ],
       choices:[
         { key:'take', label:'Take the double cash — write John Smith',
-          terms:'Twice the card tonight, in folding money. What a man is hiding from, his room may find out — and the court has thin walls and long memories.',
+          terms:'Double cash tonight. What a man is hiding from, his room may find out — the court has long memories.',
           done:'You took the double cash and wrote John Smith in the book, in your best hand.' },
         { key:'real', label:'His real name, or the highway',
-          terms:'The book is the book, and he drives on tonight. But a man refused honestly, by a desk that didn’t blink, sometimes comes back honest.',
+          terms:'The book is the book; he drives on. A man refused honestly sometimes comes back honest.',
           done:'You slid the cash back across the desk. “The book’s the book.” He looked at you a long moment, and nodded, like it cost him something.' } ],
       answer(g, key){
         if (key === 'take'){
@@ -2536,14 +2536,14 @@ const SIM = (() => {
         return { ok:true, line:'Aldo Ferro drove on into the dark, in a suit too good for it.' };
       } },
     { id:'singer', name:'Della March',
-      scene:[ 'Della March has a guitar case, a scarf at her throat, and a voice worn down to a whisper. She is singing at the drive-in on Saturday.',
-              '“The quietest room you’ve got, honey, and tea, if there’s tea. The voice is the whole living.”' ],
+      scene:[ 'Della March, guitar case in hand, voice worn to a whisper — Saturday she sings at the drive-in.',
+              '“Your quietest room, honey — and tea. The voice is the living.”' ],
       choices:[
         { key:'quiet', label:'The quiet end, and honey for the tea',
-          terms:'Your best quiet room and a little care. A singer remembers a house out loud, in front of a crowd, if the voice holds — and the road listens to singers.',
+          terms:'Your quietest room and a little care. A singer remembers a house — and the road listens to singers.',
           done:'You gave Della March the quiet end and sent up tea with honey. She was asleep before the ice settled.' },
         { key:'suites', label:'Send her to the Suites — quieter for a voice',
-          terms:'No room sold tonight, and a rival thanked. But honesty at a desk travels too, and singers travel farthest of all.',
+          terms:'No room sold, a rival thanked. But honesty travels too — and singers travel farthest.',
           done:'You told her true — the Suites would be quieter for the voice. She thanked you like you’d given her the room anyway.' } ],
       answer(g, key){
         if (key === 'quiet'){
@@ -2559,14 +2559,14 @@ const SIM = (() => {
         return { ok:true, line:'Della March drove on to the Suites, with directions and your good wishes.' };
       } },
     { id:'quilt', name:'Opal Dunning',
-      scene:[ 'Opal Dunning is fair-bound with a quilt over her arm — nine months of evenings in it, if you look at the stitching.',
-              '“Would you hang it in the lobby tonight, so the road can see it? A thing sells better where it’s been admired.”' ],
+      scene:[ 'Opal Dunning, fair-bound, carries a quilt — nine months of evenings in its stitching.',
+              '“Hang it in the lobby tonight? Things sell where they’ve been admired.”' ],
       choices:[
         { key:'hang', label:'Hang it in the lobby',
-          terms:'The lobby wears her nine months of evenings. It might sell off your wall — the road buys what it has admired. Or it might just hang there, beautiful and unsold, and that’s the gamble.',
+          terms:'Her evenings hang on your wall. It may sell — the road buys what’s been admired — or hang unsold.',
           done:'You hung Opal Dunning’s quilt in the lobby. The evening light through the door did half her selling for her.' },
         { key:'rules', label:'The lobby is the lobby — house rules',
-          terms:'A kept lobby and a clear rule, and she’ll sleep fine either way. What she’ll remember is the wall that stayed bare.',
+          terms:'A kept lobby, a clear rule. She’ll sleep fine — and remember the wall that stayed bare.',
           done:'You kept the lobby bare, kindly as you could. Opal folded the quilt over her arm again, and it looked smaller than before.' } ],
       answer(g, key){
         if (key === 'hang'){
@@ -2585,11 +2585,11 @@ const SIM = (() => {
         return { ok:true, line:`Opal Dunning took Room ${room.id}. The lobby stayed the lobby.` };
       } },
     { id:'dog', name:'Ray Dobbs',
-      scene:[ 'Ray Dobbs has forty years of highway in his face, and an old dog asleep on the passenger seat of the cab.',
-              '“Biscuit rides in the cab, and mostly sleeps in the cab. But there’s weather coming, and he’s thirteen, and he shakes.”' ],
+      scene:[ 'Ray Dobbs, forty years of highway in his face; an old dog asleep in his cab.',
+              '“Biscuit sleeps in the cab, mostly. There’s weather coming, he’s thirteen, and he shakes.”' ],
       choices:[
         { key:'room', label:'Biscuit sleeps in the room — look the other way',
-          terms:'A rule bent for an old dog. If the house is set up for pets, it’s a kindness the truck stops will hear about. If it isn’t, the court may hear about it first.',
+          terms:'A rule bent for an old dog — the truck stops hear of kindnesses. The court hears of the rest.',
           done:'You looked the other way. Where Biscuit slept that night, the book does not say — that’s the point of looking the other way.' },
         { key:'cab', label:'The cab’s the rule — but a blanket for it, and coffee at dawn',
           terms:'The rule kept, and kept kindly. Some nights a trucker remembers a blanket longer than he’d remember a bed.',
@@ -2616,14 +2616,14 @@ const SIM = (() => {
         return { ok:true, line:`Ray Dobbs took Room ${room.id}, and the spare blanket went out to the cab.` };
       } },
     { id:'newlyweds', name:'Cody and Ana Reyes',
-      scene:[ 'Cody and Ana Reyes — married Saturday, car dead at the garage till morning, a cake topper in a paper bag between them.',
-              'Between them they have forty dollars. “We know what the sign says,” Ana says. “We’re asking anyway.”' ],
+      scene:[ 'Cody and Ana Reyes — married Saturday, their car dead till morning.',
+              'Between them, forty dollars. “We know what the sign says,” Ana says. “We’re asking anyway.”' ],
       choices:[
         { key:'forty', label:'Take the forty — the room is theirs',
-          terms:'A honeymoon night at $40 against the card. The till feels it tonight. What comes back to a house that did this is not always money — but sometimes it is, with interest.',
+          terms:'Their forty against the card, on their honeymoon. The till feels it tonight; what comes back isn’t always money.',
           done:'You took the forty and gave them the room. Ana carried the cake topper in like it was luggage.' },
         { key:'card', label:'The card is the card',
-          terms:'The rate holds, and so does the house’s name for holding it. They’ll sleep in the car, in your lot, under your lit sign, all night.',
+          terms:'The rate holds — and they’ll sleep in their car, in your lot, under your lit sign, all night.',
           done:'You held the card. The Reyeses thanked you — actually thanked you — and went out to their car.' } ],
       answer(g, key){
         if (key === 'forty'){
@@ -2639,14 +2639,14 @@ const SIM = (() => {
         return { ok:true, line:'The Reyeses slept in their car under the sign. The lot was quiet, and the night was long.' };
       } },
     { id:'collector', name:'Silas Venn',
-      scene:[ 'Silas Venn collects neon the way some men collect stamps, and he has seen the spare star panel leaning out back.',
-              '“A hundred and twenty, cash, and it’ll hang in a proper collection. That panel is wasted on a wall nobody sees.”' ],
+      scene:[ 'Silas Venn collects neon, and he’s seen the spare star panel out back.',
+              '“A hundred and twenty. It’ll hang in a proper collection — wasted where nobody sees it.”' ],
       choices:[
         { key:'sell', label:'Sell him the panel — $120',
-          terms:'Cash in tonight’s audit for a panel nobody sees. Where it hangs next — and whose name travels with it — is out of your hands once it’s gone.',
+          terms:'Cash tonight for a panel nobody sees. Where it hangs next, and whose name travels with it, leaves with him.',
           done:'You sold the spare star. Venn wrapped it in blankets like a sleeping child, and was gone before dark.' },
         { key:'keep', label:'Not for sale — it’s the house’s',
-          terms:'The panel stays out back, worth nothing and yours. Collectors do not forget a refusal. Neither do they forget a house that knows what it is.',
+          terms:'The panel stays, worth nothing and yours. Collectors don’t forget a refusal — or a house that knows itself.',
           done:'You told him the star wasn’t for sale at any number he’d brought. He looked at the sign a while, the way men look at weather.' } ],
       answer(g, key){
         if (key === 'sell'){
@@ -2671,14 +2671,14 @@ const SIM = (() => {
    * the cold only changes what people ask for. */
   const WINTER_MOMENTS = [
     { id:'thechoir', name:'The Bethel Choir', winter:true,
-      scene:[ 'The Bethel choir is in town for the holiday concert — twenty voices, one bus, and a director, Miss Coralee Fenn, with a pitch pipe in her coat pocket.',
-              '“Our hall fell through, honey. One hour in your lobby, standing room only, and we’ll keep it church-quiet. Mostly.”' ],
+      scene:[ 'The Bethel choir is in town — twenty voices, one bus, Miss Fenn directing.',
+              '“Our hall fell through, honey. One hour in your lobby, and we’ll keep it church-quiet. Mostly.”' ],
       choices:[
         { key:'lobby', label:'Give them the lobby for an hour',
-          terms:'Twenty voices warming up where your guests take their coffee. It will not be quiet. It will be beautiful, and beauty at a desk travels the family road like nothing else.',
+          terms:'Twenty voices where your guests take coffee. Not quiet — beautiful. And beauty travels the family road like nothing else.',
           done:'You cleared the lobby chairs back. The Bethel choir sang the Starlight’s ceiling an inch higher, and two guests came down in their coats just to stand in it.' },
         { key:'quiet', label:'The lobby is for guests — house rules',
-          terms:'A kept house and a clear rule. The choir will find a hall. What they’ll remember is the door that stayed shut in the cold.',
+          terms:'A kept house, a clear rule. The choir finds a hall — and remembers the door shut in the cold.',
           done:'You kept the lobby for the guests, kindly as you could. Miss Fenn nodded like a woman who has been refused by experts.' } ],
       answer(g, key){
         if (key === 'lobby'){
@@ -2696,14 +2696,14 @@ const SIM = (() => {
         return { ok:true, line:`Miss Fenn took Room ${room.id}. The lobby stayed the lobby.` };
       } },
     { id:'theplow', name:'Dale Rennick', winter:true,
-      scene:[ 'Dale Rennick drives the county plow — fourteen hours into a shift that ends when the snow does, which tonight is nobody’s guess.',
-              '“Four hours’ sleep is all I’m buying, friend. A room, if one’s going cheap, before I put this rig in a ditch with me in it.”' ],
+      scene:[ 'Dale Rennick drives the county plow, fourteen hours into the snow.',
+              '“Four hours’ sleep, friend — a room going cheap, before I put this rig in a ditch.”' ],
       choices:[
         { key:'dawn', label:'A room at $40 — and coffee when he wakes',
-          terms:'A plow driver’s rate for the man who keeps the highway open. The till feels it tonight. What a county yard hears about a house travels the trucker road for free.',
+          terms:'A plowman’s rate for the man who keeps the highway open. What the county yard hears travels the trucker road.',
           done:'You gave Dale the dawn rate and wrote COFFEE on the desk pad in letters an inch high. He was asleep before the door had finished closing.' },
         { key:'card', label:'The card is the card',
-          terms:'The rate holds. He’ll pay it — men who drive plows pay what things cost — and he’ll remember the house exactly as fondly as it deserves.',
+          terms:'The rate holds; he’ll pay it. And he’ll remember the house exactly as fondly as it deserves.',
           done:'Dale Rennick paid the card without a word of argument, and looked at the bed the way a man looks at weather clearing.' } ],
       answer(g, key){
         if (key === 'dawn'){
@@ -2721,14 +2721,14 @@ const SIM = (() => {
         return { ok:true, line:`Dale Rennick took Room ${room.id} at the card, and slept the sleep of the essential.` };
       } },
     { id:'thetree', name:'The Krol Family', winter:true,
-      scene:[ 'The Krols sell Christmas trees off a truck on the lot next door — three kids, a thermos, and a string of coloured lights with nowhere to plug them in.',
-              '“Run our lights off your wall, mister? We’ll pay for the juice. A lit tree sells. A dark one is just firewood standing up.”' ],
+      scene:[ 'The Krols sell trees next door — three kids, lights with nowhere to plug in.',
+              '“Run our lights off your wall? We’ll pay the juice. A lit tree sells.”' ],
       choices:[
         { key:'plug', label:'Run the cord — their lights off your wall',
-          terms:'Your power, their season. The lot next door will glow all evening, and every car that slows for the trees sees your sign lit beside them. They pay for the juice, and then some.',
+          terms:'Your power, their season — every car slowing for the trees sees your sign beside them. They pay the juice.',
           done:'You ran the cord out the office door and wedged it with a brick. By dark the lot next door glowed like a rumour, and your sign glowed with it.' },
         { key:'dark', label:'Not the house’s power — house rules',
-          terms:'A kept meter and a clear rule. The Krols will sell their trees in the dark, under your lit sign, all season.',
+          terms:'A kept meter, a clear rule. Their trees sell in the dark, under your lit sign, all season.',
           done:'You kept the meter yours, kindly as you could. The eldest Krol boy nodded like a small businessman absorbing a cost.' } ],
       answer(g, key){
         if (key === 'plug'){
@@ -2746,14 +2746,14 @@ const SIM = (() => {
         return { ok:true, line:'The Krols’ trees stand dark next door. Your sign, at least, is lit.' };
       } },
     { id:'thewidow', name:'Mrs. Abernathy', winter:true,
-      scene:[ 'Mrs. Abernathy is eighty if she’s a day, with a carpet bag and the air of a woman keeping an appointment she made decades ago.',
-              '“Room 12, dear. Harold and I took it every December for forty years. I know what the sign says now. I’m asking what it said in 1989 — forty dollars, and I’ll be gone before the coffee’s on.”' ],
+      scene:[ 'Mrs. Abernathy, eighty if she’s a day, keeps her December appointment.',
+              '“Room 12, dear — Harold and I took it every December for forty years. The 1989 rate?”' ],
       choices:[
         { key:'old', label:'Room 12 at the 1989 rate — $40',
-          terms:'The honeymoon room at a dead decade’s price, if it stands ready. The till feels it. Some appointments a house keeps because keeping them is what the house is for.',
+          terms:'The honeymoon room at a dead decade’s price. Some appointments a house keeps because keeping them is what it’s for.',
           done:'You gave Mrs. Abernathy Room 12 at the 1989 rate. She touched the door frame on her way in, the way other people touch a headstone, or a dance floor.' },
         { key:'card', label:'Room 12 at the card — times have changed',
-          terms:'The room, if it stands ready, at today’s price. Fair is fair, and she’ll pay it. What she’ll carry home is a different thing than what she brought.',
+          terms:'The room at today’s price. She’ll pay it fair — and carry home a different thing than she brought.',
           done:'Mrs. Abernathy paid the card for Room 12 without a murmur, and counted it out in bills folded since before you were born.' } ],
       answer(g, key){
         const r12 = g.rooms.find(r => r.id === 12);
