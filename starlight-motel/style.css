@@ -1796,3 +1796,91 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
   linear-gradient(165deg,#1B1512,#100D0B); }
 #scene.sky-night .unit.occ.seg-tourist .u-window::before{ height:26%; }
 #scene.sky-night .unit.occ.seg-longstay .u-window{ background:radial-gradient(ellipse at 30% 62%,#F5D9A0,#C98F3F 50%,#774B21 100%); }
+
+/* ============ THE STUDY SLATE, BUILT (2026-12-15, Jimmy's 'All') ====
+   Six picture studies, picked as a slate. Each block below is one
+   study, productionised; the study copies stay on disk as the record
+   of what was approved. */
+
+/* 1 — GUEST CARDS AS A REGISTER. The landscape desk squeezed the
+   queue into two ~145px columns and the words wrapped into towers
+   (measured 188-442px a card). One column at the pane's full width:
+   a card is a register entry, exactly as tall as what it says. */
+@media (orientation:landscape) and (min-width:700px){
+  .guestlist{ grid-template-columns:1fr; gap:10px; }
+}
+#panel .guest{ padding-top:11px; padding-bottom:11px; }
+
+/* 2 — THE HAGGLE, ON PAPER. The guest's ask arrives as a slip pinned
+   to the card, the figure big enough to argue with; a settled price
+   is stamped in red-brown ink, tilted like the desk meant it. */
+#panel .wanttag.haggle{ background:#F1E7CB; color:#3A2C1C; border:1px dashed rgba(90,64,32,.55);
+  border-radius:3px; transform:rotate(-.7deg); box-shadow:0 3px 8px rgba(0,0,0,.35);
+  font-family:'IBM Plex Mono',monospace; padding:9px 11px; }
+#panel .wanttag.haggle b{ font-size:19px; color:#7A2E1E; }
+#panel .wanttag.haggle .stamp.sm{ background:#2E4A44; color:#F3EAD2; border-color:#2E4A44; }
+#panel .wanttag.settled{ display:inline-block; background:transparent; color:#C4502F;
+  border:2px solid #C4502F; border-radius:4px; transform:rotate(-2.2deg);
+  font-family:'IBM Plex Mono',monospace; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; padding:5px 10px; box-shadow:inset 0 0 0 1px rgba(196,80,47,.35); }
+#panel .wanttag.settled b{ color:#C4502F; }
+
+/* 3 — THE TALL HOUSE. At four floors the court cars parked over the
+   suites' doors (31px of overlap, kick plates behind bumpers). Each
+   floor gives up a few pixels of door and the cars shrink and sit
+   lower, so the suites end clear of the rooflines. The scene wears
+   .tall when the house carries a fourth floor (sceneHTML). */
+#scene.chart.tall .u-door{ height:43px; }
+#scene.chart.tall .units{ gap:3px; }
+#scene.chart.tall .car{ height:9%; }
+#scene.chart.tall .pool{ bottom:2%; }
+@media (orientation:landscape) and (max-height:500px){
+  body.frame-arrivals #scene.chart.tall .u-door{ height:43px; }
+}
+
+/* 4 — PORTRAIT: DOORS YOU CAN TAP. Portrait squeezed sixteen doors
+   across the phone (~44px, ~22px under the placing labels). Each
+   floor wraps four-across — doors near 85px — and the deskbar takes
+   one line. The building stands taller; the panel gives up height. */
+@media (orientation:portrait){
+  #scene.chart .units.wing{ flex-wrap:wrap; row-gap:6px; }
+  #scene.chart .units.wing .unit{ flex:0 0 23.5%; box-sizing:border-box; }
+  #scene.chart .u-door{ height:48px; }
+  .deskbar{ flex-wrap:nowrap; }
+  .db-cash{ flex-basis:auto; margin-left:auto; font-size:15px; }
+  .db-name{ font-size:12px; letter-spacing:.12em; }
+  .db-night{ font-size:11px; }
+  .sndbtn{ padding:4px 7px; font-size:10.5px; }
+}
+
+/* 5 — THE SIGN GETS A LIFE. A faint buzz runs through the tubes —
+   irregular steps, never a smooth pulse — and one letter is dying:
+   the 'a' in Starlight holds most of the time and drops out in
+   bursts, the oldest story on the highway. */
+.signwrap svg{ animation:signBuzz .9s steps(1) infinite; }
+@keyframes signBuzz{ 0%{ filter:brightness(1); } 12%{ filter:brightness(1.05); } 23%{ filter:brightness(.97); }
+  41%{ filter:brightness(1.04); } 57%{ filter:brightness(1); } 72%{ filter:brightness(.96); } 88%{ filter:brightness(1.03); } 100%{ filter:brightness(1); } }
+.signwrap .n-dead{ animation:letterDie 6s steps(1) infinite; }
+@keyframes letterDie{ 0%,11%{ opacity:1; } 12%,15%{ opacity:.12; } 16%,37%{ opacity:1; }
+  38%,40%{ opacity:.12; } 41%,43%{ opacity:.5; } 44%,100%{ opacity:1; } }
+
+/* 6 — A SKY THAT MOVES. Two slow clouds crossing on different
+   clocks, a meteor every nineteen seconds in the desk and night
+   skies, and a moon that is not always full: its phase follows the
+   night of the season (sceneHTML sets the shadow from G.night);
+   the title postcard wears it at half. */
+#scene .cloud{ position:absolute; width:34%; height:7%; border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(240,238,255,.16), rgba(240,238,255,0) 70%);
+  filter:blur(5px); pointer-events:none; z-index:1; }
+#scene .cloud.c1{ top:6%; animation:drift1 95s ease-in-out infinite alternate; }
+#scene .cloud.c2{ top:13%; width:24%; animation:drift2 130s ease-in-out infinite alternate; }
+@keyframes drift1{ from{ left:-12%; } to{ left:58%; } }
+@keyframes drift2{ from{ left:70%; } to{ left:6%; } }
+#scene .meteor{ position:absolute; width:110px; height:2px; border-radius:2px; z-index:1;
+  background:linear-gradient(90deg, rgba(255,255,255,.95), rgba(255,255,255,0));
+  transform:rotate(-16deg); opacity:0; pointer-events:none;
+  animation:meteorFly 19s linear infinite; }
+@keyframes meteorFly{ 0%,88%{ opacity:0; top:4%; left:64%; } 90%{ opacity:1; }
+  96%,100%{ opacity:0; top:16%; left:38%; } }
+#scene.sky-dawn .meteor, #scene.sky-morning .meteor{ display:none; }
+#scene .moon{ box-shadow:inset 11px 1px 0 1px rgba(9,10,24,.88); }

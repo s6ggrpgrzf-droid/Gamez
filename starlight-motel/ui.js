@@ -375,7 +375,7 @@ function signSVG(phase){
         <polygon class="n-core" points="${STAR}" transform="scale(0.55)"/>
         <polygon class="n-tube tube-top" points="${SPIKE}" fill="none"/>
       </g>
-      <text class="n-script" x="80" y="130" text-anchor="middle" font-size="31">Starlight</text>
+      <text class="n-script" x="80" y="130" text-anchor="middle" font-size="31">St<tspan class="n-dead">a</tspan>rlight</text>
       <text class="n-motel" x="83" y="158" text-anchor="middle" font-size="16" letter-spacing="6">HOTEL</text>
       <rect x="36" y="166" width="88" height="1.5" fill="#C6A45E" opacity="0.6"/>
       <rect x="28" y="174" width="104" height="19" rx="9.5" fill="#141210" stroke="rgba(198,164,94,.5)"/>
@@ -461,9 +461,10 @@ function sceneHTML(sky, rooms, phase, opts){
   const showBoards = up('laundry') || !!bkBoard || up('piewindow') || !!roomBoard;
   const walkwayProps = `${up('vending') ? '<div class="mark-vending"><i></i></div>' : ''}${up('deepclean') ? `<div class="mark-cart" style="left:${up('vending') ? 29 : 5}px"><i></i></div>` : ''}${up('pets') ? '<div class="mark-pets"><i></i></div>' : ''}${hasIce ? '<div class="mark-ice"><i></i></div>' : ''}${fore('shop') ? '<div class="mark-board mark-shopboard">Shop</div>' : ''}`;
   const courtMarks = `${up('truckpad') ? '<div class="mark-truckbays"></div>' : ''}${up('security') ? '<div class="mark-lamp" style="left:27%"></div><div class="mark-lamp" style="left:57%"></div>' : ''}${fore('pump') ? '<div class="mark-pump"><i></i><b></b></div>' : ''}${fore('wash') ? '<div class="mark-wash"><i></i></div>' : ''}${plantBroken ? '<div class="mark-smoke"><i></i><i></i><i></i></div>' : ''}`;
-  return `<div id="scene" class="${sky} ${phase === 'title' ? 'attract' : 'chart'}${opts && opts.slim ? ' slim' : ''}${typeof G !== 'undefined' && G && G.seasonKind === 'winter' ? ' winter' : ''} ${up('ac') ? 'has-ac' : ''} ${up('mattress') ? 'has-mattress' : ''} ${trk('lobby') ? 'lobby' + trk('lobby') : ''}">
+  return `<div id="scene" class="${sky} ${phase === 'title' ? 'attract' : 'chart'}${rooms.length > 24 ? ' tall' : ''}${opts && opts.slim ? ' slim' : ''}${typeof G !== 'undefined' && G && G.seasonKind === 'winter' ? ' winter' : ''} ${up('ac') ? 'has-ac' : ''} ${up('mattress') ? 'has-mattress' : ''} ${trk('lobby') ? 'lobby' + trk('lobby') : ''}">
     <div class="skyline"><svg viewBox="0 0 100 26" preserveAspectRatio="none"><path d="M0 26 L0 19 Q12 13 24 17 T48 15 Q58 11 66 14 L67.2 14 L67.2 8.5 L66.4 8.5 Q68 5.5 70 8.5 L69.2 8.5 L69.2 14 L74 15.5 Q86 12 100 17 L100 26 Z" fill="#241D3D"/><rect x="67.55" y="10.5" width="0.5" height="3.5" fill="#241D3D"/><circle cx="67.8" cy="9.2" r="0.55" fill="#FFC46B"/></svg></div>
-    <div class="moon"></div>
+    <div class="moon"${typeof G !== 'undefined' && G && G.night ? ` style="box-shadow:inset ${Math.round((0.5 - ((G.night % 30) / 30)) * 26)}px 1px 0 1px rgba(9,10,24,.88)"` : ''}></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="meteor"></div>
     ${phase === 'arrivals' ? '<div class="headlights"></div>' : ''}
     ${signSVG(phase)}
     <div class="building">
