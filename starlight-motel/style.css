@@ -106,13 +106,14 @@ button{ font:inherit; }
 .court{ position:absolute; left:0; right:0; bottom:0; height:16.5%; z-index:3;
   background:linear-gradient(to bottom,var(--dust) 0%,#77593C 34%,var(--walnut) 100%); }
 .court::before{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(242,228,200,.16) 46px 48px); }
-.pool{ position:absolute; left:23.5%; bottom:2%; width:31%; height:10.5%; z-index:5;
+.pool{ position:absolute; left:30%; bottom:2%; width:26%; height:10.5%; z-index:5;
   background:linear-gradient(165deg,#57A3B4 0%,#3E8296 34%,#2A6A78 68%,#1D4A5A 100%);
   border:3px solid #EFE3BC; border-radius:9px; overflow:hidden;
-  box-shadow:0 2px 6px rgba(0,0,0,.35), inset 0 3px 9px rgba(10,30,40,.45), inset 0 -2px 5px rgba(246,238,209,.18); }
-.pool::before{ content:''; position:absolute; right:7%; top:0; width:11%; height:58%; z-index:1;
-  border-left:2.5px solid rgba(239,227,188,.9); border-right:2.5px solid rgba(239,227,188,.9);
-  border-bottom:2.5px solid rgba(239,227,188,.9); border-radius:0 0 3px 3px; }
+  box-shadow:0 0 0 5px #D9CCA6, 0 4px 9px rgba(0,0,0,.45), inset 0 3px 9px rgba(10,30,40,.45), inset 0 -2px 5px rgba(246,238,209,.18); }
+.pool::before{ content:''; position:absolute; right:6%; top:0; width:12%; height:74%; z-index:1;
+  border-left:2.5px solid rgba(239,227,188,.95); border-right:2.5px solid rgba(239,227,188,.95);
+  border-top:3px solid rgba(239,227,188,.95);
+  background:repeating-linear-gradient(180deg, transparent 0 5px, rgba(239,227,188,.85) 5px 7px); border-radius:0 0 3px 3px; }
 .pool::after{ content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 38%,rgba(246,238,209,.18) 50%,transparent 62%); }
 /* VISUAL PASS 1 — the court cars, drawn properly. The count logic is
    untouched (courtCars still deals one car per occupied room, capped at
@@ -414,7 +415,7 @@ button{ font:inherit; }
   .u-opening{ height:62px; }
   .u-window{ height:42px; }
   .roofline{ font-size:9px; }
-  .pool{ left:5%; width:54%; height:8%; bottom:1.5%; }
+  .pool{ left:30%; width:26%; height:8%; bottom:1.5%; }
   .moon{ width:24px; height:24px; }
 }
 /* ============ SHORT LANDSCAPE: keep the desk in reach ============ */
@@ -1514,13 +1515,17 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
    paper scrolls, the tabs ride away with it and the bar thins to
    just the night and the till, returning in full at the top. */
 @media (orientation:landscape) and (max-height:500px){
-  .deskbar{ flex-wrap:nowrap; align-items:center; padding:7px 2px; gap:5px; width:100%; box-sizing:border-box; }
+  .deskbar{ flex-wrap:nowrap; align-items:center; padding:7px 2px; gap:4px; width:100%; box-sizing:border-box; overflow:hidden; }
   .deskbar .db-sys, .deskbar .db-house{ display:none; }
-  .deskbar .db-night{ white-space:nowrap; flex:0 0 auto; font-size:11.5px; }
-  .deskbar .db-stars{ letter-spacing:1px; font-size:12px; }
-  .deskbar > span{ white-space:nowrap; flex:none; }
-  .deskbar .db-cash{ font-size:14px; }
-  .deskbar .sndbtn{ padding:4px 7px; min-height:0; height:auto; font-size:10.5px; white-space:nowrap; flex:none; }
+  .deskbar .db-night{ white-space:nowrap; flex:0 0 auto; font-size:11px; }
+  .deskbar .db-stars{ letter-spacing:0; font-size:11px; }
+  .deskbar > span{ white-space:nowrap; flex:none; min-width:0; }
+  /* The stars are the bar's shock absorber: if the pane ever runs
+     narrower than the figures need, the rating clips before the
+     Sound button — a control is never the thing that gets cut. */
+  .deskbar .db-rate{ overflow:hidden; flex:0 1 auto; }
+  .deskbar .db-cash{ font-size:13.5px; }
+  .deskbar .sndbtn{ padding:4px 6px; min-height:0; height:auto; font-size:10.5px; white-space:nowrap; flex:none; }
   #desk.chrome-shrunk .deskbar{ padding:3px 2px; }
   #desk.chrome-shrunk .deskbar .db-night{ font-size:11px; }
   #desk.chrome-shrunk .deskbar .db-cash{ font-size:12.5px; }
@@ -1749,3 +1754,45 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
 .paper.register .co-dec{ color:#A03622; }
 .paper.register .co-dec.good{ color:#47652A; }
 .paper.register .cob.best .bar i{ background:#47652A; }
+/* ============ WINDOWS THAT TELL STORIES (2026-12-14, Jimmy's pick) ====
+   Every occupied window wears its guest. The trucker's curtains are drawn
+   with one slit of light at the sill; the family's TV throws cool light
+   and flickers; the crew's blinds sit half-down under a flat work light;
+   the long-stay's lamp burns steady behind half-open curtains; the
+   tourist is up late in the brightest room on the court, the neon's rose
+   on the glass. In the night sky (the lights-out screen) the court goes
+   to sleep segment by segment — and the long-stay's lamp is the one
+   still burning. The segment is the sim's own, read off the guest in
+   the room; nothing here touches the sim. */
+#scene .unit.occ.seg-trucker .u-window{ background:
+  linear-gradient(180deg, transparent 80%, rgba(255,176,102,.55) 80%, rgba(255,176,102,.55) 85%, transparent 85%),
+  repeating-linear-gradient(90deg,#3B342B 0 5px,#2B251F 5px 10px); }
+#scene .unit.occ.seg-trucker .u-window::before{ display:none; }
+#scene .unit.occ.seg-family .u-window{ background:radial-gradient(ellipse at 50% 58%,#EAF6FF,#A8CCE8 52%,#5F87AC 100%);
+  animation:segTv 3.4s steps(1) infinite; }
+#scene .unit.occ.seg-family .u-window::before{ background:rgba(38,50,68,.4); }
+@keyframes segTv{ 0%,100%{ filter:brightness(1); } 18%{ filter:brightness(1.13); } 37%{ filter:brightness(.94); } 55%{ filter:brightness(1.08); } 74%{ filter:brightness(.97); } }
+#scene .unit.occ.seg-crew .u-window{ background:
+  linear-gradient(180deg, transparent 60%, rgba(26,26,22,.38) 100%),
+  repeating-linear-gradient(180deg,#F5F2E6 0 4px,#C9C3AE 4px 6px); }
+#scene .unit.occ.seg-crew .u-window::before{ background:rgba(58,52,38,.45); }
+#scene .unit.occ.seg-longstay .u-window{ background:radial-gradient(ellipse at 30% 62%,#FFEDBE,#FFC46B 48%,#B97A34 100%); }
+#scene .unit.occ.seg-longstay .u-window::before{ height:100%; background:linear-gradient(90deg, rgba(58,44,34,.6) 0 16%, transparent 16% 84%, rgba(58,44,34,.6) 84% 100%); }
+#scene .unit.occ.seg-tourist .u-window{ background:
+  radial-gradient(ellipse 48% 32% at 88% 0%, rgba(255,110,140,.4), transparent 70%),
+  radial-gradient(ellipse at 50% 45%,#FFF3CF,#FFD08A 55%,#D98E3A 100%); }
+#scene .unit.occ.seg-tourist .u-window::before{ height:13%; }
+/* late: the court goes to sleep, one segment at a time */
+#scene.sky-night .unit.occ.seg-trucker .u-window{ background:
+  repeating-linear-gradient(90deg,#241F19 0 5px,#1A1611 5px 10px); }
+#scene.sky-night .unit.occ.seg-family .u-window{ background:
+  radial-gradient(circle 4px at 82% 84%, rgba(255,196,110,.9), transparent 70%),
+  linear-gradient(165deg,#1C2733,#0C131B); animation:none; }
+#scene.sky-night .unit.occ.seg-family .u-window::before{ background:rgba(10,14,20,.5); }
+#scene.sky-night .unit.occ.seg-crew .u-window{ background:
+  repeating-linear-gradient(180deg,#23282C 0 4px,#171B1F 4px 6px); }
+#scene.sky-night .unit.occ.seg-tourist .u-window{ background:
+  radial-gradient(ellipse at 50% 92%, rgba(255,150,70,.32), transparent 62%),
+  linear-gradient(165deg,#1B1512,#100D0B); }
+#scene.sky-night .unit.occ.seg-tourist .u-window::before{ height:26%; }
+#scene.sky-night .unit.occ.seg-longstay .u-window{ background:radial-gradient(ellipse at 30% 62%,#F5D9A0,#C98F3F 50%,#774B21 100%); }

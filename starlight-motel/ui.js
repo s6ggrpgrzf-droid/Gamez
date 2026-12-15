@@ -415,6 +415,7 @@ function unitHTML(r, phase, opts){
   if (opts && opts.want && (r.quirk === opts.want || (r.fittings || []).includes(opts.want)) && r.state === 'ready') cls += ' wantmatch';
   if (opts && opts.wantRoom && r.id === opts.wantRoom && r.state === 'ready') cls += ' wantmatch';
   if (r.state === 'occupied') cls += ' occ';
+  if (r.state === 'occupied' && r.guest && r.guest.segment) cls += ' seg-' + r.guest.segment;
   else if (r.state === 'dirty') cls += (phase === 'arrivals' ? ' dark' : ' dirty');
   if (phase === 'arrivals' && draft && r.state === 'ready' && (draft.sel || draft.moving)) cls += ' pickable';
   return `<button class="${cls}" data-room="${r.id}" aria-label="Room ${r.id}">
@@ -498,10 +499,12 @@ const CAR_KINDS = ['sedan', 'wagon', 'sedan', 'pickup', 'wagon', 'sedan'];
 function courtCars(phase, rooms){
   let n = rooms.filter(r => r.state === 'occupied').length;
   if (phase === 'morning' && typeof G !== 'undefined' && G && G.lastReport) n = G.lastReport.occupied;
-  n = Math.min(n, 6);
+  n = Math.min(n, 5);
   if (!n) return '';
   const night = (typeof G !== 'undefined' && G && G.night) || 1;
-  const spots = [3, 15.5, 28, 60, 72.5, 85];
+  // Bays clear the pool (30%–56%, plus its deck ring) in every geometry:
+  // no car parks in the water, none noses into the deck.
+  const spots = [1.5, 14.5, 58, 71, 84];
   let out = '';
   for (let i = 0; i < n; i++){
     const c = CAR_COLORS[(night * 3 + i * 2) % CAR_COLORS.length];
@@ -528,7 +531,7 @@ function deskbarHTML(){
   return `<div class="deskbar">
     <span class="db-sys">★ THE STARLIGHT</span>
     <span class="db-night">Night ${dn} · ${WDS[SIM.dowOf(dn)]}</span>
-    <span><span class="db-stars">${stars(G.rating)}</span> <span class="db-rating">${G.rating.toFixed(1)}</span></span>
+    <span class="db-rate"><span class="db-stars">${stars(G.rating)}</span> <span class="db-rating">${G.rating.toFixed(1)}</span></span>
     <span class="db-house">${occ}/${G.rooms.length} in house</span>
     ${G.credit > 0 ? `<span class="db-credit${G.squeeze ? ' squeeze' : ''}">Credit ${money(G.credit)}</span>` : ''}
     <span class="db-cash ${G.cash < 0 ? 'neg' : ''}" id="db-cash">${money(G.cash)}</span>
@@ -564,7 +567,8 @@ function applyDraftToPlan(){
 /* ---------- screens ---------- */
 function renderTitle(){
   const sv = loadSave();
-  const fake = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, state: 'occupied' }));
+  const fakeSegs = ['trucker', 'family', 'longstay', 'tourist', 'crew', 'family', 'trucker', 'longstay', 'tourist', 'crew', 'family', 'trucker', 'longstay', 'tourist', 'family', 'crew'];
+  const fake = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, state: 'occupied', guest: { segment: fakeSegs[i] } }));
   app.innerHTML = sceneHTML('sky-desk', fake, 'title') + deskOpen(`
     <div class="paper titlecard">
       <p class="pitch">Sixteen rooms, one neon star, and a highway that decides whether tonight you eat. Work the desk — every guest remembers, and some of them write it down.</p>
