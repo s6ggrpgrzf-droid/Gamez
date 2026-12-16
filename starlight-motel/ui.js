@@ -476,7 +476,26 @@ function unitHTML(r, phase, opts){
   if (r.state === 'occupied' && r.guest && r.guest.segment) cls += ' seg-' + r.guest.segment;
   else if (r.state === 'dirty') cls += (phase === 'arrivals' ? ' dark' : ' dirty');
   if (phase === 'arrivals' && draft && r.state === 'ready' && (draft.sel || draft.moving)) cls += ' pickable';
-  return `<button class="${cls}" data-room="${r.id}" aria-label="Room ${r.id}">
+  // WINDOW RHYTHM (2026-12-16): each occupied window's duration and
+  // phase, dealt here. FNV-1a over room + night + guest + segment —
+  // pure presentation: no sim rng, no save field, and the same room
+  // on the same night renders the same rhythm on every reload,
+  // while a new night re-deals. Crew is left out deliberately (see
+  // the WINDOW RHYTHM stratum in the style block).
+  let rhythm = '';
+  if (r.state === 'occupied' && r.guest && r.guest.segment){
+    const range = { family:[2.4,5.2], longstay:[6,11], tourist:[7,12], trucker:[5,9] }[r.guest.segment];
+    if (range){
+      const night = (typeof G !== 'undefined' && G && G.night) || 0;
+      const key = r.id + '|' + night + '|' + (r.guest.name || '') + '|' + r.guest.segment;
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < key.length; i++){ h ^= key.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      const dur = range[0] + (h % 1000) / 1000 * (range[1] - range[0]);
+      const delay = -(((h >>> 10) % 1000) / 1000) * dur;
+      rhythm = ` style="--wxr-dur:${dur.toFixed(2)}s;--wxr-delay:${delay.toFixed(2)}s"`;
+    }
+  }
+  return `<button class="${cls}"${rhythm} data-room="${r.id}" aria-label="Room ${r.id}">
     <span class="u-opening"></span>
     <span class="u-in"><span class="u-window"></span><span class="u-door"><span class="u-num">${r.id}</span><span class="u-knob"></span>${pastMark}</span></span>
     ${opts && opts.labels && doorLabel(r) ? `<span class="u-quirk">${doorLabel(r)}</span>` : ''}

@@ -1769,7 +1769,7 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
   repeating-linear-gradient(90deg,#3B342B 0 5px,#2B251F 5px 10px); }
 #scene .unit.occ.seg-trucker .u-window::before{ display:none; }
 #scene .unit.occ.seg-family .u-window{ background:radial-gradient(ellipse at 50% 58%,#EAF6FF,#A8CCE8 52%,#5F87AC 100%);
-  animation:segTv 3.4s steps(1) infinite; }
+  animation:segTv var(--wxr-dur,3.4s) steps(1) var(--wxr-delay,0s) infinite; }
 #scene .unit.occ.seg-family .u-window::before{ background:rgba(38,50,68,.4); }
 @keyframes segTv{ 0%,100%{ filter:brightness(1); } 18%{ filter:brightness(1.13); } 37%{ filter:brightness(.94); } 55%{ filter:brightness(1.08); } 74%{ filter:brightness(.97); } }
 #scene .unit.occ.seg-crew .u-window{ background:
@@ -1782,6 +1782,27 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
   radial-gradient(ellipse 48% 32% at 88% 0%, rgba(255,110,140,.4), transparent 70%),
   radial-gradient(ellipse at 50% 45%,#FFF3CF,#FFD08A 55%,#D98E3A 100%); }
 #scene .unit.occ.seg-tourist .u-window::before{ height:13%; }
+/* ============ WINDOW RHYTHM (2026-12-16, Jimmy's pick) ====
+   Every occupied window keeps its own time. unitHTML deals each
+   room a duration and a phase offset (--wxr-dur / --wxr-delay,
+   hashed from room + night + guest, UI-side only — the sim never
+   hears about it) and each segment's light moves the way that
+   light moves: the family's TV steps irregularly at its own rate
+   (2.4–5.2s, no two in phase); the long-stay's lamp breathes slow
+   (6–11s); the tourist's bright room wavers shallow and slower
+   still (7–12s); the trucker's curtain slit barely sways (5–9s).
+   The crew's work light gets NOTHING — flat and steady on purpose;
+   its stillness is what sells the others. Brightness only, all of
+   it: the compositor carries it, no layout ever moves. Full
+   motion regardless of the phone's Reduce Motion setting, per
+   Jimmy's standing rule. At lights-out the strata below still
+   dress the sleep; a lamp still burning keeps its own breathing. */
+#scene .unit.occ.seg-longstay .u-window{ animation:lampBreathe var(--wxr-dur,8s) ease-in-out var(--wxr-delay,0s) infinite; }
+@keyframes lampBreathe{ 0%,100%{ filter:brightness(.93); } 50%{ filter:brightness(1.05); } }
+#scene .unit.occ.seg-tourist .u-window{ animation:touristWaver var(--wxr-dur,9.5s) ease-in-out var(--wxr-delay,0s) infinite; }
+@keyframes touristWaver{ 0%,100%{ filter:brightness(.97); } 50%{ filter:brightness(1.03); } }
+#scene .unit.occ.seg-trucker .u-window{ animation:truckerSway var(--wxr-dur,7s) ease-in-out var(--wxr-delay,0s) infinite; }
+@keyframes truckerSway{ 0%,100%{ filter:brightness(.98); } 50%{ filter:brightness(1.02); } }
 /* late: the court goes to sleep, one segment at a time */
 #scene.sky-night .unit.occ.seg-trucker .u-window{ background:
   repeating-linear-gradient(90deg,#241F19 0 5px,#1A1611 5px 10px); }
