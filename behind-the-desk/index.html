@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Behind the Desk</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #17130f; color: #f2e7d3;
+    font-family: Georgia, 'Times New Roman', serif; }
+  button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  #app { max-width: 980px; margin: 0 auto; padding: 10px; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Title */
+  #title { text-align: center; margin: auto; padding: 24px 12px; }
+  #title h1 { font-size: 2.2em; margin: 0 0 6px; letter-spacing: 1px; color: #ffd98a; }
+  #title .sub { color: #c9b48c; font-style: italic; margin: 4px 0 18px; }
+  .bigbtn { min-height: 56px; min-width: 200px; font-size: 1.15em; padding: 12px 26px;
+    background: #8a5a2b; color: #fff7e6; border: 2px solid #d9a45b; border-radius: 10px; }
+  .bigbtn:active { background: #a06a33; }
+  #bestline { color: #9d8b6a; margin-top: 14px; font-size: .95em; }
+
+  /* Desk scene */
+  #hud { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: #241b12; border: 1px solid #4a3823; border-radius: 8px; padding: 6px 10px; font-size: .95em; }
+  #scene { margin-top: 10px; background: linear-gradient(#2b2118, #3a2b1a 55%, #54391f);
+    border: 2px solid #5d452a; border-radius: 12px; padding: 12px; position: relative; overflow: hidden; }
+  #lamp { position: absolute; top: 10px; right: 14px; width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle, #ffe9a8 0%, #e8b64c 55%, rgba(232,182,76,0) 72%); }
+  #bellrow { display: flex; align-items: center; gap: 12px; }
+  #bell { width: 64px; height: 64px; border-radius: 50%; font-size: 1.7em;
+    background: radial-gradient(circle at 35% 30%, #ffe9a8, #c9962e 70%); border: 2px solid #7a5a14; }
+  #bell.ring { animation: shake .45s ease-in-out; }
+  @keyframes shake { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-9deg)} 45%{transform:rotate(8deg)} 70%{transform:rotate(-5deg)} }
+  #guestbox { flex: 1; background: #f6ecd7; color: #2c2114; border-radius: 8px; padding: 10px 12px; min-height: 92px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  #guestbox h2 { margin: 0 0 2px; font-size: 1.25em; }
+  #guestbox .role { color: #7a5c2e; font-style: italic; font-size: .9em; }
+  #guestbox .request { margin: 8px 0 4px; font-size: 1.05em; }
+  #guestbox .callback { color: #6b4d8f; font-style: italic; margin: 4px 0; }
+  #clues { margin: 6px 0 0; padding-left: 18px; color: #4d3a20; }
+  #patience { margin-top: 6px; font-size: 1.05em; color: #a33c2a; letter-spacing: 2px; }
+  #patience .dim { color: #d8c9a8; }
+
+  /* Desk surface: slip + stamp */
+  #desk { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  #slip { flex: 1 1 300px; background: #efe3c2; color: #33270f; border-radius: 4px; padding: 10px 12px;
+    transform: rotate(-.6deg); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  #slip h3 { margin: 0 0 6px; font-size: 1em; letter-spacing: 1px; }
+  #slip .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .slipbtn { flex: 1; min-height: 48px; font-size: 1em; background: #fffaf0; border: 2px solid #8a6d3b; border-radius: 8px; color: #33270f; }
+  .slipbtn:disabled { opacity: .4; }
+  #stampbox { flex: 0 1 210px; display: flex; flex-direction: column; gap: 8px; }
+  #stamp { min-height: 64px; font-size: 1.15em; background: #7a2e22; color: #ffe9d9;
+    border: 2px solid #c96a4a; border-radius: 10px; letter-spacing: 1px; }
+  #stamp:disabled { opacity: .45; }
+  #phonebtn { min-height: 48px; background: #20303a; color: #bfe3ff; border: 2px solid #4a7186; border-radius: 10px; font-size: 1em; }
+  #msg { min-height: 1.4em; color: #ffd98a; font-style: italic; margin-top: 8px; }
+
+  /* Key board */
+  #board { margin-top: 10px; background: #2e2113; border: 2px solid #6b4f2a; border-radius: 12px; padding: 10px; }
+  #board h3 { margin: 0 0 8px; color: #e8cf9a; letter-spacing: 1px; font-size: 1em; }
+  #keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .key { min-height: 64px; background: linear-gradient(#caa14f, #a67c2e); color: #241a08; border: 2px solid #6e5216;
+    border-radius: 10px; padding: 6px 4px; font-size: .92em; line-height: 1.25; }
+  .key small { display: block; font-size: .78em; color: #43310a; }
+  .key.sel { outline: 3px solid #ffe9a8; background: linear-gradient(#ffe1a0, #d9ab4a); }
+  .key.used { opacity: .28; pointer-events: none; }
+  @media (orientation: portrait) { #keys { grid-template-columns: repeat(2, 1fr); } }
+
+  /* Phone / dawn panels */
+  .panel { margin-top: 10px; background: #f6ecd7; color: #2c2114; border-radius: 10px; padding: 14px; }
+  .panel h2 { margin-top: 0; }
+  .panel .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .panel button { flex: 1; min-height: 52px; font-size: 1em; background: #fffaf0; border: 2px solid #8a6d3b; border-radius: 8px; }
+  #register { margin-top: 10px; background: #efe6cf; color: #33270f; border-radius: 6px; padding: 10px 12px; font-size: .93em; }
+  #register h3 { margin: 0 0 6px; letter-spacing: 1px; }
+  #register div { padding: 3px 0; border-bottom: 1px dotted #b8a678; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="title">
+    <h1>🔔 Behind the Desk</h1>
+    <p class="sub">You're the night clerk, and the whole hotel comes to the six feet of desk in front of you.</p>
+    <button class="bigbtn" id="start">Start Night</button>
+    <div id="bestline"></div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div id="hud">
+      <span id="hud-night"></span><span id="hud-guest"></span>
+      <span id="hud-money"></span><span id="hud-calm"></span>
+    </div>
+
+    <div id="scene">
+      <div id="lamp"></div>
+      <div id="bellrow">
+        <button id="bell" title="Service bell">🔔</button>
+        <div id="guestbox"></div>
+      </div>
+      <div id="desk">
+        <div id="slip"></div>
+        <div id="stampbox">
+          <button id="stamp" disabled>STAMP &amp; HAND OVER KEY</button>
+          <button id="phonebtn" class="hidden">📞 Answer the phone</button>
+        </div>
+      </div>
+      <div id="msg"></div>
+    </div>
+
+    <div id="board">
+      <h3>KEY BOARD — tap a key, then stamp the register</h3>
+      <div id="keys"></div>
+    </div>
+
+    <div id="phone" class="panel hidden"></div>
+    <div id="dawn" class="panel hidden"></div>
+    <div id="register"><h3>THE REGISTER</h3><div id="reglines"><i>No one yet. The night is young.</i></div></div>
+  </div>
+</div>
+
+<script src="sim.js"></script>
+<script>
+(function () {
+  'use strict';
+  var sim = window.BTDSim;
+  var SAVE_KEY = 'btd-save-v1';
+  var state = null, selectedRoom = null, nightSeed = null, dawnSaved = false;
+  var actx = null;
+
+  if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(); }
+
+  function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+  function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+
+  function tone(freq, dur) { // tiny bell helper; context only ever created after a user gesture
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = freq; o.type = 'sine';
+      g.gain.setValueAtTime(0.12, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) {}
+  }
+  function ringBell() { tone(1568, 0.5); setTimeout(function () { tone(2093, 0.35); }, 90); }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var save0 = loadSave();
+  if (save0.bestScore != null) {
+    $('bestline').textContent = 'Nights worked: ' + (save0.nightsCompleted || 0) +
+      ' · Best night score: ' + save0.bestScore + ' · Best take: $' + (save0.bestMoney || 0);
+  }
+
+  $('start').addEventListener('click', function () {
+    var save = loadSave();
+    var night = (save.nightsCompleted || 0) + 1;
+    nightSeed = 1000 + night * 131 + (save.nightsCompleted || 0);
+    state = sim.createState({ seed: nightSeed, night: night, regularMemory: save.regularMemory || {} });
+    window.BTD = { sim: sim, state: state };
+    selectedRoom = null; dawnSaved = false;
+    $('title').classList.add('hidden'); $('game').classList.remove('hidden');
+    $('reglines').innerHTML = '<i>No one yet. The night is young.</i>';
+    ringBell();
+    render('The bell rings. Your first guest of the night steps up.');
+  });
+
+  function tagLabel(t) {
+    return { 'ground': 'ground floor', 'upper': 'upstairs', 'quiet': 'quiet', 'noisy': 'noisy',
+      'two-beds': 'two beds', 'near-exit': 'near exit', 'near-ice': 'by the ice machine',
+      'near-pool': 'by the pool', 'near-stairs': 'by the stairs', 'near-bar': 'by the bar',
+      'far-bar': 'far from bar' }[t] || t;
+  }
+
+  function render(msg) {
+    window.BTD = { sim: sim, state: state };
+    $('hud-night').textContent = 'Night ' + state.night;
+    $('hud-guest').textContent = state.phase === 'dawn' ? 'Dawn' : 'Guest ' + Math.min(state.guestIndex + 1, 8) + ' of 8';
+    $('hud-money').textContent = 'Ledger: $' + state.money;
+    $('hud-calm').textContent = 'Calm: ' + state.calm;
+    $('msg').textContent = msg || '';
+    renderKeys();
+    if (state.phase === 'dawn') { renderDawn(); $('phone').classList.add('hidden'); $('guestbox').innerHTML = '<h2>Dawn.</h2><p class="request">The register is closed. The hotel sleeps behind you.</p>'; $('slip').innerHTML = '<h3>PAPER SLIP</h3>The night is done.'; $('stamp').disabled = true; return; }
+    if (state.phase === 'phone') {
+      renderPhone();
+      $('guestbox').innerHTML = '<h2>The desk is clear.</h2><p class="request">Your guest has gone up. The phone, however, has opinions.</p>';
+      $('slip').innerHTML = '<h3>PAPER SLIP</h3>The register waits while you deal with the phone.';
+      $('stamp').disabled = true;
+      return;
+    } else { $('phone').classList.add('hidden'); }
+    var g = sim.currentGuest(state);
+    if (!g) return;
+    var html = '<h2>' + g.name + '</h2>';
+    if (g.isRegular) html += '<div class="role">a regular — ' + g.role + '</div>';
+    if (g.callback) html += '<p class="callback">“' + g.callback + '”</p>';
+    html += '<p class="request">“' + g.request + '”</p>';
+    html += '<ul id="clues">' + g.clues.map(function (c) { return '<li>' + c + '</li>'; }).join('') + '</ul>';
+    html += '<div id="patience">' + '●'.repeat(g.patience) + '<span class="dim">' + '●'.repeat(Math.max(0, g.maxPatience - g.patience)) + '</span> patience</div>';
+    $('guestbox').innerHTML = html;
+    renderSlip(g);
+    $('stamp').disabled = !selectedRoom;
+    var bell = $('bell'); bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+  }
+
+  function renderSlip(g) {
+    var slip = $('slip');
+    if (!g.haggle) { slip.innerHTML = '<h3>PAPER SLIP</h3>Rate: $80 — no argument offered.<br>They will pay <b>$' + g.moneyPending + '</b>.'; return; }
+    if (g.haggleDone) { slip.innerHTML = '<h3>PAPER SLIP</h3>Agreed: <b>$' + g.moneyPending + '</b> (rate $80, offered $' + g.haggle.offer + ').'; return; }
+    slip.innerHTML = '<h3>PAPER SLIP — A PRICE IS OFFERED</h3>Rate is $80. They are offering <b>$' + g.haggle.offer + '</b>.' +
+      '<div class="row">' +
+      '<button class="slipbtn" data-h="accept">Accept $' + g.haggle.offer + '</button>' +
+      '<button class="slipbtn" data-h="counter">Counter $' + (g.haggle.offer + 10) + '</button>' +
+      '<button class="slipbtn" data-h="hold">Hold at $80</button></div>' +
+      '<small>Countering costs 1 patience. Holding firm costs 2. If patience runs out, they walk.</small>';
+    Array.prototype.forEach.call(slip.querySelectorAll('[data-h]'), function (b) {
+      b.addEventListener('click', function () {
+        var r = sim.haggle(state, b.getAttribute('data-h'));
+        if (r.walked) { addRegLine(state.results[state.results.length - 1].line); selectedRoom = null; render('They shake their head, pick up their bag, and go. The night moves on.'); }
+        else render(b.getAttribute('data-h') === 'accept' ? 'A nod. The slip is signed without a fight.' : 'The slip slides back across the desk… and stays.');
+      });
+    });
+  }
+
+  function renderKeys() {
+    var box = $('keys'); box.innerHTML = '';
+    sim.ROOMS.forEach(function (r) {
+      var b = document.createElement('button');
+      b.className = 'key' + (state.roomsUsed.indexOf(r.id) >= 0 ? ' used' : '') + (selectedRoom === r.id ? ' sel' : '');
+      b.innerHTML = '🗝 Room ' + r.number + '<small>' + r.bed + ' · ' + r.tags.map(tagLabel).join(' · ') + '</small>';
+      b.addEventListener('click', function () { selectedRoom = r.id; render('Key ' + r.number + ' in hand. Stamp the register when you are sure.'); });
+      box.appendChild(b);
+    });
+  }
+
+  $('stamp').addEventListener('click', function () {
+    if (!selectedRoom) return;
+    tone(180, 0.12);
+    var out = sim.chooseRoom(state, selectedRoom);
+    selectedRoom = null;
+    if (!out.ok) { render('That key is already out tonight. Pick another.'); return; }
+    addRegLine(out.result.line);
+    if (state.phase === 'phone') render('The key is handed over. Then — the phone rings.');
+    else if (state.phase === 'dawn') render('The last key is handed over. Light comes up outside the glass doors.');
+    else { ringBell(); render('Stamped. The bell rings again almost at once.'); }
+  });
+
+  function renderPhone() {
+    var p = $('phone'); var ev = state.phoneEvent; if (!ev) { p.classList.add('hidden'); return; }
+    p.classList.remove('hidden');
+    p.innerHTML = '<h2>📞 The phone rings</h2><p>' + ev.text + '</p><div class="row">' +
+      ev.choices.map(function (c, i) { return '<button data-p="' + i + '">' + c.label + '</button>'; }).join('') + '</div>';
+    Array.prototype.forEach.call(p.querySelectorAll('[data-p]'), function (b) {
+      b.addEventListener('click', function () {
+        var r = sim.resolvePhone(state, parseInt(b.getAttribute('data-p'), 10));
+        p.classList.add('hidden');
+        if (state.phase !== 'dawn') ringBell();
+        render(r.result || '');
+      });
+    });
+  }
+
+  function addRegLine(line) {
+    var box = $('reglines');
+    if (box.querySelector('i')) box.innerHTML = '';
+    var d = document.createElement('div'); d.textContent = line; box.appendChild(d);
+  }
+
+  function renderDawn() {
+    var s = state.summary; var d = $('dawn'); d.classList.remove('hidden');
+    var book = state.results.map(function (r) { return '<div>' + r.line + '</div>'; }).join('');
+    d.innerHTML = '<h2>🌅 Dawn — Night ' + s.night + ' closed</h2>' +
+      '<p>Settled beautifully: <b>' + s.counts.well + '</b> · Settled: <b>' + s.counts.settled + '</b> · Unhappy: <b>' + s.counts.unhappy + '</b> · Walked out: <b>' + s.counts.walked + '</b></p>' +
+      '<p>Money in the ledger: <b>$' + s.money + '</b> · The hotel\u2019s calm: <b>' + s.calmRating + '</b> · Night score: <b>' + s.score + '</b></p>' +
+      '<p><i>' + s.verdict + '</i></p><h3>The guest book</h3>' + book +
+      '<div class="row"><button id="nextnight">Work tomorrow night</button></div>';
+    if (!dawnSaved) {
+      dawnSaved = true;
+      var save = loadSave();
+      save.nightsCompleted = Math.max(save.nightsCompleted || 0, state.night);
+      if (save.bestScore == null || s.score > save.bestScore) save.bestScore = s.score;
+      if (save.bestMoney == null || s.money > save.bestMoney) save.bestMoney = s.money;
+      save.guestBook = (save.guestBook || []).concat(state.results.map(function (r) { return 'Night ' + state.night + ': ' + r.line; })).slice(-60);
+      save.regularMemory = state.regularMemory;
+      writeSave(save);
+    }
+    $('nextnight').addEventListener('click', function () {
+      var save = loadSave();
+      state = sim.createState({ seed: 1000 + (state.night + 1) * 131 + state.night, night: state.night + 1, regularMemory: save.regularMemory || state.regularMemory });
+      window.BTD = { sim: sim, state: state };
+      selectedRoom = null; dawnSaved = false; d.classList.add('hidden');
+      $('reglines').innerHTML = '<i>A fresh page in the register.</i>';
+      ringBell(); render('Night ' + state.night + '. The bell rings.');
+    });
+  }
+
+  $('bell').addEventListener('click', function () { ringBell(); });
+
+  document.addEventListener('visibilitychange', function () {
+    // No real-time systems run in Pass 1 (patience is per-action, never a clock);
+    // on hide we simply stop the bell animation so nothing moves unseen.
+    if (document.hidden) $('bell').classList.remove('ring');
+  });
+})();
+</script>
+</body>
+</html>
