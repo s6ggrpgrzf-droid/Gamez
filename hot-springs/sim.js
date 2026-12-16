@@ -227,6 +227,7 @@ function runDay(s){
  if(s.time.month===5)count*=3; // Golden Week surge
  count=Math.min(count,Math.max(1,rooms*4));
  const unlocked=Object.keys(TARGETS).filter(id=>s.targets[id].unlocked);
+ const variety=new Set(s.facilities.map(f=>f.type)).size;
  let dayIncome=0,guestsToday=[];
  for(let i=0;i<count;i++){
   const tid=unlocked[Math.floor(rng(s)*unlocked.length)];const t=s.targets[tid];const group=TARGETS[tid].group;
@@ -239,14 +240,20 @@ function runDay(s){
    sat+=25+st.popularity*2+compatibility(s,f,group)*10+Math.min(20,st.scenery/3);
   }
   const satisfaction=visits?Math.round(sat/visits):0;
-  if(satisfaction>40)t.popularity+=Math.max(1,Math.round((satisfaction-40)/10));
+  /* Word of mouth needs something to talk about: popularity only grows when
+     the inn offers real variety (>= 5 distinct facility types). The starter
+     inn has 3 — it can earn its keep, but not a reputation (M1 fix). */
+  if(satisfaction>40&&variety>=5)t.popularity+=Math.max(1,Math.round((satisfaction-40)/10));
   guestsToday.push({target:tid,satisfaction,spent:dayIncome});
  }
  s.cash+=dayIncome;s.stats.totalIncome+=dayIncome;s.stats.totalGuests+=count;s.stats.lastDayGuests=count;s.guests=guestsToday;
  s.innPopularity=15+Math.floor(Object.values(s.targets).reduce((a,t)=>a+(t.unlocked?t.popularity:0),0)/10);
  return{guests:count,income:dayIncome};
 }
-function maintenance(s){return 10+s.facilities.length*2+s.decorations.length;}
+/* Upkeep is dominated by a FIXED operating cost (staff, heating the water,
+   the building itself) plus a small per-facility term — an idle inn must
+   roughly pay for its own existence instead of compounding (M1 fix). */
+function maintenance(s){return 58+s.facilities.length*2+s.decorations.length;}
 function advanceDay(s){
  const before=s.time.day;
  const result=runDay(s);
