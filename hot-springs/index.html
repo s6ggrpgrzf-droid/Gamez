@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Hot Springs — a little onsen inn</title>
+<style>
+:root{
+  --cedar:#2b1d13; --cedar2:#3d2a1a; --paper:#f3ead8; --paper2:#e9dcbf; --ink:#33241a;
+  --accent:#c8402a; --accent2:#a5712d; --good:#4a7c43; --bad:#b03a2a; --mut:#7a6a58;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent; margin:0; padding:0;}
+html,body{height:100%; overflow:hidden; background:var(--cedar); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink);}
+#app{display:flex; flex-direction:column; height:100%;}
+/* ---------- header ---------- */
+#hud{background:linear-gradient(180deg,var(--cedar2),var(--cedar)); color:var(--paper); padding:6px 10px calc(6px); display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; border-bottom:2px solid #191007;}
+#hud .title{font-family:Georgia,'Times New Roman',serif; font-size:17px; letter-spacing:.5px; color:#f7ecd2;}
+#hud .title small{font-size:10px; color:#cbb894;}
+#hud .stat{font-size:12.5px; white-space:nowrap;}
+#hud .stat b{color:#ffd98a; font-weight:700;}
+#hud .stat .lab{color:#c9b894;}
+#controls{margin-left:auto; display:flex; gap:5px;}
+button{font-family:inherit; cursor:pointer; border:none; border-radius:8px;}
+.cbtn{background:#54402a; color:var(--paper); font-size:14px; padding:6px 10px; min-width:40px; min-height:36px;}
+.cbtn.on{background:var(--accent); color:#fff;}
+.cbtn:active{filter:brightness(1.25);}
+/* ---------- stage ---------- */
+#stage{flex:1 1 auto; position:relative; min-height:0; background:#1d2b1a;}
+#game{position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block;}
+#grain{position:absolute; inset:0; pointer-events:none; opacity:.055; z-index:5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");}
+#hint{position:absolute; left:8px; top:8px; z-index:6; background:rgba(43,29,19,.88); color:#f3ead8; font-size:12px; padding:6px 10px; border-radius:14px; pointer-events:none; max-width:78%;}
+#toast{position:absolute; left:50%; bottom:12px; transform:translateX(-50%) translateY(20px); z-index:7; background:rgba(43,29,19,.94); color:#ffe9b0; font-size:13px; padding:8px 14px; border-radius:16px; opacity:0; transition:all .25s; pointer-events:none; max-width:88%; text-align:center;}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+#confirmBar{position:absolute; left:50%; bottom:10px; transform:translateX(-50%); z-index:8; background:var(--paper); border:2px solid var(--accent2); border-radius:12px; padding:8px 10px; display:none; gap:8px; align-items:center; box-shadow:0 4px 18px rgba(0,0,0,.45); max-width:94%;}
+#confirmBar.show{display:flex;}
+#confirmBar .txt{font-size:12.5px; line-height:1.35;}
+#confirmBtn{background:var(--accent); color:#fff; font-size:14px; padding:9px 14px; font-weight:700;}
+#cancelBtn{background:#d8c9a8; color:var(--ink); font-size:14px; padding:9px 12px;}
+/* ---------- panel ---------- */
+#panel{flex:0 0 auto; background:var(--paper); border-top:3px solid var(--accent2); height:37%; min-height:170px; display:flex; flex-direction:column; padding-bottom:var(--safe-b);}
+#tabs{display:flex; gap:4px; padding:6px 8px 0;}
+.tab{flex:1; background:var(--paper2); color:var(--ink); font-size:13.5px; padding:9px 2px; border-radius:9px 9px 0 0; font-weight:600; min-height:40px;}
+.tab.on{background:#fffaf0; box-shadow:inset 0 2px 0 var(--accent);}
+#tabContent{flex:1; overflow-y:auto; padding:8px 10px 10px; background:#fffaf0; -webkit-overflow-scrolling:touch;}
+h3.sec{font-family:Georgia,serif; font-size:13px; color:var(--accent2); margin:10px 0 5px; letter-spacing:.4px;}
+h3.sec:first-child{margin-top:0;}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:6px;}
+.pal{display:flex; flex-direction:column; align-items:flex-start; gap:1px; background:#fdf6e3; border:1.5px solid #d9c9a3; border-radius:10px; padding:7px 8px; text-align:left; min-height:52px;}
+.pal .nm{font-size:12.5px; font-weight:700; line-height:1.15;}
+.pal .pr{font-size:11.5px; color:var(--accent2); font-weight:700;}
+.pal .lk{font-size:10.5px; color:var(--mut);}
+.pal.sel{border-color:var(--accent); background:#fbe9d9; box-shadow:0 0 0 1.5px var(--accent);}
+.pal:disabled{opacity:.45;}
+.row{display:flex; align-items:center; gap:8px; padding:6px 4px; border-bottom:1px solid #eee0c2; font-size:13px;}
+.row .grow{flex:1;}
+.row .sub{font-size:11px; color:var(--mut);}
+.act{background:var(--accent); color:#fff; font-size:12.5px; padding:8px 12px; font-weight:700; min-height:38px;}
+.act.alt{background:var(--accent2);}
+.act.ghost{background:#e3d5b3; color:var(--ink);}
+.act:disabled{opacity:.4;}
+.bar{height:7px; background:#e8dcbc; border-radius:4px; overflow:hidden; margin-top:3px;}
+.bar i{display:block; height:100%; background:var(--good); border-radius:4px;}
+.kv{display:flex; gap:14px; flex-wrap:wrap; font-size:13px; margin:4px 0;}
+.kv b{color:var(--accent2);}
+.tag{display:inline-block; background:#efe3c2; border-radius:9px; padding:1px 7px; font-size:11px; margin:1px 2px 1px 0;}
+.tag.good{background:#d9e8cf;} .tag.bad{background:#f3cfc4;}
+p.note{font-size:12px; color:var(--mut); line-height:1.45; margin:4px 0;}
+.obj{font-size:12.5px; padding:3px 0;}
+.obj.done{color:var(--good); text-decoration:line-through;}
+/* ---------- overlays ---------- */
+.overlay{position:fixed; inset:0; background:rgba(20,12,6,.72); z-index:50; display:none; padding:10px; overflow-y:auto;}
+.overlay.show{display:flex;}
+.card{background:var(--paper); border-radius:16px; padding:14px 16px; max-width:430px; width:100%; margin:auto; box-shadow:0 10px 40px rgba(0,0,0,.5); border-top:6px solid var(--accent);}
+.card h2{font-family:Georgia,serif; font-size:19px; margin-bottom:5px; color:var(--cedar);}
+.card h4{font-family:Georgia,serif; font-size:13.5px; margin:9px 0 2px; color:var(--accent2);}
+.card p,.card li{font-size:12.8px; line-height:1.42;}
+.card ol,.card ul{margin-left:17px;}
+.card .big{display:block; width:100%; margin-top:11px; background:var(--accent); color:#fff; font-size:15.5px; padding:12px; font-weight:700; border-radius:10px;}
+.card .score{font-size:34px; font-family:Georgia,serif; color:var(--accent); text-align:center; margin:8px 0;}
+@media (orientation:landscape) and (max-height:520px){
+  #app{flex-direction:row; flex-wrap:wrap;}
+  #hud{flex:1 1 100%;}
+  #stage{flex:1 1 58%; height:calc(100% - 46px);}
+  #panel{flex:1 1 42%; height:calc(100% - 46px); border-top:none; border-left:3px solid var(--accent2);}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div class="title">Hot Springs <small>ONSEN INN</small></div>
+    <div class="stat"><span class="lab">Cash</span> <b id="hCash">$0</b></div>
+    <div class="stat"><span class="lab">Date</span> <b id="hDate">—</b></div>
+    <div class="stat"><span class="lab">Fame</span> <b id="hPop">15</b></div>
+    <div class="stat"><span class="lab">In inn</span> <b id="hGuests">0</b></div>
+    <div id="controls">
+      <button class="cbtn" id="spd0" title="Pause">❚❚</button>
+      <button class="cbtn on" id="spd1" title="Play">▶</button>
+      <button class="cbtn" id="spd3" title="Fast">⏩</button>
+      <button class="cbtn" id="endDayBtn" title="End day">🌙 End Day</button>
+      <button class="cbtn" id="sndBtn" title="Sound on/off">🔊</button>
+      <button class="cbtn" id="helpBtn" title="Help">?</button>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="grain"></div>
+    <div id="hint"></div>
+    <div id="confirmBar">
+      <div class="txt" id="confirmTxt"></div>
+      <button id="confirmBtn">Build</button>
+      <button id="cancelBtn">Cancel</button>
+    </div>
+    <div id="toast"></div>
+  </div>
+  <div id="panel">
+    <div id="tabs">
+      <button class="tab on" data-tab="build">🔨 Build</button>
+      <button class="tab" data-tab="info">🏮 Info</button>
+      <button class="tab" data-tab="store">🛒 Store</button>
+      <button class="tab" data-tab="guests">🧳 Guests</button>
+      <button class="tab" data-tab="inn">📖 Inn</button>
+    </div>
+    <div id="tabContent"></div>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay">
+  <div class="card">
+    <h2>Welcome to your onsen inn ♨</h2>
+    <p>You're kneeling at the edge of your own little hot-spring inn. Slide rooms, baths and pine trees around the garden until the place <i>clicks</i> for the guests wandering it.</p>
+    <h4>Your first day</h4>
+    <ol>
+      <li><b>Build tab:</b> pick a Tatami Room, tap a garden tile, tap <b>Build</b>.</li>
+      <li>Guests arrive late morning, wander to the baths and facilities, pay for what they enjoy, and sleep in rooms.</li>
+      <li>Plant <b>decorations</b> near facilities — nearby scenery makes them more popular <i>and</i> pricier. Nothing gives scenery in winter.</li>
+      <li>Press <b>End Day</b> (or let the clock run) to collect the day and pay upkeep.</li>
+    </ol>
+    <h4>The deep game</h4>
+    <ul>
+      <li><b>Combos:</b> certain neighbours charm certain guests (a massage chair by a tatami room; karaoke by a bedroom — not so much).</li>
+      <li><b>Bath effects:</b> surround a bath with the right facilities and trees and the water itself changes. Recipes are hinted in each bath's Info.</li>
+      <li><b>Guests → Investments:</b> please a guest type enough (30 fame with them) and, from Year 1 Month 11, they open an investment that grows your inn.</li>
+      <li><b>Guides:</b> enter in the Inn tab; results land in Months 3 &amp; 9. <b>Golden Week</b> floods you every Month 5.</li>
+      <li>There is <b>no move tool</b> — like the old inn-keepers, you demolish and rebuild. Demolish is in Info.</li>
+    </ul>
+    <button class="big" id="helpClose">Start tending the inn</button>
+  </div>
+</div>
+
+<div class="overlay" id="scoreOverlay">
+  <div class="card">
+    <h2>Fifteen Years of Steam</h2>
+    <p>Your inn has been judged for its first era. Here is what the garden earned:</p>
+    <div class="score" id="scorePts">0</div>
+    <p id="scoreDetail"></p>
+    <p>The water keeps flowing — play on as long as you like.</p>
+    <button class="big" id="scoreClose">Keep tending</button>
+  </div>
+</div>
+
+<script src="sim.js"></script>
+<script>
+'use strict';
+const S = window.HotSpringsSim;
+const SAVE_KEY='hot-springs-save-v1', HELP_KEY='hot-springs-help-seen', SND_KEY='hot-springs-sound';
+/* ================= AUDIO — three helpers, one bus, one CONFIG ================= */
+const CONFIG={root:220, scale:[0,2,4,7,9,12,14,16,19,21], wave:'triangle'};
+let AC=null, bus=null, soundOn = localStorage.getItem(SND_KEY)!=='off';
+function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); bus=AC.createGain(); bus.gain.value=0.5; bus.connect(AC.destination); AC.onstatechange=()=>{ if(AC.state==='interrupted') AC.resume(); }; }catch(e){} } if(AC&&AC.state==='suspended') AC.resume(); return AC; }
+function tone(semi, dur, opt){ if(!soundOn||!audio())return; opt=opt||{}; const t=AC.currentTime+(opt.delay||0);
+  const f=CONFIG.root*Math.pow(2,(semi+(opt.jitter? (Math.random()*2-1)*0.02:0))/12);
+  const o=AC.createOscillator(), g=AC.createGain(); o.type=opt.wave||CONFIG.wave; o.frequency.setValueAtTime(opt.from? CONFIG.root*Math.pow(2,opt.from/12):f, t);
+  if(opt.slideTo!==undefined) o.frequency.exponentialRampToValueAtTime(CONFIG.root*Math.pow(2,opt.slideTo/12), t+dur);
+  else if(opt.from) o.frequency.exponentialRampToValueAtTime(f, t+dur*0.7);
+  const v=opt.gain||0.16; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t+dur+0.05); }
+function noiseHit(dur, freq, opt){ if(!soundOn||!audio())return; opt=opt||{}; const t=AC.currentTime+(opt.delay||0);
+  const len=Math.max(1,(dur*AC.sampleRate)|0), buf=AC.createBuffer(1,len,AC.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=AC.createBufferSource(); src.buffer=buf;
+  const fl=AC.createBiquadFilter(); fl.type=opt.type||'bandpass'; fl.frequency.value=freq; fl.Q.value=opt.q||0.9;
+  const g=AC.createGain(); g.gain.value=opt.gain||0.2;
+  src.connect(fl); fl.connect(g); g.connect(bus); src.start(t); }
+function modes(notes, step, dur, opt){ notes.forEach((n,i)=> tone(n, dur||0.34, Object.assign({},opt||{},{delay:i*(step||0.11)}))); }
+const SFX={
+  click(){ tone(24,0.06,{gain:0.05}); },
+  place(){ noiseHit(0.09,700,{gain:0.22}); tone(-5,0.13,{gain:0.13}); },            // wood knock
+  plant(){ noiseHit(0.16,2400,{gain:0.10,type:'highpass'}); tone(7,0.16,{gain:0.07}); }, // leaves + soft tone
+  demolish(){ noiseHit(0.22,300,{gain:0.26,type:'lowpass'}); tone(-12,0.2,{gain:0.10,slideTo:-19}); },
+  denied(){ tone(-2,0.18,{gain:0.10,from:2,slideTo:-6}); },                          // short, falling, low
+  cash(){ tone(19,0.10,{gain:0.10}); tone(24,0.16,{gain:0.10,delay:0.07}); },
+  splash(){ noiseHit(0.3,900,{gain:0.07,q:0.6}); },
+  bell(){ tone(28,0.9,{gain:0.10,wave:'sine'}); tone(35,0.7,{gain:0.05,wave:'sine',delay:0.02}); },
+  fanfare(){ modes([0,4,7,12,16,19,24],0.12,0.4,{gain:0.13}); },
+  pop(){ tone(16,0.09,{gain:0.09}); },
+};
+/* Silent-switch decision: iOS mutes WebAudio under the hardware silent switch
+   (default ambient behaviour). We accept that — sound is garnish, the inn is
+   fully playable silent, and the 🔊 toggle is the player's own control. */
+/* ================= STATE ================= */
+let state=null;
+function freshState(){ return S.newGame((Date.now()%90000)+7); }
+function save(){ try{ localStorage.setItem(SAVE_KEY, S.serialize(state)); }catch(e){} }
+function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const s=S.deserialize(raw); if(s) return s; } }catch(e){} return freshState(); }
+state = load();
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+let tool={mode:'inspect'}, pending=null, selectedId=null, curTab='build';
+let speed=1, lastDateKey='', cashAtDayStart=state.cash, scoreShown=!!state.ended;
+let knownCombos=new Set(state.discoveredCombos), knownWins=Object.keys(state.guideWins||{}), knownInvestments=new Set(Object.keys(state.investments||{}));
+</script>
+<script>
+/* ================= RENDERING ================= */
+const cv=document.getElementById('game'), ctx=cv.getContext('2d');
+const staticCv=document.createElement('canvas'), sctx=staticCv.getContext('2d');
+let view={tile:32, ox:0, oy:0, w:0, h:0, dpr:1};
+function isNight(){ return state.time.hour>=18||state.time.hour<6; }
+function season(){ return S.seasonOf(state.time.month); }
+const SEASON_GROUND={spring:['#7d9b5e','#77955c'],summer:['#679052','#628a4e'],autumn:['#8a8f52','#868c50'],winter:['#b7c3b8','#aebbb0']};
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect(); view.dpr=Math.min(2,window.devicePixelRatio||1);
+  view.w=r.width; view.h=r.height;
+  cv.width=Math.round(r.width*view.dpr); cv.height=Math.round(r.height*view.dpr);
+  staticCv.width=cv.width; staticCv.height=cv.height;
+  view.tile=Math.max(18, Math.floor(Math.min(r.width/state.width, r.height/state.height)));
+  view.ox=Math.round((r.width-view.tile*state.width)/2); view.oy=Math.round((r.height-view.tile*state.height)/2);
+  drawStatic();
+}
+function tileXY(px,py){ const r=cv.getBoundingClientRect(); const x=Math.floor((px-r.left-view.ox)/view.tile), y=Math.floor((py-r.top-view.oy)/view.tile);
+  if(x<0||y<0||x>=state.width||y>=state.height) return null; return{x,y}; }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function shadow(c,cx,cy,w){ c.fillStyle='rgba(20,15,5,0.30)'; c.beginPath(); c.ellipse(cx,cy,w,w*0.34,0,0,Math.PI*2); c.fill(); }
+const FAC_STYLE={
+ tatami_room:{base:'#e8dcc0',trim:'#7a9a52',label:'Tatami'}, western_room:{base:'#cfd6dd',trim:'#5a7086',label:'Western'},
+ vip_room:{base:'#d9c6e8',trim:'#8a6d1f',label:'VIP'}, bath_m:{base:'#7fb2c9',trim:'#2c5f7c',label:'Bath ♂'},
+ bath_f:{base:'#e3a7b8',trim:'#8c4358',label:'Bath ♀'}, large_bath_m:{base:'#6fa8c4',trim:'#2c5f7c',label:'Lg Bath ♂'},
+ large_bath_f:{base:'#dda0b4',trim:'#8c4358',label:'Lg Bath ♀'}, vending:{base:'#c44536',trim:'#f0e6da',label:'Vend'},
+ massage_chair:{base:'#a97c50',trim:'#6d4a2c',label:'Massage'}, reception:{base:'#c9a86a',trim:'#7c5f2c',label:'Reception'},
+ restaurant:{base:'#e0a458',trim:'#a5542c',label:'Restaurant'}, souvenir:{base:'#6fb3a5',trim:'#2f6f62',label:'Souvenir'},
+ pachinko:{base:'#9a7fc9',trim:'#5e4390',label:'Pachinko'}, arcade:{base:'#4a4a72',trim:'#c9c94a',label:'Arcade'},
+ reading_room:{base:'#b09a72',trim:'#6d5636',label:'Reading'}, salon:{base:'#e8b7cc',trim:'#a55a7e',label:'Salon'},
+ cafe:{base:'#efe3c8',trim:'#8a6a42',label:'Café'}, fortuneteller:{base:'#5a548c',trim:'#d9c94a',label:'Fortune'},
+ ping_pong:{base:'#5e9a6a',trim:'#f0f0e6',label:'Ping Pong'}, tea_room:{base:'#a9bd8a',trim:'#5f7a42',label:'Tea Room'},
+ karaoke:{base:'#c95e9a',trim:'#7e2f5e',label:'Karaoke'},
+};
+function drawStatic(){
+  const c=sctx, t=view.tile; c.setTransform(view.dpr,0,0,view.dpr,0,0); c.clearRect(0,0,view.w,view.h);
+  const gx=view.ox, gy=view.oy, gw=t*state.width, gh=t*state.height;
+  // surroundings: the wooded valley beyond the plot — scattered pines and stones
+  // (deterministic hash placement, so the valley never flickers between redraws)
+  c.fillStyle = season()==='winter' ? '#93a495' : '#2f4529'; c.fillRect(0,0,view.w,view.h);
+  const hash=(a,b)=>{ let h=Math.sin(a*127.1+b*311.7)*43758.5453; return h-Math.floor(h); };
+  for(let i=0;i<34;i++){
+    const vx=hash(i,1)*view.w, vy=hash(i,2)*view.h;
+    if(vx>gx-16&&vx<gx+gw+16&&vy>gy-16&&vy<gy+gh+16) continue;
+    const s=0.7+hash(i,3)*0.7;
+    if(i%5===4){ c.fillStyle= season()==='winter' ? '#a9b4a9':'#5a6b52'; c.beginPath(); c.ellipse(vx,vy,7*s,5*s,0,0,7); c.fill(); continue; }
+    c.fillStyle='rgba(15,25,12,0.35)'; c.beginPath(); c.ellipse(vx,vy+13*s,8*s,3*s,0,0,7); c.fill();
+    c.fillStyle= season()==='winter' ? '#476b4c' : '#24401f';
+    for(let k=0;k<3;k++){ const w=(15-k*3.4)*s, yy=vy+(k*7-12)*s; c.beginPath(); c.moveTo(vx-w,yy+9*s); c.lineTo(vx,yy); c.lineTo(vx+w,yy+9*s); c.closePath(); c.fill(); }
+    if(season()==='winter'){ c.fillStyle='rgba(255,255,255,0.8)'; c.beginPath(); c.moveTo(vx-3.4*s,vy-10.4*s); c.lineTo(vx,vy-13*s); c.lineTo(vx+3.4*s,vy-10.4*s); c.closePath(); c.fill(); }
+  }
+  // wooden deck border (the tatami edge you kneel on)
+  c.fillStyle='#6d4c2f'; c.fillRect(gx-7,gy-7,gw+14,gh+14);
+  c.fillStyle='#7d5a38'; c.fillRect(gx-4,gy-4,gw+8,gh+8);
+  const g=SEASON_GROUND[season()];
+  for(let y=0;y<state.height;y++)for(let x=0;x<state.width;x++){
+    c.fillStyle=g[(x+y)%2]; c.fillRect(gx+x*t,gy+y*t,t,t);
+    if(season()!=='winter' && ((x*7+y*13)%9===0)){ c.fillStyle='rgba(255,255,255,0.05)'; c.fillRect(gx+x*t+t*0.2,gy+y*t+t*0.55,t*0.22,t*0.08); }
+    if(season()==='winter' && ((x*11+y*7)%6===0)){ c.fillStyle='rgba(255,255,255,0.5)'; c.fillRect(gx+x*t+t*0.18,gy+y*t+t*0.3,t*0.3,t*0.1); c.fillRect(gx+x*t+t*0.55,gy+y*t+t*0.66,t*0.22,t*0.08); }
+  }
+  // entrance path at bottom centre
+  const ex=gx+Math.floor(state.width/2)*t;
+  c.fillStyle= season()==='winter' ? '#b9beb2' : '#c9b58c'; c.fillRect(ex,gy+gh-4,t,10);
+  // inner depth line where the deck meets the garden
+  c.strokeStyle='rgba(20,12,4,0.28)'; c.lineWidth=2; c.strokeRect(gx+1,gy+1,gw-2,gh-2);
+  // decorations first, then facilities
+  for(const d of state.decorations) drawDecor(c,d,t,gx,gy);
+  for(const f of state.facilities) drawFacility(c,f,t,gx,gy);
+  // entrance marker
+  c.fillStyle='#c8402a'; c.fillRect(ex+t*0.15,gy+gh-3,t*0.7,3);
+}
+function drawDecor(c,d,t,gx,gy){
+  const x=gx+d.x*t, y=gy+d.y*t, cx=x+t/2, cy=y+t/2, sn=season();
+  if(d.type==='pond'){ c.fillStyle='#5e93b5'; c.beginPath(); c.ellipse(cx,cy,t*0.46,t*0.34,0,0,Math.PI*2); c.fill();
+    c.fillStyle='rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(cx-t*0.14,cy-t*0.1,t*0.16,t*0.07,-0.5,0,Math.PI*2); c.fill(); return; }
+  shadow(c,cx,y+t*0.86,t*0.30);
+  switch(d.type){
+    case 'pine': c.fillStyle='#6d4a2c'; c.fillRect(cx-1.5,y+t*0.55,3,t*0.34);
+      c.fillStyle= sn==='winter' ? '#5e7d5e':'#3f6d3a'; for(let i=0;i<3;i++){ const w=t*(0.42-i*0.09), yy=y+t*(0.12+i*0.2); c.beginPath(); c.moveTo(cx-w,yy+t*0.24); c.lineTo(cx,yy); c.lineTo(cx+w,yy+t*0.24); c.closePath(); c.fill(); }
+      if(sn==='winter'){ c.fillStyle='rgba(255,255,255,0.75)'; c.beginPath(); c.moveTo(cx-t*0.13,y+t*0.14); c.lineTo(cx,y+t*0.04); c.lineTo(cx+t*0.13,y+t*0.14); c.closePath(); c.fill(); } break;
+    case 'hydrangea': c.fillStyle='#4a7c43'; rr(c,x+t*0.14,y+t*0.34,t*0.72,t*0.52,6); c.fill();
+      c.fillStyle= sn==='summer' ? '#8a7fc9' : '#6d9a62'; for(let i=0;i<5;i++){ c.beginPath(); c.arc(x+t*(0.26+ (i%3)*0.22), y+t*(0.42+((i/3)|0)*0.24), t*0.09,0,7); c.fill(); } break;
+    case 'stone': c.fillStyle='#8d8d84'; c.beginPath(); c.ellipse(cx,cy+t*0.08,t*0.32,t*0.24,0,0,7); c.fill();
+      c.fillStyle='#a9a99e'; c.beginPath(); c.ellipse(cx-t*0.08,cy,t*0.18,t*0.12,-0.4,0,7); c.fill(); break;
+    case 'azalea': c.fillStyle='#527a3e'; rr(c,x+t*0.12,y+t*0.32,t*0.76,t*0.54,7); c.fill();
+      c.fillStyle= sn==='spring' ? '#e88bb0' : (sn==='winter'?'#5d7a52':'#c96d8f'); for(let i=0;i<6;i++){ c.beginPath(); c.arc(x+t*(0.24+(i%3)*0.24), y+t*(0.44+((i/3)|0)*0.22), t*0.085,0,7); c.fill(); } break;
+    case 'lantern': c.fillStyle='#5d5648'; c.fillRect(cx-1.5,y+t*0.3,3,t*0.56);
+      c.fillStyle='#8d8574'; rr(c,x+t*0.26,y+t*0.12,t*0.48,t*0.3,3); c.fill();
+      c.fillStyle= isNight() ? '#ffd98a' : '#e8ddba'; rr(c,x+t*0.33,y+t*0.17,t*0.34,t*0.2,2); c.fill(); break;
+    case 'bamboo': c.fillStyle='#4a7c43'; for(let i=-1;i<=1;i++){ c.fillRect(cx+i*t*0.18-1.5,y+t*0.1,3,t*0.78); c.fillStyle='#5d9a52'; c.fillRect(cx+i*t*0.18-1.5,y+t*0.3,3,2);} 
+      c.fillStyle='#3f6d3a'; c.beginPath(); c.ellipse(cx+t*0.2,y+t*0.16,t*0.16,t*0.07,0.6,0,7); c.fill(); break;
+    case 'plum': c.fillStyle='#5d4030'; c.fillRect(cx-2,y+t*0.4,4,t*0.46); c.save(); c.translate(cx,cy-t*0.08); c.rotate(-0.4); c.fillRect(-1.5,-t*0.3,3,t*0.34); c.restore();
+      c.fillStyle= sn==='spring' ? '#f2b8d0' : '#7a9a5e'; for(let i=0;i<5;i++){ c.beginPath(); c.arc(cx+Math.sin(i*2.4)*t*0.24, cy-t*0.16+Math.cos(i*1.7)*t*0.13, t*0.09,0,7); c.fill(); } break;
+    case 'maple': c.fillStyle='#6d4a2c'; c.fillRect(cx-2,y+t*0.5,4,t*0.38);
+      c.fillStyle= sn==='autumn' ? '#c96a2e' : (sn==='winter'?'#8a7a68':'#7a9a4e'); c.beginPath(); c.arc(cx,cy-t*0.05,t*0.34,0,7); c.fill();
+      c.fillStyle= sn==='autumn' ? '#e09a3e' : 'rgba(255,255,255,0.12)'; c.beginPath(); c.arc(cx-t*0.1,cy-t*0.14,t*0.19,0,7); c.fill(); break;
+  }
+}
+function drawFacility(c,f,t,gx,gy){
+  const x=gx+f.x*t, y=gy+f.y*t, st=FAC_STYLE[f.type]||{base:'#ccc',trim:'#666',label:f.type};
+  shadow(c,x+t/2,y+t*0.9,t*0.42);
+  const def=S.FACILITIES[f.type];
+  if(def.kind==='bath'){
+    rr(c,x+2,y+3,t-4,t-5,7); c.fillStyle='#8d8574'; c.fill();
+    rr(c,x+4.5,y+5.5,t-9,t-10,6); c.fillStyle= f.type.includes('_f')||f.type==='bath_f' ? '#a8cade' : '#8fc3dd'; c.fill();
+    c.fillStyle='rgba(255,255,255,0.5)'; c.beginPath(); c.ellipse(x+t*0.36,y+t*0.36,t*0.17,t*0.06,-0.4,0,7); c.fill();
+    c.fillStyle=st.trim; c.fillRect(x+2,y+3,t-4,4);
+    if(f.milk){ c.fillStyle='rgba(255,252,240,0.55)'; rr(c,x+6,y+8,t-12,t-13,5); c.fill(); }
+  } else if(def.kind==='room'){
+    rr(c,x+2,y+3,t-4,t-5,4); c.fillStyle=st.trim; c.fill();
+    rr(c,x+4,y+8,t-8,t-11,3); c.fillStyle=st.base; c.fill();
+    c.strokeStyle='rgba(90,70,40,0.35)'; c.lineWidth=1; c.beginPath(); c.moveTo(x+t/2,y+9); c.lineTo(x+t/2,y+t-4); c.stroke();
+    if(f.type==='vip_room'){ c.fillStyle='#d9a82e'; c.fillRect(x+t*0.3,y+3,t*0.4,3); }
+  } else {
+    rr(c,x+2.5,y+4,t-5,t-7,4); c.fillStyle=st.base; c.fill();
+    c.fillStyle=st.trim; c.fillRect(x+2.5,y+4,t-5,5);
+    c.fillStyle='rgba(255,255,255,0.35)'; c.fillRect(x+5,y+13,Math.max(3,t-14),3);
+    if(f.type==='vending'){ c.fillStyle='#f0e6da'; c.fillRect(x+t*0.55,y+11,4,t-18); }
+    if(f.type==='restaurant'){ c.fillStyle='#c44536'; for(let i=0;i<3;i++) c.fillRect(x+4+i*(t-8)/3,y+9,(t-8)/3,3); }
+    if(f.type==='ping_pong'){ c.fillStyle='#f0f0e6'; c.fillRect(x+t/2-0.5,y+10,1,t-16); }
+    if(f.type==='reception'){ c.fillStyle='#ffd98a'; c.beginPath(); c.arc(x+t/2,y+t*0.52,2.6,0,7); c.fill(); }
+    if(f.type==='karaoke'){ c.fillStyle='#fff'; c.beginPath(); c.arc(x+t*0.68,y+t*0.4,2.4,0,7); c.fill(); }
+  }
+  // label (static layer only — drawn once per layout, not per frame)
+  c.font='600 '+Math.max(8,Math.min(10,t*0.26))+'px -apple-system,sans-serif'; c.textAlign='center';
+  c.fillStyle='rgba(30,20,10,0.78)'; c.fillText(st.label, x+t/2, y+t-3.5);
+}
+/* ---- dynamic layer: guests, steam, night ---- */
+const steamPool=[]; for(let i=0;i<26;i++) steamPool.push({x:0,y:0,life:Math.random(),bath:null});
+let VGuests=[], spawnLeft=0, spawnTimer=0, dayQuota=0;
+const GROUP_COLORS={youth_m:['#e0b34a','#4a7cc9'],youth_f:['#e88bb0','#c95e7e'],adult_m:['#7a9a52','#4a5d8a'],adult_f:['#c96a4a','#8a4a6d'],senior_m:['#cfc8b8','#7a7568'],senior_f:['#b8a8c9','#8a7a9a'],group:['#6fb3a5','#c9a86a']};
+function freeTileNear(f){ const opts=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+  for(const[dx,dy]of opts){ const x=f.x+dx,y=f.y+dy; if(x>=0&&y>=0&&x<state.width&&y<state.height) return{x,y}; } return{x:f.x,y:f.y}; }
+function entranceTile(){ return{x:Math.floor(state.width/2), y:state.height-1}; }
+function computeQuota(){ const rooms=state.facilities.filter(f=>S.FACILITIES[f.type].kind==='room').length;
+  let q=Math.max(1,Math.floor(state.innPopularity/10)+1); if(state.time.month===5)q*=3; return Math.min(q,Math.max(1,rooms*4)); }
+function planDay(){ dayQuota=computeQuota(); spawnLeft=dayQuota; VGuests=[]; spawnTimer=0; }
+function spawnGuest(dayVisitor){
+  const unlocked=Object.keys(S.TARGETS).filter(id=>state.targets[id].unlocked); if(!unlocked.length)return;
+  const tid=unlocked[(Math.random()*unlocked.length)|0], grp=S.TARGETS[tid].group;
+  const e=entranceTile();
+  const wants = dayVisitor? (Math.random()<0.5?[grp.endsWith('_f')?'bath_f':'bath_m']:['souvenir']) : S.routineFor(tid);
+  const mk=(off)=>({tid,grp,x:e.x+off,y:e.y,tx:e.x+off,ty:e.y,wants:wants.slice(),wi:-1,phase:'walk',timer:0,speed:0.9+Math.random()*0.8,bob:Math.random()*7,dayVisitor:!!dayVisitor,pauseSeed:Math.random()});
+  VGuests.push(mk(0)); if(grp==='group'&&!dayVisitor) VGuests.push(mk(0.45));
+}
+function guestNext(g){
+  g.wi++;
+  if(g.wi>=g.wants.length){ // done: day visitors leave, stayers go sleep in a room
+    if(g.dayVisitor){ g.phase='leave'; const e=entranceTile(); g.tx=e.x; g.ty=e.y; return; }
+    const rooms=state.facilities.filter(f=>S.FACILITIES[f.type].kind==='room');
+    if(rooms.length){ const r=rooms[(Math.random()*rooms.length)|0]; const t=freeTileNear(r); g.tx=t.x; g.ty=t.y; g.phase='toSleep'; return; }
+    g.phase='leave'; const e=entranceTile(); g.tx=e.x; g.ty=e.y; return;
+  }
+  const want=g.wants[g.wi];
+  const cands=state.facilities.filter(f=> want==='tatami_room'? S.FACILITIES[f.type].kind==='room' : f.type===want || (want.startsWith('bath')&&S.FACILITIES[f.type].kind==='bath'&&((want==='bath_f')===(f.type==='bath_f'||f.type==='large_bath_f'))));
+  if(!cands.length){ guestNext(g); return; }
+  const f=cands[(Math.random()*cands.length)|0]; g.at=f; const t=(S.FACILITIES[f.type].kind==='bath'||S.FACILITIES[f.type].kind==='room')?{x:f.x,y:f.y}:freeTileNear(f);
+  g.tx=t.x; g.ty=t.y; g.phase='walk';
+}
+function updateGuests(dt){
+  // spawning through the late morning / afternoon
+  if(spawnLeft>0 && state.time.hour>=10 && state.time.hour<=17){ spawnTimer-=dt; if(spawnTimer<=0){ spawnGuest(false); spawnLeft--; if(Math.random()<0.35) spawnGuest(true); spawnTimer=0.7+Math.random()*1.6; } }
+  for(const g of VGuests){
+    g.bob+=dt*6;
+    if(g.phase==='walk'||g.phase==='toSleep'||g.phase==='leave'){
+      const dx=g.tx-g.x, dy=g.ty-g.y, d=Math.abs(dx)+Math.abs(dy);
+      if(d<0.06){ g.x=g.tx; g.y=g.ty;
+        if(g.phase==='walk'){ g.phase='use'; g.timer=(g.at&&S.FACILITIES[g.at.type].kind==='bath')? 2.6+Math.random()*2.4 : 1.4+Math.random()*2.2;
+          if(g.at&&S.FACILITIES[g.at.type].kind==='bath'&&Math.random()<0.5) SFX.splash(); }
+        else if(g.phase==='toSleep'){ g.phase='sleep'; }
+        else if(g.phase==='leave'){ g.phase='gone'; }
+      } else { const step=g.speed*dt; if(Math.abs(dx)>0.05) g.x+=Math.sign(dx)*Math.min(step,Math.abs(dx)); else g.y+=Math.sign(dy)*Math.min(step,Math.abs(dy)); }
+    } else if(g.phase==='use'){ g.timer-=dt; if(g.timer<=0) guestNext(g); }
+  }
+  VGuests=VGuests.filter(g=>g.phase!=='gone');
+  for(const g of VGuests) if(g.wi===-1&&g.phase==='walk'&&g.x===g.tx&&g.y===g.ty) guestNext(g);
+}
+function drawGuests(c){
+  const t=view.tile;
+  for(const g of VGuests){
+    const x=view.ox+g.x*t+t/2, y=view.oy+g.y*t+t/2+Math.sin(g.bob)*1.1;
+    shadow(c,x,view.oy+g.y*t+t*0.88,t*0.20);
+    const col=GROUP_COLORS[g.grp]||GROUP_COLORS.adult_m;
+    c.fillStyle=col[0]; rr(c,x-4.5,y-2,9,11,3.5); c.fill();           // yukata body
+    c.fillStyle=col[1]; c.fillRect(x-4.5,y+2.5,9,2);                  // belt
+    c.fillStyle='#f0c8a0'; c.beginPath(); c.arc(x,y-6,4.6,0,7); c.fill(); // head
+    c.fillStyle= g.grp.includes('_f')? '#4a3226' : '#33241a'; c.beginPath(); c.arc(x,y-7.4,4.4,Math.PI,Math.PI*2); c.fill(); // hair
+    if(g.grp.startsWith('senior')){ c.fillStyle='#e8e4da'; c.beginPath(); c.arc(x,y-7.6,4.2,Math.PI*1.15,Math.PI*1.85); c.fill(); }
+    if(g.phase==='use'&&g.at&&S.FACILITIES[g.at.type].kind==='bath'){ c.fillStyle='rgba(255,255,255,0.85)'; c.beginPath(); c.arc(x+7,y-13,2.6,0,7); c.arc(x+11,y-10,1.9,0,7); c.fill(); }
+    if(g.phase==='sleep'){ c.fillStyle='rgba(240,240,255,0.9)'; c.font='700 9px sans-serif'; c.textAlign='center'; c.fillText('z', x+8, y-12+Math.sin(g.bob*0.4)*1.5); }
+  }
+}
+let lastT=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.1,(ts-lastT)/1000||0); lastT=ts;
+  updateGuests(dt);
+  ctx.setTransform(view.dpr,0,0,view.dpr,0,0); ctx.clearRect(0,0,view.w,view.h);
+  ctx.drawImage(staticCv,0,0,view.w,view.h);
+  const t=view.tile;
+  // pending placement ghost + scenery preview
+  if(pending){
+    const px=view.ox+pending.x*t, py=view.oy+pending.y*t;
+    if(S.DECORATIONS[pending.type]){ // falloff highlight
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){ const fx=falloffLocal(dx,dy); if(fx<=0)continue;
+        ctx.fillStyle='rgba(255,217,138,'+(0.10+fx*0.25)+')'; ctx.fillRect(view.ox+(pending.x+dx)*t, view.oy+(pending.y+dy)*t, t, t); }
+    }
+    ctx.globalAlpha=0.65; ctx.fillStyle='#fff'; ctx.fillRect(px+2,py+2,t-4,t-4); ctx.globalAlpha=1;
+    ctx.strokeStyle='#c8402a'; ctx.lineWidth=2; ctx.strokeRect(px+1.5,py+1.5,t-3,t-3);
+  }
+  if(selectedId!=null){ const all=[...state.facilities,...state.decorations]; const o=all.find(o=>o.id===selectedId);
+    if(o){ ctx.strokeStyle='#ffd98a'; ctx.lineWidth=2; ctx.strokeRect(view.ox+o.x*t+1,view.oy+o.y*t+1,t-2,t-2); } }
+  // steam over baths
+  const baths=state.facilities.filter(f=>S.FACILITIES[f.type].kind==='bath');
+  if(baths.length){ ctx.fillStyle='rgba(255,255,255,0.30)';
+    for(const p of steamPool){ p.life+=dt*0.25; if(p.life>=1){ p.life=0; p.bath=baths[(Math.random()*baths.length)|0]; p.x=Math.random(); }
+      if(!p.bath)continue; const bx=view.ox+p.bath.x*t+t*(0.25+p.x*0.5), by=view.oy+p.bath.y*t+t*0.34-p.life*t*0.55;
+      ctx.globalAlpha=0.28*(1-p.life); ctx.beginPath(); ctx.arc(bx,by,2.5+p.life*5,0,7); ctx.fill(); } ctx.globalAlpha=1; }
+  drawGuests(ctx);
+  // night: cool wash + lantern pools of light
+  if(isNight()){
+    ctx.fillStyle='rgba(16,22,52,0.34)'; ctx.fillRect(view.ox-7,view.oy-7,state.width*t+14,state.height*t+14);
+    for(const d of state.decorations){ if(d.type!=='lantern')continue; const lx=view.ox+d.x*t+t/2, ly=view.oy+d.y*t+t/2;
+      const gr=ctx.createRadialGradient(lx,ly,2,lx,ly,t*1.7); gr.addColorStop(0,'rgba(255,205,110,0.50)'); gr.addColorStop(1,'rgba(255,205,110,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(lx,ly,t*1.7,0,7); ctx.fill(); }
+    for(const f of state.facilities){ const lx=view.ox+f.x*t+t/2, ly=view.oy+f.y*t+t/2;
+      const gr=ctx.createRadialGradient(lx,ly,1,lx,ly,t*0.9); gr.addColorStop(0,'rgba(255,225,160,0.20)'); gr.addColorStop(1,'rgba(255,225,160,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(lx,ly,t*0.9,0,7); ctx.fill(); }
+  }
+}
+function falloffLocal(dx,dy){ const a=Math.max(Math.abs(dx),Math.abs(dy)),b=Math.min(Math.abs(dx),Math.abs(dy));
+  if(a===0)return 0; if(a===1&&b===0)return 1; if(a===1&&b===1)return 0.5; if(a===2&&b===0)return 0.25; if(a===2&&b===1)return 0.125; if(a===2&&b===2)return 0.1; return 0; }
+requestAnimationFrame(frame);
+</script>
+<script>
+/* ================= UI / PANELS ================= */
+const $=id=>document.getElementById(id);
+const tabContent=$('tabContent');
+let toastTimer=null;
+function toast(msg,ms){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), ms||2600); }
+function dateKey(){ return state.time.year+'-'+state.time.month+'-'+state.time.day; }
+function renderHUD(){
+  $('hCash').textContent='$'+state.cash;
+  const hh=state.time.hour; $('hDate').textContent='Y'+state.time.year+' M'+state.time.month+' D'+state.time.day+' · '+(hh<10?'0':'')+hh+':00 '+({spring:'🌸',summer:'🌿',autumn:'🍁',winter:'❄'}[season()]);
+  $('hPop').textContent=state.innPopularity;
+  $('hGuests').textContent=VGuests.length;
+  const hint=$('hint');
+  if(state.facilities.length<=4) hint.textContent='👉 Build tab → pick a room or bath → tap the garden → Build';
+  else if(state.decorations.length<=3) hint.textContent='👉 Plant a decoration beside a bath — scenery raises its fame and price';
+  else if(state.stats.totalGuests===0) hint.textContent='👉 Guests arrive from 10:00. Let the clock run, or tap End Day';
+  else hint.textContent='';
+  hint.style.display=hint.textContent?'block':'none';
+}
+function checkEvents(){
+  for(const c of state.discoveredCombos){ if(!knownCombos.has(c)){ knownCombos.add(c); toast('✨ Combo discovered: '+c.replace(/_/g,' ')+' + '+c.split('+')[1].replace(/_/g,' ')); SFX.pop(); } }
+  for(const w of Object.keys(state.guideWins)){ if(!knownWins.includes(w)){ knownWins.push(w); toast('🏆 You won the '+S.GUIDES[w].name+' guide! +$'+S.GUIDES[w].cash+' and a seed'); SFX.fanfare(); } }
+  for(const id of Object.keys(state.investments)){ if(!knownInvestments.has(id)){ knownInvestments.add(id);
+    const st=state.investments[id], inv=S.INVESTMENTS[id];
+    if(st==='passed'){ toast('🎉 Special guest loved it — '+inv.name+' complete!'); SFX.bell(); }
+    else if(st==='failed'){ toast('💦 The special guest left unimpressed ('+inv.name+'). The inn keeps its dignity.'); }
+    else toast('✅ Investment complete: '+inv.name); } }
+}
+let prevTotIncome=state.stats.totalIncome, prevTotGuests=state.stats.totalGuests;
+function onRollover(){
+  const inc=state.stats.totalIncome-prevTotIncome, g=state.stats.totalGuests-prevTotGuests;
+  prevTotIncome=state.stats.totalIncome; prevTotGuests=state.stats.totalGuests;
+  if(g>0){ toast('🌅 A new day — '+g+' guests yesterday, +$'+inc+' taken'); if(inc>0)SFX.cash(); }
+  checkEvents();
+  if(state.ended&&!scoreShown){ scoreShown=true;
+    $('scorePts').textContent=state.clearPoints+' pts';
+    $('scoreDetail').textContent='Guests welcomed: '+state.stats.totalGuests+' · Lifetime takings: $'+state.stats.totalIncome+' · Guest types unlocked: '+Object.values(state.targets).filter(t=>t.unlocked).length+' of '+Object.keys(S.TARGETS).length+' · Combos found: '+state.discoveredCombos.length;
+    $('scoreOverlay').classList.add('show'); SFX.fanfare();
+  }
+  planDay(); drawStatic(); save();
+}
+function advanceOneHour(){
+  const before=dateKey(), wasNight=isNight();
+  S.advanceHour(state);
+  if(dateKey()!==before) onRollover();
+  if(isNight()!==wasNight) drawStatic();
+  renderHUD();
+}
+setInterval(()=>{ if(speed===0)return; for(let i=0;i<speed;i++) advanceOneHour(); if(curTab==='inn'||curTab==='guests') renderPanel(); }, 950);
+function endDay(){ audio(); const k=dateKey(); let guard=0; while(dateKey()===k&&guard++<30) advanceOneHour(); SFX.bell(); }
+function refreshAll(){ renderHUD(); renderPanel(); }
+/* ---------- Build tab ---------- */
+function objectivesHTML(){
+  const o1=state.facilities.length>4, o2=state.decorations.length>3, o3=state.stats.totalGuests>0;
+  return '<h3 class="sec">FIRST STEPS</h3><div class="obj'+(o1?' done':'')+'">'+(o1?'☑':'☐')+' Build something new</div>'
+    +'<div class="obj'+(o2?' done':'')+'">'+(o2?'☑':'☐')+' Plant a decoration near a facility</div>'
+    +'<div class="obj'+(o3?' done':'')+'">'+(o3?'☑':'☐')+' Welcome your first guests (from 10:00)</div>';
+}
+function renderBuild(){
+  let h=objectivesHTML()+'<h3 class="sec">TOOLS</h3><div class="grid">'
+    +'<button class="pal'+(tool.mode==='inspect'?' sel':'')+'" data-tool="inspect"><span class="nm">👀 Look</span><span class="lk">tap anything to inspect it</span></button>'
+    +'<button class="pal'+(tool.mode==='demolish'?' sel':'')+'" data-tool="demolish"><span class="nm">⛏ Demolish</span><span class="lk">tap a tile to remove (no refund)</span></button></div>';
+  h+='<h3 class="sec">FACILITIES</h3><div class="grid">';
+  for(const[id,f]of Object.entries(S.FACILITIES)){
+    const locked=f.locked&&!S.isUnlocked(state,id);
+    const afford=state.cash>=f.build;
+    h+='<button class="pal'+(tool.mode==='build'&&tool.type===id?' sel':'')+'" data-build="'+id+'" '+((locked||!afford)?'disabled':'')+'><span class="nm">'+f.name+'</span><span class="pr">$'+f.build+'</span>'
+      +(locked?'<span class="lk">'+(f.locked==='store'?'unlock in Store':f.locked==='special'?'a special guest brings this':'via Investments')+'</span>':'<span class="lk">fame '+f.pop+' · fee $'+f.price+'</span>')+'</button>';
+  }
+  h+='</div><h3 class="sec">GARDEN DECORATIONS — $50 each</h3><div class="grid">';
+  for(const[id,d]of Object.entries(S.DECORATIONS)){
+    const afford=state.cash>=50, pondMax=id==='pond'&&state.decorations.some(x=>x.type==='pond');
+    h+='<button class="pal'+(tool.mode==='build'&&tool.type===id?' sel':'')+'" data-build="'+id+'" '+((!afford||pondMax)?'disabled':'')+'><span class="nm">'+d.name+'</span><span class="pr">scenery '+S.decorSceneryValue(state,{type:id})+'</span><span class="lk">'+(pondMax?'only one pond per inn':season()==='winter'?'no scenery in winter':'place beside facilities')+'</span></button>';
+  }
+  h+='</div><p class="note">Scenery reaches 2 tiles in every direction, fading with distance. In winter decorations give no scenery at all — plan for it.</p>';
+  tabContent.innerHTML=h;
+}
+/* ---------- Info tab ---------- */
+const GROUP_NAMES={youth_m:'Young men',youth_f:'Young women',adult_m:'Men',adult_f:'Women',senior_m:'Senior men',senior_f:'Senior women',group:'Groups'};
+function bathRecipeHTML(f){
+  const near={fac:{},dec:{}};
+  for(const o of state.facilities){ if(o.id!==f.id&&Math.max(Math.abs(o.x-f.x),Math.abs(o.y-f.y))<=2) near.fac[o.type]=(near.fac[o.type]||0)+1; }
+  for(const d of state.decorations){ if(Math.max(Math.abs(d.x-f.x),Math.abs(d.y-f.y))<=2) near.dec[d.type]=(near.dec[d.type]||0)+1; }
+  const eff=S.bathEffects(state,f); let h='<h3 class="sec">BATH EFFECTS</h3>';
+  for(const[id,e]of Object.entries(S.BATH_EFFECTS)){
+    const lv=eff[id]||0; const need=[];
+    for(const[t,n]of Object.entries(e.recipe)) need.push((S.FACILITIES[t].name)+' ×'+n+' (have '+(near.fac[t]||0)+')');
+    for(const[t,n]of Object.entries(e.decor||{})) need.push((S.DECORATIONS[t].name)+' ×'+n+' (have '+(near.dec[t]||0)+')');
+    if(e.needsMilk) need.push('Milk used on this bath '+(f.milk?'✓':'✗'));
+    h+='<div class="row"><div class="grow"><b>'+e.name+'</b> '+(lv?'<span class="tag good">Lv'+lv+'</span>':'<span class="tag">not yet</span>')+'<div class="sub">charms: '+e.groups.map(g=>GROUP_NAMES[g]).join(', ')+'<br>needs within 2 tiles: '+need.join(' · ')+'</div></div></div>';
+  }
+  return h;
+}
+function renderInfo(){
+  const all=[...state.facilities,...state.decorations]; const o=all.find(x=>x.id===selectedId);
+  if(!o){ tabContent.innerHTML='<p class="note">Tap anything in the garden — a room, a bath, a pine tree — and its story appears here: fame, price, scenery, who it charms, and what the water is doing.</p>'
+    +'<div class="kv"><span>Facilities <b>'+state.facilities.length+'</b></span><span>Decorations <b>'+state.decorations.length+'</b></span><span>Upkeep <b>$'+S.maintenance(state)+'/day</b></span><span>Combos found <b>'+state.discoveredCombos.length+'</b></span></div>'
+    +(state.discoveredCombos.length?'<p>'+state.discoveredCombos.map(c=>'<span class="tag good">'+c.replace(/_/g,' ')+'</span>').join('')+'</p>':'<p class="note">No combos discovered yet. Try a massage chair beside a tatami room…</p>');
+    return; }
+  const isFac=!!S.FACILITIES[o.type]; let h='';
+  if(isFac){
+    const st=S.derivedStats(state,o), def=S.FACILITIES[o.type];
+    h+='<h3 class="sec">'+def.name.toUpperCase()+'</h3><div class="kv"><span>Fame <b>'+st.popularity+'</b></span><span>Fee <b>$'+st.price+'</b></span><span>Scenery <b>'+st.scenery+'</b></span></div>';
+    const combos=S.combosFor(state,o);
+    if(combos.length) h+='<p>'+combos.map(c=>'<span class="tag '+(c.delta<0?'bad':'good')+'">'+(c.delta<0?'✗ ':'✓ ')+S.FACILITIES[c.with].name+' '+(c.delta>0?'+':'')+c.delta+' for '+c.groups.map(g=>GROUP_NAMES[g]).join(', ')+'</span>').join('')+'</p>';
+    const compRows=S.GROUPS.map(g=>[g,S.compatibility(state,o,g)]).filter(([,v])=>v!==0);
+    if(compRows.length) h+='<p class="note">Charms: '+compRows.map(([g,v])=>GROUP_NAMES[g]+' '+(v>0?'+':'')+v).join(' · ')+'</p>';
+    if(def.kind==='bath') h+=bathRecipeHTML(o);
+    const inv=Object.entries(state.inventory).filter(([,n])=>n>0);
+    if(inv.length){ h+='<h3 class="sec">USE AN ITEM</h3><div class="grid">'
+      +inv.map(([id,n])=>'<button class="pal" data-act="apply" data-item="'+id+'"><span class="nm">'+S.ITEMS[id].name+' ×'+n+'</span><span class="lk">tap to use on this '+def.name+'</span></button>').join('')+'</div>'; }
+    else h+='<p class="note">No items in your stores. The shop opens Year 1 Month 7 (Inn → Store tab).</p>';
+  } else {
+    const d=S.DECORATIONS[o.type], val=S.decorSceneryValue(state,o);
+    h+='<h3 class="sec">'+d.name.toUpperCase()+'</h3><div class="kv"><span>Scenery now <b>'+val+'</b></span><span>Season <b>'+season()+'</b></span></div>';
+    const boosts=state.facilities.map(f=>{ const fo=falloffLocal(o.x-f.x,o.y-f.y); return fo>0?{n:S.FACILITIES[f.type].name,v:Math.floor(val*fo)}:null; }).filter(x=>x&&x.v>0);
+    h+= boosts.length? '<p class="note">Lending scenery: '+boosts.map(b=>b.n+' +'+b.v).join(' · ')+'</p>' : '<p class="note">Too far from any facility to lend its scenery. Decorations reach 2 tiles.</p>';
+    if(season()==='winter') h+='<p class="note">❄ Winter: decorations give no scenery until spring.</p>';
+  }
+  h+='<h3 class="sec">REMOVE</h3><button class="act" data-act="demolish" style="background:var(--bad)">⛏ Demolish this '+(isFac?S.FACILITIES[o.type].name:S.DECORATIONS[o.type].name)+'</button>'
+    +'<p class="note">No refund, and there is no move tool — demolish and rebuild is the inn-keeper\u2019s way.</p>';
+  tabContent.innerHTML=h;
+}
+/* ---------- Store tab ---------- */
+function itemCost(id){ const it=S.ITEMS[id]; const n=state.purchaseCounts[id]||0; return Math.round(it.cost*(1+0.1*n)); }
+function renderStore(){
+  const open=S.isStoreOpen(state); let h='';
+  if(!open) h+='<p class="note">🚪 The travelling shop arrives in <b>Year 1 Month 7</b> (you are in Month '+state.time.month+'). Items, room upgrades and land deeds will be sold here.</p>';
+  h+='<h3 class="sec">ITEMS</h3>';
+  for(const[id,it]of Object.entries(S.ITEMS)){ if(it.guideOnly)continue; const locked=it.locked&&!state.unlockedItems[id];
+    h+='<div class="row"><div class="grow"><b>'+it.name+'</b> <span class="tag">owned '+(state.inventory[id]||0)+'</span><div class="sub">best on: '+(it.bestOn||[]).map(t=>S.FACILITIES[t].name).join(', ')+(locked?' · locked — an investment brings this':'')+'</div></div>'
+      +'<button class="act" data-act="buy-item" data-item="'+id+'" '+((!open||locked||state.cash<itemCost(id))?'disabled':'')+'>Buy $'+itemCost(id)+'</button></div>'; }
+  h+='<h3 class="sec">UPGRADES</h3>';
+  for(const[type,cost]of Object.entries({western_room:200,massage_chair:150})){
+    const has=S.isUnlocked(state,type);
+    h+='<div class="row"><div class="grow"><b>'+S.FACILITIES[type].name+' licence</b><div class="sub">'+(has?'owned — build it from the Build tab':'unlocks this facility for building')+'</div></div>'
+      +(has?'<span class="tag good">owned</span>':'<button class="act" data-act="buy-upgrade" data-type="'+type+'" '+((!open||state.cash<cost)?'disabled':'')+'>Buy $'+cost+'</button>')+'</div>'; }
+  const deed=S.LAND_DEEDS[state.deedsBought];
+  h+='<h3 class="sec">LAND</h3><div class="row"><div class="grow"><b>Your plot: '+state.width+'×'+state.height+'</b><div class="sub">'+(deed?('next deed grows it by +'+deed.dw+' wide, +'+deed.dh+' deep'):'the valley is fully yours')+'</div></div>'
+    +(deed?'<button class="act" data-act="buy-deed" '+((!open||state.cash<deed.cost)?'disabled':'')+'>Buy deed $'+deed.cost+'</button>':'<span class="tag good">max size</span>')+'</div>';
+  const seeds=Object.entries(state.inventory).filter(([id,n])=>n>0&&S.ITEMS[id].guideOnly);
+  if(seeds.length) h+='<h3 class="sec">GUIDE SEEDS (use from a facility\u2019s Info)</h3><p>'+seeds.map(([id,n])=>'<span class="tag good">'+S.ITEMS[id].name+' ×'+n+'</span>').join('')+'</p>';
+  tabContent.innerHTML=h;
+}
+/* ---------- Guests tab ---------- */
+function renderGuests(){
+  let h='<h3 class="sec">WHO COMES TO THE WATER</h3><p class="note">Please a guest type to <b>30 fame</b> and, from Year 1 Month 11, they open an investment in the Inn tab. Fame grows when they leave happy.</p>';
+  for(const[id,t]of Object.entries(S.TARGETS)){ const s=state.targets[id]; if(!s.unlocked)continue;
+    const pct=Math.min(100,Math.round(s.popularity/30*100));
+    h+='<div class="row"><div class="grow"><b>'+t.name+'</b> <span class="tag">'+GROUP_NAMES[t.group]+'</span><div class="bar"><i style="width:'+pct+'%"></i></div><div class="sub">fame '+s.popularity+' / 30'+(s.popularity>=30?' — investment ready!':'')+'</div></div></div>'; }
+  const locked=Object.values(state.targets).filter(t=>!t.unlocked).length;
+  h+='<p class="note">…and '+locked+' more kinds of guest are still out there, waiting to hear of your water.</p>';
+  tabContent.innerHTML=h;
+}
+/* ---------- Inn tab ---------- */
+let newGameArm=false, newGameTimer=null;
+function renderInn(){
+  let h='<h3 class="sec">INVESTMENTS</h3>';
+  const avail=S.availableInvestments(state);
+  if(state.time.year===1&&state.time.month<11) h+='<p class="note">The mayor visits in <b>Year 1 Month 11</b> and investment offers begin. Grow guest fame meanwhile (Guests tab).</p>';
+  if(avail.length) for(const id of avail){ const inv=S.INVESTMENTS[id];
+    h+='<div class="row"><div class="grow"><b>'+inv.name+'</b><div class="sub">from '+S.TARGETS[inv.from].name+' · '+inv.days+' days · unlocks '+(inv.unlockTarget?S.TARGETS[inv.unlockTarget].name:inv.unlockFacility?S.FACILITIES[inv.unlockFacility].name:'something new')+(inv.special?' · a special guest will judge your inn':'')+'</div></div>'
+      +'<button class="act" data-act="start-inv" data-inv="'+id+'" '+(state.cash<inv.cost?'disabled':'')+'>Start $'+inv.cost+'</button></div>'; }
+  else if(!(state.time.year===1&&state.time.month<11)) h+='<p class="note">No offers right now — raise a guest type to 30 fame.</p>';
+  for(const a of state.activeInvestments){ const inv=S.INVESTMENTS[a.id];
+    h+='<div class="row"><div class="grow"><b>'+inv.name+'</b><div class="sub">in progress…</div></div><span class="tag">'+a.daysLeft+' days left</span></div>'; }
+  const done=Object.entries(state.investments);
+  if(done.length) h+='<p>'+done.map(([id,st])=>'<span class="tag '+(st==='failed'?'bad':'good')+'">'+S.INVESTMENTS[id].name+': '+st+'</span>').join('')+'</p>';
+  h+='<h3 class="sec">GUIDEBOOK CONTESTS</h3><p class="note">Enter any guide; results are announced when the calendar turns into <b>Month 3</b> or <b>Month 9</b>. First place pays cash and a unique seed.</p>';
+  for(const[id,g]of Object.entries(S.GUIDES)){ const entered=state.enteredGuides.includes(id);
+    h+='<div class="row"><div class="grow"><b>'+g.name+'</b> '+(state.guideWins[id]?'<span class="tag good">won before</span>':'')+'<div class="sub">judges: '+g.targets.map(t=>S.TARGETS[t].name).join(', ')+' · your score now: <b>'+S.guideScore(state,id)+'</b> (needs '+g.threshold+') · prize $'+g.cash+'</div></div>'
+      +(entered?'<span class="tag good">entered</span>':'<button class="act alt" data-act="enter-guide" data-guide="'+id+'">Enter</button>')+'</div>'; }
+  if(state.time.month===5) h+='<p class="note">🌸 <b>Golden Week!</b> This month the whole valley comes to soak — three times the guests. Rooms, rooms, rooms.</p>';
+  h+='<h3 class="sec">THE INN</h3><div class="kv"><span>Lifetime guests <b>'+state.stats.totalGuests+'</b></span><span>Lifetime takings <b>$'+state.stats.totalIncome+'</b></span>'+(state.ended?'<span>Clear Points <b>'+state.clearPoints+'</b></span>':'')+'</div>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="act ghost" data-act="save">💾 Save now</button>'
+    +'<button class="act ghost" data-act="sound">'+(soundOn?'🔊 Sound on':'🔇 Sound off')+'</button>'
+    +'<button class="act ghost" data-act="help">? Help</button>'
+    +'<button class="act" data-act="newgame" style="background:'+(newGameArm?'var(--bad)':'#8a7a68')+'">'+(newGameArm?'Tap again to abandon this inn':'New game')+'</button></div>'
+    +'<p class="note">Your inn autosaves every morning. A fresh game starts with a new seed and an empty garden gate.</p>';
+  tabContent.innerHTML=h;
+}
+function renderPanel(){ ({build:renderBuild, info:renderInfo, store:renderStore, guests:renderGuests, inn:renderInn})[curTab](); }
+/* ---------- actions ---------- */
+tabContent.addEventListener('click', e=>{
+  const pal=e.target.closest('[data-build]'); const toolBtn=e.target.closest('[data-tool]'); const actBtn=e.target.closest('[data-act]');
+  if(pal){ tool={mode:'build',type:pal.dataset.build}; pending=null; $('confirmBar').classList.remove('show'); SFX.click(); renderPanel(); toast('Tap a garden tile for the '+(S.FACILITIES[tool.type]||S.DECORATIONS[tool.type]).name); return; }
+  if(toolBtn){ tool={mode:toolBtn.dataset.tool}; pending=null; $('confirmBar').classList.remove('show'); SFX.click(); renderPanel(); return; }
+  if(!actBtn)return; const act=actBtn.dataset.act; audio();
+  if(act==='buy-item'){ const r=S.buyItem(state,actBtn.dataset.item); if(r.ok){ toast('Bought '+S.ITEMS[actBtn.dataset.item].name+' for $'+r.cost); SFX.cash(); } else { toast('Cannot buy: '+r.reason); SFX.denied(); } }
+  if(act==='buy-upgrade'){ const r=S.buyStoreUpgrade(state,actBtn.dataset.type); if(r.ok){ toast(S.FACILITIES[actBtn.dataset.type].name+' unlocked — find it in Build'); SFX.pop(); } else { toast('Cannot buy: '+r.reason); SFX.denied(); } }
+  if(act==='buy-deed'){ const r=S.buyLandDeed(state); if(r.ok){ toast('The inn grows: now '+state.width+'×'+state.height); SFX.pop(); resize(); } else { toast('Cannot buy: '+r.reason); SFX.denied(); } }
+  if(act==='start-inv'){ const r=S.startInvestment(state,actBtn.dataset.inv); if(r.ok){ toast('Investment started: '+S.INVESTMENTS[actBtn.dataset.inv].name); SFX.pop(); } else { toast('Cannot start: '+r.reason); SFX.denied(); } }
+  if(act==='enter-guide'){ S.enterGuide(state,actBtn.dataset.guide); toast('Entered the '+S.GUIDES[actBtn.dataset.guide].name+' guide — results in Month 3 or 9'); SFX.pop(); }
+  if(act==='apply'){ const f=state.facilities.find(x=>x.id===selectedId); const r=S.useItem(state,actBtn.dataset.item,selectedId);
+    if(r.ok){ toast(r.negative? '💦 That did NOT agree with the '+S.FACILITIES[f.type].name+'…' : '✨ '+S.ITEMS[actBtn.dataset.item].name+' applied'); if(r.negative)SFX.denied(); else SFX.pop(); drawStatic(); } else { toast('No effect: '+r.reason); SFX.denied(); } }
+  if(act==='demolish'){ const all=[...state.facilities,...state.decorations]; const o=all.find(x=>x.id===selectedId); if(o){ S.demolish(state,o.x,o.y); selectedId=null; SFX.demolish(); toast('Demolished'); drawStatic(); } }
+  if(act==='save'){ save(); toast('💾 Saved'); SFX.click(); }
+  if(act==='sound'){ soundOn=!soundOn; localStorage.setItem(SND_KEY,soundOn?'on':'off'); if(soundOn)SFX.pop(); }
+  if(act==='help'){ $('helpOverlay').classList.add('show'); }
+  if(act==='newgame'){ if(!newGameArm){ newGameArm=true; renderPanel(); clearTimeout(newGameTimer); newGameTimer=setTimeout(()=>{newGameArm=false; renderPanel();},4000); return; }
+    state=freshState(); selectedId=null; pending=null; knownCombos=new Set(); knownWins=[]; knownInvestments=new Set(); prevTotIncome=0; prevTotGuests=0; scoreShown=false; newGameArm=false;
+    save(); planDay(); resize(); toast('A new inn, a new spring 🌱'); }
+  save(); refreshAll();
+});
+document.querySelectorAll('.tab').forEach(b=> b.addEventListener('click', ()=>{ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); b.classList.add('on'); curTab=b.dataset.tab; SFX.click(); renderPanel(); }));
+/* ---------- canvas interaction ---------- */
+function showConfirm(){
+  const bar=$('confirmBar'), txt=$('confirmTxt'); if(!pending){ bar.classList.remove('show'); return; }
+  const isDec=!!S.DECORATIONS[pending.type];
+  let msg='';
+  if(isDec){ const val=S.decorSceneryValue(state,{type:pending.type});
+    const gains=state.facilities.map(f=>{ const fo=falloffLocal(pending.x-f.x,pending.y-f.y); return fo>0?{n:S.FACILITIES[f.type].name,v:Math.floor(val*fo)}:null; }).filter(x=>x&&x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
+    msg='<b>'+S.DECORATIONS[pending.type].name+'</b> — $50'+(season()==='winter'?'<br>❄ Winter: gives no scenery until spring':gains.length?'<br>Scenery: '+gains.map(g=>g.n+' +'+g.v).join(' · '):'<br>No facility within reach (2 tiles)');
+  } else { const f=S.FACILITIES[pending.type]; msg='<b>'+f.name+'</b> — $'+f.build+'<br>fame '+f.pop+' · guest fee $'+f.price; }
+  txt.innerHTML=msg; $('confirmBtn').textContent='Build $'+(isDec?50:S.FACILITIES[pending.type].build);
+  bar.classList.add('show');
+}
+cv.addEventListener('pointerdown', e=>{
+  audio();
+  const t=tileXY(e.clientX,e.clientY); if(!t)return;
+  if(tool.mode==='build'){
+    if(state.facilities.some(f=>f.x===t.x&&f.y===t.y)||state.decorations.some(d=>d.x===t.x&&d.y===t.y)){ toast('That tile is taken — try the garden beside it'); SFX.denied(); return; }
+    pending={x:t.x,y:t.y,type:tool.type}; showConfirm(); SFX.click(); return;
+  }
+  if(tool.mode==='demolish'){
+    const r=S.demolish(state,t.x,t.y); if(r.ok){ selectedId=null; SFX.demolish(); toast('Demolished'); drawStatic(); save(); refreshAll(); } else { toast('Nothing there to demolish'); SFX.denied(); } return;
+  }
+  // inspect
+  const o=state.facilities.find(f=>f.x===t.x&&f.y===t.y)||state.decorations.find(d=>d.x===t.x&&d.y===t.y);
+  selectedId=o?o.id:null;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab==='info')); curTab='info'; SFX.click(); renderPanel();
+});
+$('confirmBtn').addEventListener('click', ()=>{ if(!pending)return; audio();
+  const before=new Set(state.discoveredCombos);
+  const r=S.build(state,pending.type,pending.x,pending.y);
+  if(r.ok){ if(S.DECORATIONS[pending.type])SFX.plant(); else SFX.place();
+    const placed=[...state.facilities,...state.decorations].find(o=>o.x===pending.x&&o.y===pending.y); selectedId=placed?placed.id:null;
+    pending=null; $('confirmBar').classList.remove('show'); drawStatic(); checkEvents(); save(); refreshAll();
+    const eff=placed&&S.FACILITIES[placed.type]&&S.FACILITIES[placed.type].kind==='bath'? S.bathEffects(state,placed):null;
+    if(eff&&Object.keys(eff).length) toast('♨ The water changes… '+Object.values(eff).length+' bath effect(s) active!');
+  } else { toast('Cannot build: '+r.reason); SFX.denied(); }
+});
+$('cancelBtn').addEventListener('click', ()=>{ pending=null; $('confirmBar').classList.remove('show'); SFX.click(); });
+/* ---------- header controls ---------- */
+function setSpeed(n){ speed=n; for(const[id,v]of[['spd0',0],['spd1',1],['spd3',3]]) $(id).classList.toggle('on',v===n); }
+$('spd0').addEventListener('click',()=>{ setSpeed(0); SFX.click(); });
+$('spd1').addEventListener('click',()=>{ audio(); setSpeed(1); SFX.click(); });
+$('spd3').addEventListener('click',()=>{ audio(); setSpeed(3); SFX.click(); });
+$('endDayBtn').addEventListener('click', endDay);
+$('sndBtn').addEventListener('click', ()=>{ soundOn=!soundOn; localStorage.setItem(SND_KEY,soundOn?'on':'off'); $('sndBtn').textContent=soundOn?'🔊':'🔇'; if(soundOn){ audio(); SFX.pop(); } });
+$('helpBtn').addEventListener('click', ()=> $('helpOverlay').classList.add('show'));
+$('helpClose').addEventListener('click', ()=>{ $('helpOverlay').classList.remove('show'); localStorage.setItem(HELP_KEY,'1'); audio(); });
+$('scoreClose').addEventListener('click', ()=> $('scoreOverlay').classList.remove('show'));
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) save(); });
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', ()=> setTimeout(resize,120));
+/* ---------- init ---------- */
+$('sndBtn').textContent=soundOn?'🔊':'🔇';
+resize(); planDay(); renderHUD(); renderPanel();
+if(!localStorage.getItem(HELP_KEY)) $('helpOverlay').classList.add('show');
+window.__game={ get state(){return state;}, sim:S, save, endDay, advanceOneHour };
+</script>
+</body>
+</html>
