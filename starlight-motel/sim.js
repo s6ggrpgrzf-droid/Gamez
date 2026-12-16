@@ -235,8 +235,120 @@ const SIM = (() => {
     return lvl;
   }
   function heatPerRoom(level){ return level >= 2 ? 3.2 : level === 1 ? 1.6 : 0; }
-  function snowNight(g){ const ev = activeEvent(g, g.night); return isWinter(g) && !!ev && (ev.id === 'firstsnow' || ev.id === 'bigsnow'); }
+  function snowNight(g){ const ev = activeEvent(g, g.night); return isWinter(g) && ((!!ev && (ev.id === 'firstsnow' || ev.id === 'bigsnow')) || weatherFor(g, g.night).id === 'snow'); }
   function winterizeFee(rooms){ return 250 + 10 * (rooms || 16); }
+
+  // ---------- Weather Pass: one sky per night ----------
+  // Every night has exactly one weather, DERIVED from the season seed
+  // and the night number — never stored, never rolled on the stream —
+  // so an old save loads with no migration and deals its weather
+  // cleanly, and Tonight Only (dealt off the date seed) gives every
+  // keeper the same sky. Five weathers: Clear, Rain, Heat, Storm,
+  // Cold Snap; in winter the Cold Snap and the dealt snow both stand
+  // in the cold's family, and Snow is its own dealt sky. The calendar's
+  // old weather events are ABSORBED, not stacked: a Heat Wave night
+  // reads Heat, a Storm Front opens Storm and breaks into Rain, the
+  // snow events read Snow, the Deep Cold reads Cold — and the weather
+  // owns the effects those events used to carry (their all/seg/price
+  // in the pools, the utilities multiplier, the heat's amenity bite),
+  // so nothing is ever counted twice. One weather truth per night,
+  // read by arrivals, pricing, scoring and settlement alike.
+  const WX_POOL = {
+    clear: { all:1 },
+    rain:  { all:1.08, seg:{ trucker:1.20, longstay:1.12, tourist:0.88, family:0.92 } },
+    heat:  { all:1.02, seg:{ tourist:1.14, family:1.10 } },
+    storm: { all:0.78, seg:{ trucker:1.12, longstay:1.08, tourist:0.65, family:0.74 } }, // all tuned in-pass from the calendar front's 0.68: dealt storms come oftener than two nights a season, and the halfway standing must stay an honest pace — the suite's builder-pace gate is the measure
+    cold:  { all:0.97, seg:{ trucker:1.16, longstay:1.20, tourist:0.65, family:0.78 } },
+    snow:  { all:0.78, seg:{ trucker:1.18, longstay:1.24, tourist:0.42, family:0.56 } }
+  };
+  const WX_PRICE = { clear:1, rain:1.05, heat:0.94, storm:1.25, cold:1.10, snow:1.22 };
+  const WX_UTIL  = { clear:1, rain:1, heat:1.35, storm:1, cold:1.2, snow:1.2 }; // tuned in-pass: the old events' 1.5/1.25 were priced for three nights a season; dealt weather comes oftener, so each night bites a little less and the season's total stays honest (the suite's pace gates are the measure)
+  const WX_EVENT_WEATHER = { heat:'heat', storm:'storm', firstsnow:'snow', bigsnow:'snow', deepcold:'cold', firstcold:'cold', thaw:'clear' };
+  function isWeatherEvent(ev){ return !!ev && Object.prototype.hasOwnProperty.call(WX_EVENT_WEATHER, ev.id); }
+  function wxHash(g, night, salt){
+    let h = ((g.seed >>> 0) ^ Math.imul(night >>> 0, 7919) ^ Math.imul((g.season || 1) >>> 0, 104729)) >>> 0;
+    const s = 'wx:' + salt;
+    for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  }
+  function wxLabel(g, id){
+    if (id === 'snow') return 'Snow';
+    if (id === 'cold') return isWinter(g) ? 'Deep Cold' : 'Cold Snap';
+    return { clear:'Clear', rain:'Rain', heat:'Heat', storm:'Storm' }[id] || 'Clear';
+  }
+  function wxDealtOne(g, night, prev){
+    // A front that arrived yesterday often stays another night — the
+    // stickiness is what makes a forecast worth reading three out.
+    if (prev && prev !== 'clear' && wxHash(g, night, 'stick') < 0.30) return prev;
+    const r = wxHash(g, night, 'deal');
+    if (isWinter(g)){
+      if (r < 0.34) return 'clear';
+      if (r < 0.62) return 'snow';
+      if (r < 0.76) return 'cold';
+      if (r < 0.84) return 'rain';
+      if (r < 0.94) return 'storm';
+      return 'clear';
+    }
+    if (r < 0.46) return 'clear';
+    if (r < 0.66) return 'rain';
+    if (r < 0.82) return 'heat';
+    if (r < 0.90) return 'storm';
+    return 'cold';
+  }
+  function wxDealt(g, night){
+    let prev = null, cur = 'clear';
+    for (let n = 1; n <= night; n++){ cur = wxDealtOne(g, n, prev); prev = cur; }
+    return cur;
+  }
+  function weatherFor(g, night){
+    night = night || (g && g.night) || 1;
+    const ev = activeEvent(g, night);
+    let id, eventDriven = false;
+    if (ev && WX_EVENT_WEATHER[ev.id]){
+      id = WX_EVENT_WEATHER[ev.id]; eventDriven = true;
+      if (ev.id === 'storm' && night > ev.from) id = 'rain'; // the front opens as a storm and breaks into rain
+    } else id = wxDealt(g, night);
+    if (!isWinter(g) && id === 'snow') id = 'cold';
+    return { id, label: wxLabel(g, id), night, eventDriven };
+  }
+  const WX_BLURB = { clear:'the road runs as it runs', rain:'walk-ins likely, pool quiet', heat:'the pool earns its keep, the meter runs hot', storm:'the highway empties — the stranded pay', cold:'the can’t-drive-on crowd, and the boiler’s bill', snow:'the road thins to the ones who must travel' };
+  function forecastWeather(g){
+    // Tonight and tomorrow are read off the sky itself — certain.
+    // The third night is the forecast's honest guess: dealt with a
+    // seeded possible error, and the night itself is the truth.
+    const out = [];
+    for (let d = 0; d < 3; d++){
+      const night = g.night + d;
+      const actual = weatherFor(g, night);
+      if (d < 2){ out.push({ night, id: actual.id, label: actual.label, blurb: WX_BLURB[actual.id], certain: true }); continue; }
+      let shown = actual;
+      if (wxHash(g, night, 'fcasterr') < 0.25){
+        const alts = ['clear', 'rain', 'heat', 'storm', 'cold', 'snow'].filter(x => x !== actual.id && (isWinter(g) || x !== 'snow'));
+        const alt = alts[Math.floor(wxHash(g, night, 'fcastalt') * alts.length)];
+        shown = { id: alt, label: wxLabel(g, alt) };
+      }
+      out.push({ night, id: shown.id, label: shown.label, blurb: WX_BLURB[shown.id], certain: false, actualId: actual.id });
+    }
+    return out;
+  }
+  // The sign in a storm: on some storm nights the oldest tube gives
+  // out and the house stands dark to the road until it is seen to.
+  // Hash-dealt, like everything the stream must not know. The keeper
+  // can pay the electrician in the morning — $60, daylight work —
+  // against a storm the forecast has already named.
+  const SIGN_FIX_COST = 60;
+  function signDarkTonight(g, night){ night = night || g.night; return weatherFor(g, night).id === 'storm' && wxHash(g, night, 'signdark') < 0.20; }
+  function signDarkActive(g){ return signDarkTonight(g, g.night) && g.signFix !== g.night; }
+  function fixSign(g){
+    if (g.phase !== 'morning') return { error: 'The sign is a morning decision — the electrician works by daylight.' };
+    if (weatherFor(g, g.night).id !== 'storm') return { error: 'No storm over tonight — the sign can wait.' };
+    if (g.signFix === g.night) return { error: 'The electrician has already been and gone.' };
+    if (g.cash < SIGN_FIX_COST) return { error: 'Not enough in the till for the electrician.' };
+    g.cash = roundMoney(g.cash - SIGN_FIX_COST);
+    g.signFix = g.night;
+    return { ok: true, cost: SIGN_FIX_COST };
+  }
   function ensureSeason(g){
     // The book itself, before anything inside it (the debug team's catch:
     // a save with no stats object soft-locked the desk, because every
@@ -960,10 +1072,15 @@ const SIM = (() => {
     const s = SEGMENTS[segKey];
     let f = arcOf(g, night) * competitorFactor(g, night);
     const ev = activeEvent(g, night);
-    if (ev){
+    if (ev && !isWeatherEvent(ev)){
       if (ev.all) f *= ev.all;
       if (ev.seg && ev.seg[segKey]) f *= ev.seg[segKey];
     }
+    // Weather Pass: the night's sky bends the road — and a weather
+    // event's all/seg is NOT applied above, because the weather owns
+    // it now (the Heat Wave's road is the heat's road, counted once).
+    { const wxp = WX_POOL[weatherFor(g, night).id];
+      if (wxp){ if (wxp.all) f *= wxp.all; if (wxp.seg && wxp.seg[segKey]) f *= wxp.seg[segKey]; } }
     if (hasUpgrade(g, 'website')) f *= 1.08;
     f *= 1 + 0.04 * trackLvl(g, 'lobby'); // Hotel Ideas 4: a lit, kept lobby brings the drive-by trade in
     if (hasUpgrade(g, 'sign')) f *= 1.12;
@@ -1019,6 +1136,9 @@ const SIM = (() => {
     // is not, and no rate card changes that. Rolled once per night (createGame,
     // resolveNight); the forecast reports a hint, never the number.
     if (night === g.night && typeof g.roadMood === 'number') f *= g.roadMood;
+    // Weather Pass: a dark sign on a storm night — the road drives
+    // past a house it cannot read, unless the electrician was paid.
+    if (night === g.night && signDarkActive(g)) f *= 0.82;
     return s.base * s.dow[dowOf(night)] * f;
   }
   function rollRoadMood(g){ return Math.round((0.85 + rnd(g) * 0.35) * 100) / 100; }
@@ -1235,8 +1355,11 @@ const SIM = (() => {
     if (segKey === 'family' && hasUpgrade(g, 'piewindow')) ref += 5;
     ref *= prestigeRefMult(g); // Pass J7: a kept house is forgiven a little more on the card
     ref *= 1 + 0.03 * segLevel(g, segKey); // Pass J11: a road that loves you forgives the card, too
-    const ev = activeEvent(g, g.night);
-    const fair = ref * repMult(g.rating) * (ev && ev.price ? ev.price : 1);
+    // Weather Pass: the fair price reads the sky, not the calendar —
+    // the storm's old 1.25 and the snows' premiums live in WX_PRICE
+    // now, so a weather event's price is never counted twice. Heat
+    // runs the other way: hot guests haggle harder.
+    const fair = ref * repMult(g.rating) * (WX_PRICE[weatherFor(g, g.night).id] || 1);
     // Asymmetric: demand falls off much faster above the fair price than it
     // rises below it — guests comparison-shop the premium away instantly.
     const e = rate > fair ? s.elast * 1.7 : s.elast;
@@ -1352,7 +1475,7 @@ const SIM = (() => {
   };
   const HISTORY_BY_ID = { 2:'flood', 3:'writer', 7:'singer', 9:'shower', 12:'honeymoon' };
   function bornHistory(id){ return HISTORY_BY_ID[id] || null; }
-  function stormNight(g){ const ev = activeEvent(g, g.night); return (ev && ev.id === 'storm') || (ev && ev.id === 'thaw') || beatActive(g, 'storm'); } // Winter Pass: the thaw is the low room's other weather — meltwater comes under the same door
+  function stormNight(g){ const ev = activeEvent(g, g.night); return (ev && ev.id === 'storm') || (ev && ev.id === 'thaw') || beatActive(g, 'storm') || weatherFor(g, g.night).id === 'storm'; } // Winter Pass: the thaw is the low room's other weather — meltwater comes under the same door. Weather Pass: any storm sky counts, not just the calendar's front
   function pushHistLine(g, line){ if (!Array.isArray(g.histLines)) g.histLines = []; if (g.histLines.length < 4) g.histLines.push(line); }
   function pushCrewLine(g, line){ if (!Array.isArray(g.crewLines)) g.crewLines = []; if (g.crewLines.length < 3) g.crewLines.push(line); }
   // The register speaks when a past decided a card: a penalised factor
@@ -1592,7 +1715,7 @@ const SIM = (() => {
     if (room.condition < 55) p += 0.15;
     if (room.condition < 40) p += 0.15;
     if (guest.trait === 'light-sleeper' && occ >= 5) p += 0.10;
-    if (ev && ev.id === 'storm') p *= 1.6;
+    if (weatherFor(g, g.night).id === 'storm') p *= 1.35; // Weather Pass: any storm night, not just the calendar's front — and counted once, here. 1.35, not the old front's 1.6: dealt storms come oftener than the calendar's two nights, and the cadence is the house's ordinary luck (tuned in-pass against the CAD knock rate)
     if (hasUpgrade(g, 'security')) p *= 0.7;
     if (g.handymanTonight) p *= 0.8;
     const watchP = staffPerson(g, 'watch');
@@ -2870,11 +2993,16 @@ const SIM = (() => {
     let amen = g.amenities + plantAmenity(g) + rf(g, -4, 4);
     if (plantBroken(g, 'heater')) amen -= 6;
     if (plantBroken(g, 'ice')) amen -= 2;
-    if (hasUpgrade(g, 'pool') && plantFactor(g, 'pool') > 0 && poolRooms(g).includes(room.id)) amen += 5; // Pass J7: beside the pool
+    const wxId = weatherFor(g, g.night).id; // Weather Pass: the night's sky, read once for the judging
+    if (hasUpgrade(g, 'pool') && plantFactor(g, 'pool') > 0 && poolRooms(g).includes(room.id)) amen += wxId === 'storm' ? 0 : wxId === 'heat' ? 9 : 5; // Pass J7: beside the pool — Weather Pass: shut in a storm, the making of the stay in heat
     if (hasUpgrade(g, 'breakfast') && room.id <= 2) amen += 4; // Pass J7: beside the breakfast nook
     if (hasTown(g, 'drivein') && (guest.segment === 'family' || guest.segment === 'tourist')) amen += 2; // Pass J10: a night at the pictures counts
     amen += trackLvl(g, 'breakfast') * (['family', 'tourist', 'longstay'].includes(guest.segment) ? 4 : 2); // Hotel Ideas 4: the segments that eat, fed
-    if (ev && ev.amenityPenalty && !hasUpgrade(g, 'ac')) amen -= ev.amenityPenalty;
+    if (wxId === 'heat' && !hasUpgrade(g, 'ac')) amen -= 12; // Weather Pass: the Heat Wave's old amenity bite, owned by the weather now — a weak AC judged hard on any heat night
+    if (hasUpgrade(g, 'pool') && plantFactor(g, 'pool') > 0){
+      if (wxId === 'storm') amen -= 9; // the pool stands shut in a storm — its plaster earns little tonight (9, not the full 12: the deck and the blue are still there to look at, and the suite's desk-rating gate prices the difference)
+      else if (wxId === 'heat') amen += 4; // and on a heat night it is half the reason they stopped
+    }
     const dirtIn = guest.serviced ? Math.max(0, guest.dirtAtCheckIn - 25) : guest.dirtAtCheckIn; // Pass J6: the towel run shows at checkout
     const dirtJudged = dirtIn * (1 + 0.03 * segLevel(g, guest.segment)); // Pass J11: a loyal road notices dirt deeper (3% a level — tuned in-pass: 6% taxed the best houses out of Legend range)
     // Expansion Pass 1: the room's past, in the judging — the low room
@@ -3221,7 +3349,7 @@ const SIM = (() => {
       }
       g.cleanLog.push({ night: g.night, clean: 100 - guest.dirtAtCheckIn });
       room.condition = clamp(Math.round((room.condition - wear * (room.finish === 'plush' ? 0.5 : 1)) * 10) / 10, 35, 100);
-      room.dirt = clamp(Math.round((45 + rnd(g) * 35 + s.dirtMod) * (KLASS_DIRT[room.klass || 'standard'] || 1)), 30, 95); // Hotel Pass 2: finer rooms, harder lived in
+      room.dirt = clamp(Math.round((45 + rnd(g) * 35 + s.dirtMod + (weatherFor(g, g.night).id === 'rain' ? 8 : 0)) * (KLASS_DIRT[room.klass || 'standard'] || 1)), 30, 95); // Hotel Pass 2: finer rooms, harder lived in. Weather Pass: a rain night tracks mud through every checkout
       if (room.history === 'flood' && stormNight(g)){ room.dirt = Math.max(room.dirt, 70); pushHistLine(g, `The low room took water in the night — Room ${room.id} stands soaked through, and wants the deep clean tomorrow.`); } // Expansion Pass 1: the creek came under the door
       if (g.staff && g.staff.hk && g.shifts && g.shifts.hk === 'evening') room.dirt = Math.round(room.dirt * 0.6); // the evening turn-down
       room.state = 'dirty'; room.guest = null;
@@ -3296,7 +3424,7 @@ const SIM = (() => {
     const evNow = activeEvent(g, g.night);
     const costs = {
       mortgage: mortgageOf(g),
-      utilities: roundMoney((16 + 6.5 * occ) * (evNow && evNow.utilities ? evNow.utilities : 1) * (hasUpgrade(g, 'solar') ? 0.45 : 1)),
+      utilities: roundMoney((16 + 6.5 * occ) * (WX_UTIL[weatherFor(g, g.night).id] || 1) * (hasUpgrade(g, 'solar') ? 0.45 : 1)), // Weather Pass: the weather owns the meter now (WX_UTIL — heat and the cold bite, the rest run flat) — the calendar events' old utilities field is no longer read, so it is never counted twice
       housekeeping: roundMoney(plan.minutesUsed * HK_WAGE + (plan.extraCleaner ? EXTRA_COST : 0)),
       laundry: roundMoney(2.1 * occ * (hasUpgrade(g, 'laundry') ? 1 - 0.6 * plantFactor(g, 'laundry') : 1)),
       supplies: roundMoney(1.4 * occ)
@@ -3449,6 +3577,19 @@ const SIM = (() => {
                      phoneDeposit, momentMoney, phoneLine, blockLine, regularLine, namedLines, histLines, crewLines, momentLines, beatLine, squeezeLine, plantLine, levelLine, serviceLine, walkLine, groupLine,
                      creditDrawn, creditAfter: g.credit };
     if (segLine) report.segLine = segLine;
+    { // Weather Pass: the register names the sky, so a hard night
+      // reads as caused, not as luck. The line is the weather's own.
+      const wxT = weatherFor(g, report.night);
+      let wl = { clear:'Clear — an ordinary sky; the road was the road.',
+                 rain:'Rain — walk-ins up, the pool quiet, and the rooms came back muddy.',
+                 heat:'Heat — the pool earned its keep, and the meter ran hot.',
+                 storm:'Storm — the highway emptied, the stranded paid, and the pool stood shut.',
+                 cold:'Cold — the can’t-drive-on crowd, and a heating bill with opinions.',
+                 snow:'Snow — the road thinned to the ones who must travel, and they paid gladly for a roof.' }[wxT.id];
+      if (wxT.id === 'storm' && signDarkTonight(g, report.night) && g.signFix !== report.night) wl += ' The sign went dark in the blow — the road drove past a house it could not read.';
+      else if (wxT.id === 'storm' && g.signFix === report.night) wl += ' The electrician’s morning work held — the sign burned through the blow.';
+      if (wl) report.weatherLine = wl;
+    }
     if (freezeLine) report.freezeLine = freezeLine;
     if (snowboundNames.length) report.snowLine = `${snowboundNames.join(', ')} couldn’t get out — the snow has the road, and ${snowboundNames.length === 1 ? 'they’re' : 'they are'} staying another night at the rate they came in on.`;
     if (mktLine) report.mktLine = mktLine;
@@ -3598,6 +3739,7 @@ const SIM = (() => {
     // again, the beats were summer storms, the desk's stories are
     // spent, and the phone starts silent.
     w.position = null;
+    w.signFix = null; // Weather Pass: the summer's electrician does not carry into the cold
     w.beats = {};
     w.moment = null; w.momentSeen = {}; w.momentFx = []; w.momentLines = null; w.momentWord = null;
     w.blocks = []; w.phone = null; w.inquiry = null; w.incident = null; w.serviceTicket = null;
@@ -3706,6 +3848,7 @@ const SIM = (() => {
            SEGMENTS, SEG_KEYS, CLEAN_LEVELS, DOW_NAMES, dowOf, repMult,
            TRAITS, INCIDENTS, UPGRADES, EXPANSIONS, CALENDAR, COMBOS, activeCombos, CHALLENGES,
            activeEvent, calendarEntry, nextCalendar, seasonArc, competitorFactor, segmentPool,
+           weatherFor, forecastWeather, signDarkTonight, signDarkActive, fixSign, SIGN_FIX_COST, WX_POOL, WX_PRICE, WX_UTIL, isWeatherEvent,
            QUIRKS, FITTINGS, FINISHES, HISTORIES, matchScore, scoreStay,
            setStaff, replyToReview, answerDeal, answerHaggle, answerPhone, answerMoment, MOMENTS: ALL_MOMENTS, REPLIES,
            housekeepingPool, cleanMinutes, queueCap, bookRequests, TRACKS, trackLvl, buyTrack,

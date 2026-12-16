@@ -163,10 +163,68 @@ function startAmbience(){
     audio.ambience.iv = setTimeout(passCar, 17000 + Math.random() * 16000);
   };
   audio.ambience = { gain: g, src, lfo, iv: null };
+  buildWeatherLayer(); // Weather Pass: the sky joins the room tone
   audio.ambience.iv = setTimeout(passCar, 6000 + Math.random() * 8000);
+}
+// Weather Pass: a rain layer on the house's ambience, keyed to the
+// night's dealt weather — a band-passed noise wash for rain, lower
+// and louder for a storm, with a low rumble rolling through now and
+// then while a storm stands over the court. It hangs off the
+// existing ambience object and dies with it; buildWeatherLayer is
+// re-asked on every render, so the sky follows the night as it turns.
+function weatherKindNow(){
+  try { if (typeof G !== 'undefined' && G && G.night && typeof SIM !== 'undefined') return SIM.weatherFor(G, G.night).id; } catch(e){}
+  return 'clear';
+}
+function buildWeatherLayer(){
+  const a = audio.ambience; if (!a || !audio.ctx) return;
+  const kind = weatherKindNow();
+  if (a.wxKind === kind) return;
+  clearWeatherLayer();
+  a.wxKind = kind;
+  if (kind !== 'rain' && kind !== 'storm') return;
+  const ctx = audio.ctx;
+  const len = 2 * ctx.sampleRate;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = kind === 'storm' ? 900 : 1400; bp.Q.value = 0.6;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+  const g = ctx.createGain(); g.gain.value = 0;
+  g.gain.linearRampToValueAtTime(kind === 'storm' ? 0.020 : 0.011, ctx.currentTime + 2);
+  src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(audio.master);
+  src.start();
+  a.wx = { src, gain: g };
+  if (kind === 'storm'){
+    const rumble = () => {
+      if (!audio.ambience || audio.ambience.wxKind !== 'storm') return;
+      try {
+        const t = ctx.currentTime;
+        const rs = ctx.createBufferSource(); rs.buffer = buf; rs.loop = true;
+        const rf2 = ctx.createBiquadFilter(); rf2.type = 'lowpass'; rf2.frequency.value = 110;
+        const rg = ctx.createGain();
+        rg.gain.setValueAtTime(0, t);
+        rg.gain.linearRampToValueAtTime(0.05, t + 0.7);
+        rg.gain.linearRampToValueAtTime(0, t + 2.8);
+        rs.connect(rf2); rf2.connect(rg); rg.connect(audio.master);
+        rs.start(t); rs.stop(t + 3);
+      } catch(e){}
+      audio.ambience.wxIv = setTimeout(rumble, 14000 + Math.random() * 18000);
+    };
+    a.wxIv = setTimeout(rumble, 5000 + Math.random() * 6000);
+  }
+}
+function clearWeatherLayer(){
+  const a = audio.ambience; if (!a) return;
+  if (a.wxIv){ clearTimeout(a.wxIv); a.wxIv = null; }
+  if (a.wx){ const wx = a.wx; a.wx = null;
+    try { wx.gain.gain.linearRampToValueAtTime(0, audio.ctx.currentTime + 0.3); setTimeout(() => { try { wx.src.stop(); wx.gain.disconnect(); } catch(e){} }, 450); } catch(e){}
+  }
 }
 function stopAmbience(){
   if (!audio.ambience) return;
+  clearWeatherLayer();
   const a = audio.ambience; audio.ambience = null;
   if (a.iv) clearTimeout(a.iv);
   try {
@@ -461,7 +519,12 @@ function sceneHTML(sky, rooms, phase, opts){
   const showBoards = up('laundry') || !!bkBoard || up('piewindow') || !!roomBoard;
   const walkwayProps = `${up('vending') ? '<div class="mark-vending"><i></i></div>' : ''}${up('deepclean') ? `<div class="mark-cart" style="left:${up('vending') ? 29 : 5}px"><i></i></div>` : ''}${up('pets') ? '<div class="mark-pets"><i></i></div>' : ''}${hasIce ? '<div class="mark-ice"><i></i></div>' : ''}${fore('shop') ? '<div class="mark-board mark-shopboard">Shop</div>' : ''}`;
   const courtMarks = `${up('truckpad') ? '<div class="mark-truckbays"></div>' : ''}${up('security') ? '<div class="mark-lamp" style="left:27%"></div><div class="mark-lamp" style="left:57%"></div>' : ''}${fore('pump') ? '<div class="mark-pump"><i></i><b></b></div>' : ''}${fore('wash') ? '<div class="mark-wash"><i></i></div>' : ''}${plantBroken ? '<div class="mark-smoke"><i></i><i></i><i></i></div>' : ''}`;
-  return `<div id="scene" class="${sky} ${phase === 'title' ? 'attract' : 'chart'}${rooms.length > 24 ? ' tall' : ''}${opts && opts.slim ? ' slim' : ''}${typeof G !== 'undefined' && G && G.seasonKind === 'winter' ? ' winter' : ''} ${up('ac') ? 'has-ac' : ''} ${up('mattress') ? 'has-mattress' : ''} ${trk('lobby') ? 'lobby' + trk('lobby') : ''}">
+  // Weather Pass: the scene wears the night's sky — the sim's own
+  // weatherFor, plus the dark-sign class when a storm has killed the
+  // tube and the electrician hasn't been paid.
+  const wxCls = (() => { if (phase === 'title' || typeof G === 'undefined' || !G || !G.night || typeof SIM === 'undefined') return '';
+    try { const w = SIM.weatherFor(G, G.night); return ' wx-' + w.id + (SIM.signDarkActive(G) ? ' wx-signdark' : ''); } catch(e){ return ''; } })();
+  return `<div id="scene" class="${sky} ${phase === 'title' ? 'attract' : 'chart'}${rooms.length > 24 ? ' tall' : ''}${opts && opts.slim ? ' slim' : ''}${typeof G !== 'undefined' && G && G.seasonKind === 'winter' ? ' winter' : ''} ${up('ac') ? 'has-ac' : ''} ${up('mattress') ? 'has-mattress' : ''} ${trk('lobby') ? 'lobby' + trk('lobby') : ''}${wxCls}">
     <div class="skyline"><svg viewBox="0 0 100 26" preserveAspectRatio="none"><path d="M0 26 L0 19 Q12 13 24 17 T48 15 Q58 11 66 14 L67.2 14 L67.2 8.5 L66.4 8.5 Q68 5.5 70 8.5 L69.2 8.5 L69.2 14 L74 15.5 Q86 12 100 17 L100 26 Z" fill="#241D3D"/><rect x="67.55" y="10.5" width="0.5" height="3.5" fill="#241D3D"/><circle cx="67.8" cy="9.2" r="0.55" fill="#FFC46B"/></svg></div>
     <div class="moon"${typeof G !== 'undefined' && G && G.night ? ` style="box-shadow:inset ${Math.round((0.5 - ((G.night % 30) / 30)) * 26)}px 1px 0 1px rgba(9,10,24,.88)"` : ''}></div>
     <div class="cloud c1"></div><div class="cloud c2"></div><div class="meteor"></div>
@@ -483,6 +546,7 @@ function sceneHTML(sky, rooms, phase, opts){
     <div class="road"><div class="passcar"><i></i></div></div>
     <div class="cochere"></div>
     <div class="lobby"><b>LOBBY</b></div>
+    ${wxCls ? '<div class="wxfx"></div>' : ''}
     <div class="vig"></div>
     <div class="grain"></div>
   </div>`;
@@ -670,6 +734,7 @@ function reportHTML(){
     ${(rep.crewLines || []).map(l => `<div class="reg-sub">${esc(l)}</div>`).join('')}
     ${(rep.momentLines || []).map(l => `<div class="reg-sub">${esc(l)}</div>`).join('')}
     ${rep.beatLine ? `<div class="reg-sub">${esc(rep.beatLine)}</div>` : ''}
+    ${rep.weatherLine ? `<div class="reg-sub">${esc(rep.weatherLine)}</div>` : ''}
     ${rep.freezeLine ? `<div class="reg-sub">${esc(rep.freezeLine)}</div>` : ''}
     ${rep.snowLine ? `<div class="reg-sub">${esc(rep.snowLine)}</div>` : ''}
     ${rep.squeezeLine ? `<div class="reg-sub${G.squeeze ? ' squeeze-line' : ''}">${esc(rep.squeezeLine)}</div>` : ''}
@@ -765,12 +830,24 @@ function renderMorning(){
       <div class="hk-note">Leave it unanswered and the cautious way applies itself — but the window won't wait past night ${beatDue.to}.</div>
     </div>` : '';
 
+  // Weather Pass: the electrician's card — offered on a storm
+  // morning while the sign is still unfixed. The forecast has named
+  // the storm; whether the tube would actually have failed is the
+  // night's own business, and the register says so either way.
+  const signCard = (!G.over && SIM.weatherFor(G, G.night).id === 'storm' && G.signFix !== G.night) ? `<div class="paper inquiry decision">
+      <div class="reg-title">The sign, before the storm</div>
+      <div class="inq-text">A storm is coming in tonight, and the sign's oldest tube has been buzzing since Tuesday. The electrician will climb up this morning and make it fast — <b>$${SIM.SIGN_FIX_COST}</b> — or you can chance the tube and keep the money. A dark sign on a storm night is a house the road cannot read.</div>
+      <div class="inq-stamps"><button class="stamp" data-signfix="1">Send the electrician up — $${SIM.SIGN_FIX_COST}</button></div>
+      <div class="hk-note">Leave it, and the night decides.</div>
+    </div>` : '';
+
   const cal = SIM.calendarEntry(G, G.night);
   const nxt = SIM.nextCalendar(G, G.night);
   const seasonCard = `<div class="paper seasoncard">
       <div class="reg-title">The Season${G.seasonKind === 'winter' ? ' — Winter' : G.season > 1 ? ` — Summer ${summerWord(G.season)}` : ''} · Night ${G.night} of ${SIM.seasonNights(G)}</div>
       <div class="meter seasonmeter"><i style="width:${Math.round(G.night / SIM.seasonNights(G) * 100)}%"></i></div>
       <div class="season-line">${cal ? `<b>${esc(cal.name)}</b> — ${esc(cal.note)}` : 'A clear stretch of highway. Nothing on the calendar but the weather.'}</div>
+      ${(() => { const fcw = SIM.forecastWeather(G); return `<div class="season-next"><b>The sky</b> — tonight: <b>${esc(fcw[0].label)}</b> (${esc(fcw[0].blurb)}).${G.tonight ? '' : ` Tomorrow: <b>${esc(fcw[1].label)}</b>. The night after: <b>likely ${esc(fcw[2].label)}</b> — the third night is the forecast's word, not the sky's promise.`}</div>`; })()}
       ${G.seasonKind === 'winter' ? `<div class="season-next">${SIM.coldLevel(G, G.night) >= 2 ? `<b>The deep cold sits on the house tonight</b> — the boiler runs all night at $3.20 a room, and pipes are the nightly prayer: an empty room is a cold room, and cold rooms burst.` : SIM.coldLevel(G, G.night) === 1 ? `<b>A cold night</b> — the boiler earns its money at $1.60 a room, taken in the audit like any other bill.` : `<b>The thaw's mild air</b> — no heating bill tonight. The creek, mind, is up.`}</div>` : ''}
       ${!G.tonight ? `<div class="season-next">Prestige <b>${SIM.prestige(G)}</b> — the grounds as the road reads them; a kept house is forgiven more on the card.</div>` : ''}
       ${!G.tonight ? `<div class="season-next" style="margin-top:6px"><b>The roads</b> — ${Object.keys(SIM.SEGMENTS).map(k => { const lv = SIM.segLevel(G, k); return `${esc(SIM.SEGMENTS[k].label)} — ${lv > 0 ? `standing ${lv}, taken` : 'not yet'}`; }).join(' · ')}</div>` : ''}
@@ -960,6 +1037,7 @@ function renderMorning(){
     ${uiTab === 'office' ? seasonCard : ''}
     ${uiTab === 'tonight' ? inqCard : ''}
     ${uiTab === 'tonight' ? beatCard : ''}
+    ${uiTab === 'tonight' ? signCard : ''}
     ${uiTab === 'tonight' ? posCard : ''}
     ${uiTab === 'tonight' ? rateCard : ''}
     ${uiTab === 'tonight' ? winterCard + inspCard + bankCard + chNoteCard + standCard + ticketCard + plantCard + guideCard : ''}
@@ -1027,6 +1105,7 @@ function renderMorning(){
   document.querySelectorAll('[data-inq]').forEach(b => b.onclick = () => { draft.inquiryDecision = b.dataset.inq; sfx('stamp'); render(); });
   document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => { const r = SIM.choosePosition(G, b.dataset.pos); if (r.ok) { sfx('stamp'); save(); } render(); });
   document.querySelectorAll('[data-beat]').forEach(b => b.onclick = () => { const [id, stance] = b.dataset.beat.split(':'); const r = SIM.chooseBeat(G, id, stance); if (r.ok){ sfx('stamp'); save(); } render(); });
+  document.querySelectorAll('[data-signfix]').forEach(b => b.onclick = () => { const r = SIM.fixSign(G); if (r.ok){ sfx('coin'); save(); } render(); });
   document.querySelectorAll('[data-reply]').forEach(b => b.onclick = () => { const [idx, tone] = b.dataset.reply.split(':'); const r = SIM.replyToReview(G, Number(idx), tone); if (r.error) alert(r.error); else sfx('stamp'); save(); render(); });
   wireCoach();
   const bcEl = document.getElementById('btn-calendar'), btEl = document.getElementById('btn-catalog');
@@ -1957,6 +2036,7 @@ function render(){
     else renderMorning();
   }
   afterRender();
+  if (audio.ambience) buildWeatherLayer(); // Weather Pass: the sky follows the night as it turns
   // PASS G2: the till counts. When the cash on the bar changes, it rolls
   // to the new figure instead of blinking — money landing is a moment.
   const cashEl = document.getElementById('db-cash');

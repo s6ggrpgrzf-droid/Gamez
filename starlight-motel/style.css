@@ -1884,3 +1884,38 @@ body.frame-arrivals #panel{ flex:1 1 auto; min-height:0; overflow-y:auto; -webki
   96%,100%{ opacity:0; top:16%; left:38%; } }
 #scene.sky-dawn .meteor, #scene.sky-morning .meteor{ display:none; }
 #scene .moon{ box-shadow:inset 11px 1px 0 1px rgba(9,10,24,.88); }
+/* Weather Pass — the sky over the court. One layer (.wxfx) hung over
+   the scene, dressed by the night's dealt weather (the wx-* class is
+   the sim's own weatherFor, read by sceneHTML). Rain is two streak
+   fields sliding down; snow is two dot fields drifting; heat is a
+   low amber waver; a storm is rain under a darkening, with the sign's
+   tubes worrying at it — and a sign the storm killed stands grey
+   until the electrician has been paid (wx-signdark). No gating on
+   any OS motion setting, per the house rule. */
+#scene .wxfx{ position:absolute; inset:0; pointer-events:none; z-index:6; overflow:hidden; }
+#scene.wx-rain .wxfx{ background-image:
+  repeating-linear-gradient(103deg, rgba(190,215,235,.20) 0 1px, transparent 1px 14px),
+  repeating-linear-gradient(103deg, rgba(190,215,235,.11) 0 1px, transparent 1px 7px);
+  background-size:180px 180px, 120px 120px;
+  animation:wxRainFall .55s linear infinite; }
+@keyframes wxRainFall{ from{ background-position:0 -180px, 0 -120px; } to{ background-position:-34px 0, -22px 0; } }
+#scene.wx-rain .court, #scene.wx-storm .court{ filter:brightness(1.16) saturate(1.08); }
+#scene.wx-storm .wxfx{ background-color:rgba(8,10,24,.20);
+  background-image:
+  repeating-linear-gradient(100deg, rgba(190,215,235,.22) 0 1px, transparent 1px 11px),
+  repeating-linear-gradient(100deg, rgba(190,215,235,.12) 0 1px, transparent 1px 6px);
+  background-size:170px 170px, 110px 110px;
+  animation:wxRainFall .38s linear infinite; }
+#scene.wx-storm .n-tube, #scene.wx-storm .n-core{ animation:tubeflicker 1.7s linear infinite; }
+#scene.wx-signdark .signwrap{ opacity:.32; filter:grayscale(.5) brightness(.55); }
+#scene.wx-signdark .sign-glow{ opacity:0 !important; }
+#scene.wx-heat .wxfx{ background:linear-gradient(to top, rgba(255,170,60,.13), rgba(255,170,60,.04) 42%, transparent 62%);
+  animation:wxHeatWaver 3.2s ease-in-out infinite alternate; }
+@keyframes wxHeatWaver{ from{ transform:translateX(-1.2%); opacity:.65; } to{ transform:translateX(1.2%); opacity:1; } }
+#scene.wx-cold .wxfx{ background:linear-gradient(to bottom, rgba(200,220,240,.15), transparent 58%); }
+#scene.wx-snow .wxfx{ background-image:
+  radial-gradient(circle, rgba(255,255,255,.85) 1.2px, transparent 1.7px),
+  radial-gradient(circle, rgba(255,255,255,.55) 1px, transparent 1.5px);
+  background-size:90px 90px, 60px 60px;
+  animation:wxSnowFall 3.6s linear infinite; }
+@keyframes wxSnowFall{ from{ background-position:0 -90px, 0 -60px; } to{ background-position:12px 0, -8px 0; } }
