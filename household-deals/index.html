@@ -6,130 +6,223 @@
 <title>Household Deals — Edmond</title>
 <meta name="description" content="Where the best prices are in Edmond, Oklahoma — groceries, clothing, cleaning supplies and household essentials, plus who bought what last.">
 <style>
+
   :root{
-    --bg:#faf6ef; --card:#ffffff; --ink:#1d2a22; --muted:#5c6a60;
-    --green:#1f5c3d; --green-dark:#143d27; --gold:#c9a227; --gold-soft:#f3e9c8;
-    --line:#e5ddcb; --red:#b3402a; --radius:18px;
-    --shadow:0 2px 10px rgba(29,42,34,.07), 0 10px 30px rgba(29,42,34,.06);
+    --bg:#f2f2f7; --card:#ffffff; --ink:#000000; --label2:rgba(60,60,67,.62); --label3:rgba(60,60,67,.45);
+    --sep:rgba(60,60,67,.14); --tint:#007aff; --green:#34c759; --green-dk:#177245;
+    --red:#ff3b30; --orange:#ff9500; --fill:rgba(120,120,128,.12);
+    --radius:12px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html{scroll-behavior:smooth}
-  body{margin:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    font-size:17px; line-height:1.45; padding-bottom:48px}
-  .wrap{max-width:760px; margin:0 auto; padding:0 16px}
+  body{margin:0; color:var(--ink);
+    background:
+      radial-gradient(900px 340px at 50% -80px, #ffffff 0%, rgba(255,255,255,0) 55%),
+      linear-gradient(180deg,#e8e8ee 0%, var(--bg) 220px, var(--bg) 80%, #e9e9ef 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:17px; line-height:1.42; padding-bottom:118px;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:700px; margin:0 auto; padding:0 16px}
 
-  header{background:linear-gradient(160deg,var(--green-dark),var(--green) 70%);
-    color:#fff; padding:28px 0 22px; border-bottom:4px solid var(--gold)}
-  header .wrap{padding-top:2px}
-  .kicker{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-soft); font-weight:700}
-  h1{font-size:34px; line-height:1.12; margin:8px 0 6px; font-weight:800}
-  .sub{color:#e9f2ea; font-size:17px; margin:0; max-width:34em}
-  .updated{display:inline-block; margin-top:14px; background:rgba(255,255,255,.14);
-    border:1px solid rgba(255,255,255,.35); padding:7px 13px; border-radius:999px; font-size:14.5px; font-weight:600}
+  .navbar{position:sticky; top:0; z-index:60; height:50px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(244,244,248,.78));
+    -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
+    border-bottom:.5px solid rgba(60,60,67,.29);
+    box-shadow:0 10px 28px -12px rgba(20,20,30,.28), inset 0 1px 0 #ffffff}
+  .nav-title{font-size:17px; font-weight:600; letter-spacing:-.01em}
 
-  .quick{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin:-2px 0 6px; transform:translateY(14px)}
-  .quick a{display:flex; align-items:center; justify-content:center; text-align:center;
-    background:var(--gold); color:#231d05; font-weight:800; font-size:16px; text-decoration:none;
-    padding:16px 8px; border-radius:14px; box-shadow:var(--shadow); min-height:56px}
-  .quick a:active{transform:scale(.98)}
+  header{padding:14px 0 2px; background:transparent}
+  .kicker{font-size:13px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--label2)}
+  h1{font-size:34px; line-height:1.12; font-weight:700; letter-spacing:-.022em; margin:4px 0 6px;
+    text-shadow:0 1px 0 #ffffff, 0 14px 26px rgba(20,20,40,.12)}
+  .titlewrap{display:flex; align-items:center; gap:15px}
+  .appicon{flex:0 0 62px; width:62px; height:62px; border-radius:15px; position:relative;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.10) 46%, rgba(0,0,0,.05) 54%, rgba(0,0,0,.16) 100%),
+      linear-gradient(160deg,#4cd964 0%, #28b446 52%, #15933a 100%);
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,.75),
+      inset 0 -10px 18px rgba(0,60,20,.28),
+      0 14px 26px -8px rgba(21,147,58,.55),
+      0 3px 6px rgba(20,20,30,.18);
+    display:flex; align-items:center; justify-content:center}
+  .appicon svg{width:34px; height:34px; fill:none; stroke:#ffffff; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 2px 2px rgba(0,50,15,.45))}
+  .sub{color:var(--label2); font-size:17px; margin:0 0 16px}
+  .statuscard{background:linear-gradient(180deg,#ffffff,#fafafc); border-radius:var(--radius); padding:2px 16px; margin-bottom:6px;
+    border:.5px solid rgba(60,60,67,.10);
+    box-shadow:0 1px 2px rgba(20,20,30,.05), 0 16px 32px -16px rgba(20,20,30,.30), inset 0 1px 0 #ffffff}
+  .statusrow{display:flex; align-items:center; gap:10px; padding:12px 0; font-size:15.5px}
+  .statusrow + .statusrow{border-top:.5px solid var(--sep)}
+  .dot{flex:0 0 10px; width:10px; height:10px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #b8ffc9, var(--green) 55%, #1d9e41);
+    box-shadow:0 2px 5px rgba(30,160,65,.5), inset 0 -1px 2px rgba(0,60,20,.35)}
+  .dot.grey{background:#c7c7cc}
 
-  section{margin-top:34px}
-  h2{font-size:24px; margin:0 0 4px; font-weight:800}
-  .lede{color:var(--muted); margin:0 0 14px; font-size:16px}
+  .quick{display:none}
+  section{margin-top:32px; scroll-margin-top:64px}
+  h2{font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--label2);
+    margin:0 4px 7px}
+  .lede{color:var(--label2); font-size:15px; margin:0 4px 12px}
 
-  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
-    box-shadow:var(--shadow); padding:18px; margin-bottom:12px}
-  .card h3{margin:0 0 4px; font-size:20px}
-  .best{display:inline-block; background:var(--gold-soft); color:#5c4a05; font-weight:800;
-    font-size:13.5px; letter-spacing:.03em; padding:4px 10px; border-radius:999px; margin-bottom:8px}
+  .card{background:linear-gradient(180deg,#ffffff 0%, #fcfcfe 70%, #f7f7fa 100%); border-radius:var(--radius); padding:16px; margin-bottom:12px;
+    border:.5px solid rgba(60,60,67,.09);
+    box-shadow:0 1px 2px rgba(20,20,30,.05), 0 18px 34px -18px rgba(20,20,30,.35), inset 0 1px 0 #ffffff}
+  .card h3{margin:0 0 4px; font-size:17px; font-weight:600; letter-spacing:-.01em}
+  .best{display:inline-block; color:var(--green-dk); font-weight:700;
+    font-size:13px; padding:4px 10px; border-radius:999px; margin-bottom:8px;
+    background:linear-gradient(180deg, rgba(120,240,150,.35), rgba(52,199,89,.16));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(20,120,50,.18), 0 3px 7px -3px rgba(30,160,65,.45)}
   .card p{margin:6px 0}
-  .small{font-size:15px; color:var(--muted)}
+  .small{font-size:15px; color:var(--label2)}
 
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-  @media (max-width:560px){ .grid{grid-template-columns:1fr} .quick{grid-template-columns:1fr 1fr} h1{font-size:29px} }
-
-  .app{display:flex; gap:13px; align-items:flex-start}
-  .app .ic{flex:0 0 52px; width:52px; height:52px; border-radius:14px; background:var(--green);
-    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px}
-  .app h3{font-size:19px}
-  .app a{color:var(--green); font-weight:700}
-  .tag{display:inline-block; font-size:13px; font-weight:700; background:#eef4ee; color:var(--green-dark);
-    border-radius:999px; padding:3px 9px; margin:2px 4px 2px 0}
+  .grid{display:grid; grid-template-columns:1fr; gap:0}
+  .app{display:flex; gap:12px; align-items:flex-start}
+  .app .ic{flex:0 0 50px; width:50px; height:50px; border-radius:11px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.08) 46%, rgba(0,0,0,.05) 54%, rgba(0,0,0,.16) 100%),
+      linear-gradient(160deg,#3fa9f5 0%, var(--tint) 55%, #0062cc 100%);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px;
+    text-shadow:0 1px 2px rgba(0,40,90,.4);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.7), inset 0 -8px 14px rgba(0,40,110,.30), 0 9px 18px -7px rgba(0,90,220,.55), 0 2px 4px rgba(20,20,30,.18)}
+  .app h3{font-size:17px}
+  .app a{color:var(--tint); font-weight:600; text-decoration:none}
+  .tag{display:inline-block; font-size:13px; font-weight:600; color:#3a3a3c;
+    border-radius:6px; padding:3px 8px; margin:2px 4px 2px 0;
+    background:linear-gradient(180deg,#ffffff, rgba(120,120,128,.14));
+    box-shadow:inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(60,60,67,.14), 0 2px 4px -2px rgba(20,20,30,.25)}
 
   button{font:inherit; cursor:pointer}
-  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:52px;
-    padding:12px 20px; border-radius:13px; border:0; background:var(--green); color:#fff;
-    font-weight:800; font-size:16.5px; text-decoration:none}
-  .btn.gold{background:var(--gold); color:#231d05}
-  .btn.ghost{background:#fff; color:var(--green-dark); border:2px solid var(--green)}
-  .btn:active{transform:scale(.98)}
+  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:50px;
+    padding:12px 20px; border-radius:12px; border:0; color:#fff;
+    font-weight:600; font-size:17px; text-decoration:none;
+    background:linear-gradient(180deg,#4da3ff 0%, var(--tint) 52%, #006ee0 100%);
+    text-shadow:0 1px 1px rgba(0,40,90,.35);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,50,120,.28), 0 10px 20px -8px rgba(0,110,230,.65), 0 2px 4px rgba(20,20,30,.15);
+    transition:transform .06s ease, box-shadow .06s ease, filter .06s ease}
+  .btn.gold{background:linear-gradient(180deg,#5fe08a 0%, var(--green) 52%, #22b34d 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,80,30,.28), 0 10px 20px -8px rgba(35,180,75,.65), 0 2px 4px rgba(20,20,30,.15)}
+  .btn.ghost{background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(0,122,255,.13)); color:var(--tint); text-shadow:none;
+    box-shadow:inset 0 1px 0 #fff, inset 0 0 0 1px rgba(0,122,255,.22), 0 6px 14px -8px rgba(0,110,230,.5)}
+  .btn:active{transform:translateY(2px); filter:brightness(.96);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(0,0,0,.15), 0 3px 8px -4px rgba(20,20,30,.4)}
 
-  label{display:block; font-weight:700; font-size:15.5px; margin:12px 0 5px}
-  input,select{width:100%; font:inherit; font-size:17px; padding:13px 14px; min-height:52px;
-    border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink)}
-  input:focus,select:focus{outline:3px solid var(--gold-soft); border-color:var(--gold)}
+  label{display:block; font-size:13px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--label2); margin:14px 0 6px}
+  .stack-row label{text-transform:none; letter-spacing:0; font-size:17px; color:var(--ink); font-weight:400; margin:0}
+  input,select{width:100%; font:inherit; font-size:17px; padding:12px 14px; min-height:50px;
+    border:0; border-radius:10px; color:var(--ink); appearance:none; -webkit-appearance:none;
+    background:linear-gradient(180deg, #e9e9ee, #f4f4f7);
+    box-shadow:inset 0 2px 6px rgba(20,20,30,.13), inset 0 -1px 0 rgba(255,255,255,.85), 0 1px 0 rgba(255,255,255,.6)}
+  select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center}
+  input:focus,select:focus{outline:2px solid rgba(0,122,255,.5)}
 
-  .item-row{display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--line)}
+  .item-row{display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:.5px solid var(--sep)}
   .item-row:last-child{border-bottom:0}
   .item-row .grow{flex:1; min-width:0}
-  .check{flex:0 0 34px; width:34px; height:34px; border-radius:10px; border:2px solid var(--green);
-    background:#fff; color:var(--green); font-size:19px; font-weight:900; line-height:1}
-  .del{flex:0 0 auto; background:none; border:0; color:var(--red); font-weight:700; font-size:15px; padding:10px}
-  .done-t{ text-decoration:line-through; color:var(--muted)}
+  .check{flex:0 0 30px; width:30px; height:30px; border-radius:50%; border:2px solid #c2c2c9;
+    color:var(--tint); font-size:17px; font-weight:700; line-height:1; padding:0;
+    background:linear-gradient(180deg,#ffffff,#ececf1);
+    box-shadow:0 3px 7px -2px rgba(20,20,30,.35), inset 0 1px 0 #ffffff, inset 0 -3px 6px rgba(20,20,30,.08)}
+  .check:active{transform:translateY(1px)}
+  .del{flex:0 0 auto; background:none; border:0; color:var(--red); font-size:16px; padding:8px}
+  .done-t{text-decoration:line-through; color:var(--label3)}
 
-  .ess{border-left:6px solid var(--gold)}
-  .ess.low{border-left-color:var(--red); background:#fff8f5}
-  .lastb{font-size:18px; font-weight:700; margin:4px 0}
-  .lastb .who{color:var(--green-dark)}
-  .lowflag{display:inline-block; background:var(--red); color:#fff; font-weight:800; font-size:13.5px;
-    padding:4px 10px; border-radius:999px}
-  .hist{font-size:14.5px; color:var(--muted); margin-top:8px}
-  .hist div{padding:3px 0; border-top:1px dashed var(--line)}
-  .rowbtns{display:flex; gap:9px; flex-wrap:wrap; margin-top:12px}
-  .rowbtns .btn{min-height:48px; padding:10px 16px; font-size:15.5px}
-  .logform{display:none; margin-top:12px; background:#fbf8f1; border:1px solid var(--line); border-radius:13px; padding:6px 14px 14px}
+  .ess.low{background:#fff}
+  .ess.low h3{color:var(--red)}
+  .lastb{font-size:17px; margin:4px 0}
+  .lastb .who{font-weight:700}
+  .lowflag{display:inline-block; color:#fff; font-weight:700; font-size:12.5px;
+    padding:3px 9px; border-radius:999px;
+    background:linear-gradient(180deg,#ff7a72, var(--red) 55%, #e0261e);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 4px 9px -3px rgba(230,40,30,.6)}
+  .hist{font-size:14.5px; color:var(--label2); margin-top:8px}
+  .hist div{padding:4px 0; border-top:.5px solid var(--sep)}
+  .rowbtns{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
+  .rowbtns .btn{min-height:46px; padding:10px 16px; font-size:16px; flex:1}
+  .logform{display:none; margin-top:12px; border-radius:10px; padding:2px 14px 14px;
+    background:linear-gradient(180deg,#ececf1,#f4f4f7);
+    box-shadow:inset 0 2px 8px rgba(20,20,30,.12), inset 0 -1px 0 rgba(255,255,255,.8)}
   .logform.open{display:block}
 
-  .signal{display:inline-block; font-weight:800; font-size:14px; padding:5px 12px; border-radius:999px; margin:4px 0}
-  .sig-stock{background:#1f5c3d; color:#fff}
-  .sig-good{background:#dcefe0; color:#143d27}
-  .sig-fair{background:var(--gold-soft); color:#5c4a05}
-  .sig-wait{background:#f6ddd5; color:#7c2712}
-  .pb-item{border-top:1px solid var(--line); padding:12px 0}
+  .signal{display:inline-block; font-weight:700; font-size:13.5px; padding:4px 11px; border-radius:999px; margin:4px 0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 4px 9px -4px rgba(20,20,30,.4)}
+  .sig-stock{background:linear-gradient(180deg,#5fe08a, var(--green) 55%, #22b34d); color:#fff; text-shadow:0 1px 1px rgba(0,60,20,.3)}
+  .sig-good{background:linear-gradient(180deg, rgba(140,245,165,.4), rgba(52,199,89,.16)); color:var(--green-dk)}
+  .sig-fair{background:linear-gradient(180deg, rgba(255,205,120,.45), rgba(255,149,0,.18)); color:#9a5b00}
+  .sig-wait{background:linear-gradient(180deg, rgba(255,160,150,.35), rgba(255,59,48,.13)); color:#b3261e}
+  .pb-item{border-top:.5px solid var(--sep); padding:13px 0}
   .pb-item:first-of-type{border-top:0}
-  .pb-nums{display:flex; gap:18px; flex-wrap:wrap; margin:6px 0}
-  .pb-nums div{min-width:96px}
-  .pb-nums .n{font-size:20px; font-weight:800}
-  .pb-nums .l{font-size:13px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.04em}
-  .calc-out{font-size:19px; font-weight:800; background:#eef4ee; border-radius:12px; padding:14px 16px; margin-top:12px; display:none}
+  .pb-nums{display:flex; gap:20px; flex-wrap:wrap; margin:6px 0}
+  .pb-nums div{min-width:92px}
+  .pb-nums .n{font-size:21px; font-weight:700; letter-spacing:-.01em}
+  .pb-nums .l{font-size:12px; color:var(--label2); font-weight:600; text-transform:uppercase; letter-spacing:.04em}
+  .calc-out{font-size:17px; font-weight:600; border-radius:10px; padding:13px 15px; margin-top:12px; display:none;
+    background:linear-gradient(180deg, rgba(140,245,165,.35), rgba(52,199,89,.13));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 .5px rgba(30,150,70,.25), 0 8px 18px -10px rgba(30,160,65,.6)}
   .calc-out.show{display:block}
-  .stack-row{display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line); font-size:17px}
+  .stack-row{display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:.5px solid var(--sep); font-size:17px}
   .stack-row:last-of-type{border-bottom:0}
-  .stack-row input[type=checkbox]{width:30px; height:30px; min-height:30px; flex:0 0 30px; accent-color:var(--green)}
-  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-  @media (max-width:560px){ .two{grid-template-columns:1fr} }
+  .stack-row input[type=checkbox]{width:28px; height:28px; min-height:28px; flex:0 0 28px; accent-color:var(--green); appearance:auto; -webkit-appearance:auto}
+  .two{display:grid; grid-template-columns:1fr; gap:0}
 
-  .note{background:var(--gold-soft); border:1px solid var(--gold); border-radius:var(--radius); padding:16px 18px}
+  .note{border-radius:var(--radius); padding:14px 16px;
+    background:linear-gradient(180deg, rgba(255,225,110,.4), rgba(255,204,0,.16));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.85), inset 0 0 0 .5px rgba(190,150,0,.25), 0 12px 24px -14px rgba(190,150,0,.55)}
   .note p{margin:4px 0}
-  footer{margin-top:40px; color:var(--muted); font-size:14.5px; text-align:center}
-  .empty{color:var(--muted); padding:10px 4px}
+  footer{margin-top:36px; color:var(--label3); font-size:13px; text-align:center}
+  .empty{color:var(--label2); padding:8px 2px}
+
+  .tabbar{position:fixed; left:0; right:0; bottom:0; z-index:70; display:flex;
+    background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(243,243,247,.84));
+    -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
+    border-top:.5px solid rgba(60,60,67,.29); padding:6px 2px calc(8px + env(safe-area-inset-bottom));
+    box-shadow:0 -14px 34px -14px rgba(20,20,30,.35), inset 0 1px 0 #ffffff}
+  .tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; color:#8e8e93;
+    text-decoration:none; font-size:10.5px; font-weight:500; padding:3px 0 1px}
+  .tab svg{width:27px; height:27px; fill:currentColor; filter:drop-shadow(0 2px 2px rgba(20,20,30,.22));
+    transition:transform .12s ease, filter .12s ease}
+  .tab.on{color:var(--tint)}
+  .tab.on svg{transform:translateY(-1.5px) scale(1.1); filter:drop-shadow(0 5px 6px rgba(0,110,230,.45))}
+  .tab:active{opacity:.5}
+
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#000000; --card:#1c1c1e; --ink:#ffffff; --label2:rgba(235,235,245,.62); --label3:rgba(235,235,245,.4);
+      --sep:rgba(84,84,88,.6); --fill:rgba(120,120,128,.28); }
+    body{ background: radial-gradient(900px 340px at 50% -80px, #2c2c30 0%, rgba(0,0,0,0) 55%), linear-gradient(180deg,#141416 0%, #000 220px, #000 80%, #101012 100%); }
+    .navbar{ background:linear-gradient(180deg, rgba(50,50,54,.9), rgba(28,28,30,.82)); box-shadow:0 10px 28px -12px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.14); }
+    h1{ text-shadow:0 1px 0 rgba(0,0,0,.6); }
+    .statuscard,.card{ background:linear-gradient(180deg,#2a2a2e,#1c1c1e); border-color:rgba(255,255,255,.08);
+      box-shadow:0 1px 2px rgba(0,0,0,.5), 0 18px 34px -18px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.10); }
+    .tabbar{ background:linear-gradient(180deg, rgba(50,50,54,.9), rgba(24,24,26,.86)); box-shadow:0 -14px 34px -14px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.12); }
+    input,select{ background:linear-gradient(180deg,#2c2c30,#3a3a3e); color:#fff;
+      box-shadow:inset 0 2px 6px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.12); }
+    .check{ background:linear-gradient(180deg,#3a3a3e,#2c2c30); border-color:#636366; box-shadow:0 3px 7px -2px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.15); }
+    .tag{ color:#e5e5ea; background:linear-gradient(180deg,#3a3a3e, rgba(120,120,128,.3)); box-shadow:inset 0 1px 0 rgba(255,255,255,.15), inset 0 0 0 .5px rgba(255,255,255,.14); }
+    .logform{ background:linear-gradient(180deg,#141416,#1c1c1e); box-shadow:inset 0 2px 8px rgba(0,0,0,.6); }
+    .note{ background:linear-gradient(180deg, rgba(255,214,64,.28), rgba(255,204,0,.13)); }
+    .calc-out{ background:linear-gradient(180deg, rgba(80,220,120,.25), rgba(52,199,89,.12)); }
+    .best{ background:linear-gradient(180deg, rgba(120,240,150,.28), rgba(52,199,89,.14)); color:#7ee2a0; }
+    .sig-good{ color:#7ee2a0 } .sig-fair{ color:#ffc46b } .sig-wait{ color:#ff9d97 }
+    .app a{ color:#409cff } .btn.ghost{ color:#409cff }
+    select{ background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2398989f' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  }
 </style>
 </head>
 <body>
 
-<header>
+<div class="navbar"><span class="nav-title">Household Deals</span></div>
+<header id="top">
   <div class="wrap">
-    <div class="kicker">Edmond, Oklahoma · 73013 · For our household</div>
-    <h1>Household Deals</h1>
+    <div class="kicker">Edmond, Oklahoma · 73013</div>
+    <div class="titlewrap">
+      <div class="appicon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 11.3A2 2 0 0 0 9.46 17h7.7a2 2 0 0 0 1.96-1.6L20.5 8H6"/><circle cx="10" cy="21" r="1" fill="#fff"/><circle cx="17.5" cy="21" r="1" fill="#fff"/></svg></div>
+      <h1>Household Deals</h1>
+    </div>
     <p class="sub">Where the best price is — groceries, clothing, cleaning supplies and essentials — and who bought what last, so nobody buys it twice.</p>
-    <span class="updated">📅 Opened <span id="today"></span> · Deals change weekly — always check the store app before you go</span><br>
-    <span class="updated" id="syncStatus">📱 Checking house sync…</span>
-    <div class="quick">
-      <a href="#pricebook">📖 Price Book</a>
-      <a href="#essentials">🧻 Essentials</a>
-      <a href="#list">🛒 House List</a>
-      <a href="#apps">📱 Deal Apps</a>
+    <div class="statuscard">
+      <div class="statusrow"><span class="dot"></span><span id="today">Opened today</span></div>
+      <div class="statusrow"><span class="dot grey"></span><span id="syncStatus">Checking house sync…</span></div>
     </div>
   </div>
 </header>
@@ -183,7 +276,7 @@
 
   <!-- PRICE BOOK -->
   <section id="pricebook">
-    <h2>📖 Price Book — what <em>you</em> actually pay</h2>
+    <h2>The Price Book — what <em>you</em> actually pay</h2>
     <p class="lede">Every price anyone logs makes the house smarter. The book remembers the best price ever for each thing, and tells you straight whether today's price is a stock-up, a fair buy, or a wait.</p>
 
     <div class="card">
@@ -236,6 +329,14 @@
           <label for="ckAmount">Pack amount (same unit as your book)</label>
           <input id="ckAmount" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 100">
         </div>
+        <div>
+          <label for="ckUnit">Unit</label>
+          <select id="ckUnit">
+            <option value="fl oz">fl oz</option><option value="oz">oz</option><option value="lb">lb</option>
+            <option value="count">count (each)</option><option value="roll">rolls</option>
+            <option value="load">loads</option><option value="sheet">sheets</option>
+          </select>
+        </div>
       </div>
       <div class="rowbtns"><button class="btn" id="ckBtn" type="button">Is this a good price?</button></div>
       <div class="calc-out" id="ckOut"></div>
@@ -247,7 +348,7 @@
     </div>
 
     <div class="card">
-      <h3>🎯 Stock-up signals — how they work</h3>
+      <h3>Stock-up signals — how they work</h3>
       <p>Most things go on sale in a <strong>6 to 8 week cycle</strong>: lowest price, back up, lowest again. So the rule is simple:</p>
       <p><span class="signal sig-stock">STOCK UP</span> Today's per-unit price is at (or under) the best you've <em>ever</em> paid — buy enough to last until the next cycle, about 6 weeks, if it keeps and you'll use it.</p>
       <p><span class="signal sig-good">GOOD DEAL</span> Well under your usual — buy what you need, plus one extra.</p>
@@ -257,7 +358,7 @@
     </div>
 
     <div class="card">
-      <h3>🧱 The Stack — never leave a layer behind</h3>
+      <h3>The Stack — never leave a layer behind</h3>
       <p class="lede" style="margin-bottom:6px">Four savings can land on the <em>same</em> item, in this order. Check each one off before you pay:</p>
       <div class="stack-row"><input type="checkbox" id="st1"><label for="st1" style="margin:0"><strong>1. Sale price</strong> — is it on sale this week? (Check Flipp)</label></div>
       <div class="stack-row"><input type="checkbox" id="st2"><label for="st2" style="margin:0"><strong>2. Store coupon</strong> — clipped in the store's own app? (DG, Target, CVS…)</label></div>
@@ -280,7 +381,7 @@
 
   <!-- CALCULATORS -->
   <section id="calculators">
-    <h2>🧮 Shelf calculators</h2>
+    <h2>Shelf calculators</h2>
     <p class="lede">For standing in the aisle, phone in one hand. Big pack or small pack? Percent-off sticker — what's the real price?</p>
     <div class="card">
       <h3>Which pack is cheaper?</h3>
@@ -312,7 +413,7 @@
 
   <!-- ESSENTIALS TRACKER -->
   <section id="essentials">
-    <h2>🧻 Essentials — who bought what last</h2>
+    <h2>Essentials — who bought what last</h2>
     <p class="lede">Bought toilet paper, water or any essential? Tap <strong>“I bought this”</strong>, put your name in, done. The date fills itself.</p>
     <div id="essList"></div>
     <div class="card">
@@ -328,7 +429,7 @@
 
   <!-- HOUSE LIST -->
   <section id="list">
-    <h2>🛒 House shopping list</h2>
+    <h2>The house shopping list</h2>
     <p class="lede">Anything anyone in the house needs. Add it here, and check the best place above before buying.</p>
     <div class="card">
       <label for="newItem">Add an item</label>
@@ -345,14 +446,14 @@
 
   <!-- APPS -->
   <section id="apps">
-    <h2>📱 The deal apps — what each one is for</h2>
+    <h2>The deal apps — what each one is for</h2>
     <p class="lede">You don’t need all of them. The first three do most of the work.</p>
     <div id="appGrid"></div>
   </section>
 
   <!-- WEEKLY ROUTINE -->
   <section id="routine">
-    <h2>🗓️ The weekly routine (5 minutes)</h2>
+    <h2>The weekly routine — five minutes</h2>
     <div class="card">
       <p><strong>Wednesday:</strong> New ALDI ad drops. Peek at Flipp while coffee brews — that’s the week’s grocery plan.</p>
       <p><strong>Before any trip:</strong> Open the store’s own app and clip its coupons. DG, Target, CVS — clipping takes a minute and is where most of the saving actually is.</p>
@@ -412,16 +513,23 @@
   function unitPrice(e){ return e.amount>0 ? e.price/e.amount : null; }
   function pbGroups(){
     var g={};
-    pb.forEach(function(e){ var k=e.name.toLowerCase(); if(!g[k]) g[k]={name:e.name, unit:e.unit, entries:[]}; g[k].entries.push(e); });
+    pb.forEach(function(e){ var k=e.name.toLowerCase()+'|'+e.unit; if(!g[k]) g[k]={name:e.name, unit:e.unit, entries:[]}; g[k].entries.push(e); });
     return g;
   }
-  function signalFor(name, up){
-    var g=pbGroups()[name.toLowerCase()]; if(!g) return null;
+  function groupFor(name, unit){
+    var g=pbGroups(); var k=name.toLowerCase()+'|'+unit;
+    if(g[k]) return g[k];
+    var ks=Object.keys(g).filter(function(x){ return g[x].name.toLowerCase()===name.toLowerCase(); });
+    return ks.length===1 ? g[ks[0]] : null;
+  }
+  function signalFor(name, up, unit){
+    var g=groupFor(name, unit); if(!g) return null;
     var ups=g.entries.map(unitPrice).filter(function(x){return x!==null;});
     if(!ups.length) return null;
     var best=Math.min.apply(null,ups), avg=ups.reduce(function(a,b){return a+b;},0)/ups.length;
-    var target=buyAt[name.toLowerCase()];
+    var target=buyAt[name.toLowerCase()+'|'+g.unit] || buyAt[name.toLowerCase()];
     if(target && up<=target) return {cls:'sig-stock', label:'STOCK UP', why:'At or under your buy-at price of '+money(target)+' per '+g.unit+'. Buy enough for ~6 weeks.'};
+    if(up<best*0.995) return {cls:'sig-stock', label:'STOCK UP', why:'That beats the best price you have ever paid ('+money(best)+' per '+g.unit+') — a new record low. Buy enough for ~6 weeks.'};
     if(up<=best*1.02) return {cls:'sig-stock', label:'STOCK UP', why:'That matches the best price you have ever paid ('+money(best)+' per '+g.unit+'). Buy enough for ~6 weeks.'};
     if(up<=avg*0.9) return {cls:'sig-good', label:'GOOD DEAL', why:'Well under your usual '+money(avg)+' per '+g.unit+'. Buy what you need, plus one extra.'};
     if(up<=avg*1.05) return {cls:'sig-fair', label:'FAIR', why:'About your usual '+money(avg)+' per '+g.unit+'. Buy what you need, no more.'};
@@ -441,7 +549,7 @@
       var bestE=grp.entries.reduce(function(a,b){ return unitPrice(b)<unitPrice(a)?b:a; }, grp.entries[0]);
       var latest=sorted[0];
       var div=document.createElement('div'); div.className='pb-item';
-      var sig = ups.length? signalFor(grp.name, unitPrice(latest)) : null;
+      var sig = ups.length? signalFor(grp.name, unitPrice(latest), grp.unit) : null;
       div.innerHTML='<h3 style="font-size:19px"></h3>'+
         '<div class="pb-nums">'+
           '<div><div class="n">'+money(Math.min.apply(null,ups))+'</div><div class="l">Best ever / '+grp.unit+'</div></div>'+
@@ -451,14 +559,25 @@
         '<p class="small">Best at <strong></strong> · Latest: <span class="lat"></span></p>'+
         (sig?'<span class="signal '+sig.cls+'">Latest price: '+sig.label+'</span>':'')+
         '<label>Your buy-at price ($ per '+grp.unit+', optional)</label>'+
-        '<div class="two"><input type="number" step="0.01" min="0" inputmode="decimal" class="buyat" placeholder="e.g. 0.11"><div class="rowbtns" style="margin-top:0"><button class="btn ghost setbuy" type="button">Set buy-at</button></div></div>';
+        '<div class="two"><input type="number" step="0.01" min="0" inputmode="decimal" class="buyat" placeholder="e.g. 0.11"><div class="rowbtns" style="margin-top:0"><button class="btn ghost setbuy" type="button">Set buy-at</button></div></div>'+
+        '<div class="rowbtns"><button class="btn ghost undoprice" type="button">Undo last price</button><button class="btn ghost delitem" type="button" style="color:var(--red)">Delete item</button></div>';
       div.querySelector('h3').textContent=grp.name;
       div.querySelector('strong').textContent=bestE.store+' ('+fmtDate(bestE.when)+')';
       div.querySelector('.lat').textContent=money(latest.price)+' at '+latest.store+', '+fmtDate(latest.when);
-      var ba=div.querySelector('.buyat'); if(buyAt[k]) ba.value=buyAt[k];
+      var ba=div.querySelector('.buyat'); if(buyAt[k]) ba.value=buyAt[k]; else if(buyAt[grp.name.toLowerCase()]) ba.value=buyAt[grp.name.toLowerCase()];
       div.querySelector('.setbuy').addEventListener('click', function(){
         var v=parseFloat(ba.value); if(v>0){ buyAt[k]=v; } else { delete buyAt[k]; }
         save(BUYAT_KEY, buyAt); renderPB();
+      });
+      div.querySelector('.undoprice').addEventListener('click', function(){
+        var latestE=grp.entries.slice().sort(function(a,b){return b.when-a.when;})[0];
+        var i=pb.indexOf(latestE); if(i>=0) pb.splice(i,1);
+        save(PB_KEY, pb); renderPB();
+      });
+      div.querySelector('.delitem').addEventListener('click', function(){
+        if(!window.confirm('Delete "'+grp.name+'" ('+grp.unit+') and all its logged prices from the book?')) return;
+        pb=pb.filter(function(e){ return !(e.name.toLowerCase()===grp.name.toLowerCase() && e.unit===grp.unit); });
+        delete buyAt[k]; save(PB_KEY, pb); save(BUYAT_KEY, buyAt); renderPB();
       });
       pbList.appendChild(div);
     });
@@ -468,10 +587,13 @@
     var name=document.getElementById('pbName').value.trim();
     var price=parseFloat(document.getElementById('pbPrice').value);
     var amount=parseFloat(document.getElementById('pbAmount').value);
-    if(!name || !(price>=0) || !(amount>0)){ document.getElementById('pbName').focus(); return; }
+    if(!name){ document.getElementById('pbName').focus(); return; }
+    if(!(price>0)){ document.getElementById('pbPrice').focus(); return; }
+    if(!(amount>0)){ document.getElementById('pbAmount').focus(); return; }
     pb.unshift({name:name, store:document.getElementById('pbStore').value, price:price, amount:amount,
       unit:document.getElementById('pbUnit').value, when:Date.now()});
     save(PB_KEY, pb);
+    document.getElementById('pbName').value='';
     document.getElementById('pbPrice').value=''; document.getElementById('pbAmount').value='';
     renderPB();
     document.getElementById('pricebook').scrollIntoView({behavior:'smooth'});
@@ -482,16 +604,16 @@
     var price=parseFloat(document.getElementById('ckPrice').value);
     var amount=parseFloat(document.getElementById('ckAmount').value);
     if(!name || !(price>=0) || !(amount>0)){ out.textContent='Enter the item, its price today, and the pack amount first.'; return; }
-    var up=price/amount; var g=pbGroups()[name.toLowerCase()];
-    if(!g){ out.textContent='No history for “'+name+'” yet — log this price in the book above and it becomes your first record at '+money(up)+' per unit.'; return; }
-    var sig=signalFor(name, up);
+    var up=price/amount; var unit=document.getElementById('ckUnit').value; var g=groupFor(name, unit);
+    if(!g){ out.textContent='No history for “'+name+'” in '+unit+' yet — log this price in the book above and it becomes your first record at '+money(up)+' per '+unit+'.'; return; }
+    var sig=signalFor(name, up, unit);
     out.innerHTML='Today: '+money(up)+' per '+g.unit+' &nbsp;<span class="signal '+sig.cls+'">'+sig.label+'</span><br><span style="font-weight:600; font-size:16px">'+sig.why+'</span>';
   });
   document.getElementById('stkBtn').addEventListener('click', function(){
     var out=document.getElementById('stkOut'); out.className='calc-out show';
     function v(id){ var x=parseFloat(document.getElementById(id).value); return isNaN(x)?0:x; }
     var start=v('stkPrice'); if(!(start>0)){ out.textContent='Enter the shelf price first.'; return; }
-    var final=start - v('stkSale') - v('stkStore') - v('stkMfr') - v('stkCash');
+    var final=start - Math.max(0,v('stkSale')) - Math.max(0,v('stkStore')) - Math.max(0,v('stkMfr')) - Math.max(0,v('stkCash'));
     if(final<0) final=0;
     out.textContent='Your real price: '+money(final)+' — you stacked '+money(start-final)+' in savings'+(start? ' ('+Math.round((start-final)/start*100)+'% off)':'')+'.';
   });
@@ -512,6 +634,8 @@
     var price=parseFloat(document.getElementById('dPrice').value), pct=parseFloat(document.getElementById('dPct').value);
     var extra=parseFloat(document.getElementById('dExtra').value); if(isNaN(extra)) extra=0;
     if(!(price>=0) || isNaN(pct)){ out.textContent='Enter a price and a percent off first.'; return; }
+    if(pct<0 || pct>100){ out.textContent='Enter a percent between 0 and 100.'; return; }
+    if(extra<0){ out.textContent='The extra coupon can’t be negative.'; return; }
     var final=price*(1-pct/100)-extra; if(final<0) final=0;
     out.textContent='You pay '+money(final)+' — saving '+money(price-final)+' in total.';
   });
@@ -544,6 +668,8 @@
           '<button class="btn" data-act="log" type="button">✓ I bought this</button>'+
           '<button class="btn ghost" data-act="low" type="button">'+(item.low?'We have enough now':'Mark running low')+'</button>'+
           (last?'<button class="btn ghost" data-act="share" type="button">Share</button>':'')+
+          (last?'<button class="btn ghost" data-act="undo" type="button">Undo last buy</button>':'')+
+          '<button class="btn ghost" data-act="del" type="button" style="color:var(--red)">Remove</button>'+
         '</div>'+
         '<div class="logform">'+
           '<label>Your name</label><input data-f="who" type="text" placeholder="Who bought it?" autocomplete="off">'+
@@ -556,6 +682,8 @@
         var form = card.querySelector('.logform');
         if(act==='log'){ form.classList.toggle('open'); var w=form.querySelector('[data-f="who"]'); if(w) w.focus(); }
         if(act==='low'){ item.low=!item.low; save(ESS_KEY, ess); renderEss(); }
+        if(act==='undo'){ item.buys.shift(); save(ESS_KEY, ess); renderEss(); }
+        if(act==='del'){ if(window.confirm('Remove "'+item.name+'" from the essentials tracker?')){ ess.splice(idx,1); save(ESS_KEY, ess); renderEss(); } }
         if(act==='share'){
           var txt=item.name+' — last bought by '+last.who+' on '+fmtDate(last.when)+(last.store?' at '+last.store:'')+(last.price?' for '+last.price:'');
           if(navigator.share){ navigator.share({text:txt}).catch(function(){}); }
@@ -589,7 +717,7 @@
     if(!list.length){ houseList.innerHTML='<div class="empty">The list is empty. Add the first thing the house needs above.</div>'; return; }
     list.forEach(function(it, idx){
       var row=document.createElement('div'); row.className='item-row';
-      row.innerHTML='<button class="check" type="button">'+(it.done?'✓':'')+'</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><button class="del" type="button">Remove</button>';
+      row.innerHTML='<button class="check" type="button" aria-label="'+(it.done?'Mark not bought':'Mark bought')+'">'+(it.done?'✓':'')+'</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><button class="del" type="button">Remove</button>';
       var t=row.querySelector('.t'); t.textContent=it.name; if(it.done) t.className='t done-t';
       row.querySelector('.c').textContent='· '+it.cat;
       row.querySelector('.check').addEventListener('click', function(){ it.done=!it.done; save(LIST_KEY, list); renderList(); });
@@ -606,38 +734,131 @@
   document.getElementById('newItem').addEventListener('keydown', function(e){ if(e.key==='Enter'){ document.getElementById('addItemBtn').click(); } });
 
   /* ---------- House sync (Cloudflare backend) ---------- */
-  var SYNC_URL='https://household-deals.chaoticutopia.workers.dev/state';
+  var SYNC_URL='https://household-deals.chaoticutopia.workers.dev/s/c096b88245b05fb423dbaa79/state';
   var syncTs = load('hd-sync-ts', 0);
-  var syncTimer = null, syncReady = false, applyingRemote = false;
+  var syncTimer = null, syncReady = false, applyingRemote = false, pushInFlight = false, pushDirty = false;
   function setSyncStatus(on){
     var el=document.getElementById('syncStatus'); if(!el) return;
-    el.textContent = on ? '☁️ House sync is ON — everyone in the house sees the same lists'
-                        : '📱 This phone only for now — house sync not connected yet';
+    el.textContent = on ? 'House sync is ON — everyone in the house sees the same lists'
+                        : 'This phone only for now — house sync not connected yet';
+    var dot = el.parentElement && el.parentElement.querySelector('.dot');
+    if(dot) dot.className = 'dot' + (on ? '' : ' grey');
+  }
+  function buyKey(b){ return [b.who||'', b.when||0, b.store||'', b.price||''].join('|'); }
+  function mergeEssentials(a, b){
+    var map={}, order=[];
+    function put(it, other){
+      var k=it.name.toLowerCase();
+      if(!map[k]){ map[k]={name:it.name, low:!!it.low, buys:(it.buys||[]).slice()}; order.push(k); }
+      var m=map[k];
+      var seen={}; m.buys.forEach(function(x){ seen[buyKey(x)]=1; });
+      (it.buys||[]).forEach(function(x){ if(!seen[buyKey(x)]){ m.buys.push(x); seen[buyKey(x)]=1; } });
+      m.buys.sort(function(x,y){ return (y.when||0)-(x.when||0); });
+      // running-low: trust the side with the newest buy; if tied, either flag wins
+      var myLast=(it.buys&&it.buys[0])?it.buys[0].when||0:0, otLast=(other&&other.buys&&other.buys[0])?other.buys[0].when||0:0;
+      if(other){ m.low = myLast>otLast ? !!it.low : (otLast>myLast ? !!other.low : (!!it.low || !!other.low)); }
+    }
+    (a||[]).forEach(function(it){ put(it, null); });
+    (b||[]).forEach(function(it){ var ex=map[it.name.toLowerCase()]; put(it, ex ? {low:ex.low, buys:ex.buys} : null); });
+    return order.map(function(k){ return map[k]; });
+  }
+  function mergeList(a, b){
+    var map={}, order=[];
+    function put(it){
+      var k=it.name.toLowerCase()+'|'+(it.cat||'');
+      if(!map[k]){ map[k]={name:it.name, cat:it.cat, done:!!it.done}; order.push(k); }
+      else if(it.done) map[k].done = true;
+    }
+    (a||[]).forEach(put); (b||[]).forEach(put);
+    return order.map(function(k){ return map[k]; });
+  }
+  function mergePB(a, b){
+    var seen={}, out=[];
+    function put(e){
+      var k=[e.name.toLowerCase(), e.store||'', e.price, e.amount, e.unit, e.when||0].join('|');
+      if(!seen[k]){ seen[k]=1; out.push(e); }
+    }
+    (a||[]).forEach(put); (b||[]).forEach(put);
+    return out;
+  }
+  function mergeBuyAt(a, b){ var out={}; Object.keys(b||{}).forEach(function(k){ out[k]=b[k]; }); Object.keys(a||{}).forEach(function(k){ out[k]=a[k]; }); return out; }
+  function mergeStates(local, remote){
+    if(!remote) return local;
+    return {
+      essentials: mergeEssentials(local.essentials, remote.essentials),
+      list: mergeList(local.list, remote.list),
+      pb: mergePB(local.pb, remote.pb),
+      buyAt: mergeBuyAt(local.buyAt, remote.buyAt)
+    };
+  }
+  function currentState(){ return {essentials:ess, list:list, pb:pb, buyAt:buyAt}; }
+  function applyState(s){
+    applyingRemote = true;
+    ess = s.essentials; save(ESS_KEY, ess);
+    list = s.list; save(LIST_KEY, list);
+    pb = s.pb; save(PB_KEY, pb);
+    buyAt = s.buyAt; save(BUYAT_KEY, buyAt);
+    applyingRemote = false;
+    renderEss(); renderList(); renderPB();
   }
   function scheduleSync(){
     if(!syncReady || applyingRemote) return;
     clearTimeout(syncTimer); syncTimer=setTimeout(pushSync, 1200);
   }
   function pushSync(){
-    var payload={essentials:ess, list:list, pb:pb, buyAt:buyAt, updatedAt:Date.now()};
-    fetch(SYNC_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
-      .then(function(r){ if(r.ok){ syncTs=payload.updatedAt; try{ localStorage.setItem('hd-sync-ts', JSON.stringify(syncTs)); }catch(e){} setSyncStatus(true); } else setSyncStatus(false); })
-      .catch(function(){ setSyncStatus(false); });
+    if(pushInFlight){ pushDirty = true; return; }
+    pushInFlight = true;
+    fetch(SYNC_URL).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(remote){
+      var merged = mergeStates(currentState(), remote && remote.updatedAt ? remote : null);
+      var payload = {essentials:merged.essentials, list:merged.list, pb:merged.pb, buyAt:merged.buyAt, updatedAt:Date.now()};
+      return fetch(SYNC_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}).then(function(r){
+        if(r.ok){
+          syncTs = payload.updatedAt; try{ localStorage.setItem('hd-sync-ts', JSON.stringify(syncTs)); }catch(e){}
+          applyState(merged); setSyncStatus(true);
+        } else setSyncStatus(false);
+      });
+    }).catch(function(){ setSyncStatus(false); }).then(function(){
+      pushInFlight = false;
+      if(pushDirty){ pushDirty = false; scheduleSync(); }
+    });
   }
   fetch(SYNC_URL).then(function(r){ return r.ok ? r.json() : null; }).then(function(remote){
-    if(remote && remote.updatedAt && remote.updatedAt > (syncTs||0)){
-      applyingRemote = true;
-      if(remote.essentials){ ess = remote.essentials; save(ESS_KEY, ess); }
-      if(remote.list){ list = remote.list; save(LIST_KEY, list); }
-      if(remote.pb){ pb = remote.pb; save(PB_KEY, pb); }
-      if(remote.buyAt){ buyAt = remote.buyAt; save(BUYAT_KEY, buyAt); }
-      syncTs = remote.updatedAt; try{ localStorage.setItem('hd-sync-ts', JSON.stringify(syncTs)); }catch(e){}
-      renderEss(); renderList(); renderPB();
-      applyingRemote = false;
+    if(remote && remote.updatedAt){
+      var before = JSON.stringify(currentState());
+      var merged = mergeStates(currentState(), remote);
+      applyState(merged);
+      syncTs = Math.max(syncTs||0, remote.updatedAt); try{ localStorage.setItem('hd-sync-ts', JSON.stringify(syncTs)); }catch(e){}
+      setSyncStatus(true);
+      syncReady = true;
+      if(JSON.stringify(merged) !== before && JSON.stringify(merged) !== JSON.stringify({essentials:remote.essentials, list:remote.list, pb:remote.pb, buyAt:remote.buyAt})) scheduleSync();
+    } else {
+      setSyncStatus(!!remote);
+      syncReady = true;
+      if(remote) scheduleSync();
     }
-    setSyncStatus(!!remote);
-    syncReady = true;
   }).catch(function(){ setSyncStatus(false); syncReady = true; });
+})();
+</script>
+
+<nav class="tabbar" aria-label="Sections">
+  <a class="tab on" href="#top" data-sec="top"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg>Home</a>
+  <a class="tab" href="#pricebook" data-sec="pricebook"><svg viewBox="0 0 24 24"><path d="M5 3h11A3 3 0 0 1 19 6v15a2 2 0 0 1-2-2H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1zm3 4v2.2h8V7H8zm0 4.2V13h8v-1.8H8z"/></svg>Price Book</a>
+  <a class="tab" href="#essentials" data-sec="essentials"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l-1.1 13H5.1L4 8h3zm2 0h6V7a3 3 0 0 0-6 0v1z"/></svg>Essentials</a>
+  <a class="tab" href="#list" data-sec="list"><svg viewBox="0 0 24 24"><path d="M4 5h3v3H4zM4 11h3v3H4zM4 17h3v3H4zM10 5h10v2H10zM10 11h10v2H10zM10 17h10v2H10z"/></svg>List</a>
+  <a class="tab" href="#apps" data-sec="apps"><svg viewBox="0 0 24 24"><path d="M3 3h8.2L21 12.8a2 2 0 0 1 0 2.8l-5.4 5.4a2 2 0 0 1-2.8 0L3 11.2V3zm4.5 2A1.75 1.75 0 1 0 9.25 6.75 1.75 1.75 0 0 0 7.5 5z"/></svg>Apps</a>
+</nav>
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  function setOn(id){ tabs.forEach(function(t){ t.classList.toggle('on', t.getAttribute('data-sec') === id); }); }
+  tabs.forEach(function(t){ t.addEventListener('click', function(){ setOn(t.getAttribute('data-sec')); }); });
+  var map = { top:'top', pricebook:'pricebook', essentials:'essentials', list:'list', apps:'apps' };
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting && map[e.target.id]) setOn(map[e.target.id]); });
+    }, { rootMargin: '-20% 0px -65% 0px' });
+    ['top','pricebook','essentials','list','apps'].forEach(function(id){ var el = document.getElementById(id); if (el) obs.observe(el); });
+  }
 })();
 </script>
 </body>
