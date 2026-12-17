@@ -4,8 +4,8 @@
 // Binding needed: HOUSEHOLD_KV (KV namespace)
 //
 // State lives behind a keyed path: /s/<HOUSE_KEY>/state
-// The legacy /state route stays open ONLY until the updated page is
-// pushed; remove it in the follow-up deploy.
+// The legacy open /state route was closed 2026-12-17 once the updated
+// page went live.
 
 const KEY = "household-v1";
 const HOUSE_KEY = "c096b88245b05fb423dbaa79";
@@ -49,10 +49,6 @@ export default {
       return new Response("household-deals ok", { headers: { ...CORS, "Content-Type": "text/plain" } });
     }
     if (url.pathname === "/s/" + HOUSE_KEY + "/state") {
-      return handleState(request, env);
-    }
-    if (url.pathname === "/state") {
-      // TEMP legacy route — closes once the updated page is live.
       return handleState(request, env);
     }
     return new Response("not found", { status: 404, headers: CORS });
