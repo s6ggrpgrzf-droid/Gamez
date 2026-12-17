@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Household Deals — Edmond</title>
+<meta name="description" content="Where the best prices are in Edmond, Oklahoma — groceries, clothing, cleaning supplies and household essentials, plus who bought what last.">
+<style>
+  :root{
+    --bg:#faf6ef; --card:#ffffff; --ink:#1d2a22; --muted:#5c6a60;
+    --green:#1f5c3d; --green-dark:#143d27; --gold:#c9a227; --gold-soft:#f3e9c8;
+    --line:#e5ddcb; --red:#b3402a; --radius:18px;
+    --shadow:0 2px 10px rgba(29,42,34,.07), 0 10px 30px rgba(29,42,34,.06);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:17px; line-height:1.45; padding-bottom:48px}
+  .wrap{max-width:760px; margin:0 auto; padding:0 16px}
+
+  header{background:linear-gradient(160deg,var(--green-dark),var(--green) 70%);
+    color:#fff; padding:28px 0 22px; border-bottom:4px solid var(--gold)}
+  header .wrap{padding-top:2px}
+  .kicker{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-soft); font-weight:700}
+  h1{font-size:34px; line-height:1.12; margin:8px 0 6px; font-weight:800}
+  .sub{color:#e9f2ea; font-size:17px; margin:0; max-width:34em}
+  .updated{display:inline-block; margin-top:14px; background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.35); padding:7px 13px; border-radius:999px; font-size:14.5px; font-weight:600}
+
+  .quick{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:-2px 0 6px; transform:translateY(14px)}
+  .quick a{display:flex; align-items:center; justify-content:center; text-align:center;
+    background:var(--gold); color:#231d05; font-weight:800; font-size:16px; text-decoration:none;
+    padding:16px 8px; border-radius:14px; box-shadow:var(--shadow); min-height:56px}
+  .quick a:active{transform:scale(.98)}
+
+  section{margin-top:34px}
+  h2{font-size:24px; margin:0 0 4px; font-weight:800}
+  .lede{color:var(--muted); margin:0 0 14px; font-size:16px}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:18px; margin-bottom:12px}
+  .card h3{margin:0 0 4px; font-size:20px}
+  .best{display:inline-block; background:var(--gold-soft); color:#5c4a05; font-weight:800;
+    font-size:13.5px; letter-spacing:.03em; padding:4px 10px; border-radius:999px; margin-bottom:8px}
+  .card p{margin:6px 0}
+  .small{font-size:15px; color:var(--muted)}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media (max-width:560px){ .grid{grid-template-columns:1fr} .quick{grid-template-columns:1fr 1fr 1fr} h1{font-size:29px} }
+
+  .app{display:flex; gap:13px; align-items:flex-start}
+  .app .ic{flex:0 0 52px; width:52px; height:52px; border-radius:14px; background:var(--green);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:19px}
+  .app h3{font-size:19px}
+  .app a{color:var(--green); font-weight:700}
+  .tag{display:inline-block; font-size:13px; font-weight:700; background:#eef4ee; color:var(--green-dark);
+    border-radius:999px; padding:3px 9px; margin:2px 4px 2px 0}
+
+  button{font:inherit; cursor:pointer}
+  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:52px;
+    padding:12px 20px; border-radius:13px; border:0; background:var(--green); color:#fff;
+    font-weight:800; font-size:16.5px; text-decoration:none}
+  .btn.gold{background:var(--gold); color:#231d05}
+  .btn.ghost{background:#fff; color:var(--green-dark); border:2px solid var(--green)}
+  .btn:active{transform:scale(.98)}
+
+  label{display:block; font-weight:700; font-size:15.5px; margin:12px 0 5px}
+  input,select{width:100%; font:inherit; font-size:17px; padding:13px 14px; min-height:52px;
+    border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink)}
+  input:focus,select:focus{outline:3px solid var(--gold-soft); border-color:var(--gold)}
+
+  .item-row{display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--line)}
+  .item-row:last-child{border-bottom:0}
+  .item-row .grow{flex:1; min-width:0}
+  .check{flex:0 0 34px; width:34px; height:34px; border-radius:10px; border:2px solid var(--green);
+    background:#fff; color:var(--green); font-size:19px; font-weight:900; line-height:1}
+  .del{flex:0 0 auto; background:none; border:0; color:var(--red); font-weight:700; font-size:15px; padding:10px}
+  .done-t{ text-decoration:line-through; color:var(--muted)}
+
+  .ess{border-left:6px solid var(--gold)}
+  .ess.low{border-left-color:var(--red); background:#fff8f5}
+  .lastb{font-size:18px; font-weight:700; margin:4px 0}
+  .lastb .who{color:var(--green-dark)}
+  .lowflag{display:inline-block; background:var(--red); color:#fff; font-weight:800; font-size:13.5px;
+    padding:4px 10px; border-radius:999px}
+  .hist{font-size:14.5px; color:var(--muted); margin-top:8px}
+  .hist div{padding:3px 0; border-top:1px dashed var(--line)}
+  .rowbtns{display:flex; gap:9px; flex-wrap:wrap; margin-top:12px}
+  .rowbtns .btn{min-height:48px; padding:10px 16px; font-size:15.5px}
+  .logform{display:none; margin-top:12px; background:#fbf8f1; border:1px solid var(--line); border-radius:13px; padding:6px 14px 14px}
+  .logform.open{display:block}
+
+  .note{background:var(--gold-soft); border:1px solid var(--gold); border-radius:var(--radius); padding:16px 18px}
+  .note p{margin:4px 0}
+  footer{margin-top:40px; color:var(--muted); font-size:14.5px; text-align:center}
+  .empty{color:var(--muted); padding:10px 4px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="kicker">Edmond, Oklahoma · 73013 · For our household</div>
+    <h1>Household Deals</h1>
+    <p class="sub">Where the best price is — groceries, clothing, cleaning supplies and essentials — and who bought what last, so nobody buys it twice.</p>
+    <span class="updated">📅 Opened <span id="today"></span> · Deals change weekly — always check the store app before you go</span>
+    <div class="quick">
+      <a href="#essentials">🧻 Essentials</a>
+      <a href="#list">🛒 House List</a>
+      <a href="#apps">📱 Deal Apps</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- BEST PLACE BY KIND OF THING -->
+  <section id="best">
+    <h2>Start here: best place by kind of thing</h2>
+    <p class="lede">The short answer, before coupons. Prices move — this is who usually wins, and where to double-check.</p>
+
+    <div class="card">
+      <span class="best">Groceries · food &amp; drink</span>
+      <h3>ALDI first, Walmart second</h3>
+      <p><strong>ALDI</strong> (1001 W Edmond Rd) usually wins on produce, meat, eggs, milk and pantry basics — no coupons there, the shelf price is the deal.</p>
+      <p><strong>Walmart</strong> wins when you need everything in one trip, or a specific brand. <strong>Crest Foods</strong> is worth checking for meat and local sales in its weekly ad.</p>
+      <p class="small">Check first: Flipp (all the weekly ads in one search) → then the store's own app.</p>
+    </div>
+
+    <div class="card">
+      <span class="best">Cleaning · sprays, sponges, laundry</span>
+      <h3>Dollar General first, Walmart for bulk</h3>
+      <p><strong>Dollar General</strong> with digital coupons clipped usually wins on sprays, dish soap, sponges and laundry detergent — especially on <strong>Saturday with the $5 off $25</strong> coupon in the DG app.</p>
+      <p><strong>Dollar Tree</strong> wins on sponges, brushes and small basics at $1.25. <strong>Walmart</strong> wins on big bottles and bulk sizes — compare the price per ounce.</p>
+      <p class="small">Check first: DG app coupons → Flipp → Walmart app.</p>
+    </div>
+
+    <div class="card">
+      <span class="best">Paper &amp; essentials · toilet paper, towels, trash bags</span>
+      <h3>Never pay full price for these</h3>
+      <p>These are the classic coupon items. <strong>Dollar General Saturday</strong> ($5 off $25 + digital coupons) and <strong>Walmart bulk packs</strong> trade the win back and forth — check both, it takes one minute.</p>
+      <p><strong>Target Circle</strong> often runs “spend $50 on household, get a $15 gift card” deals — when that’s on, Target wins even with a higher shelf price.</p>
+      <p class="small">And log who bought it below, so the house doesn’t double up.</p>
+    </div>
+
+    <div class="card">
+      <span class="best">Clothing</span>
+      <h3>Walmart &amp; Target day-to-day, Ross / TJ Maxx for finds</h3>
+      <p><strong>Walmart</strong> for basics and work clothes, <strong>Target</strong> with Circle offers for nicer pieces, <strong>Kohl’s</strong> when Kohl’s Cash is running.</p>
+      <p>For one-off finds, the Edmond <strong>Ross, TJ Maxx and Burlington</strong> beat almost any coupon — you just have to catch your size.</p>
+      <p class="small">Check first: Target Circle → Kohl’s app → Walmart app clearance.</p>
+    </div>
+
+    <div class="card">
+      <span class="best">Health, pharmacy &amp; personal care</span>
+      <h3>CVS and Walgreens — but only with the app</h3>
+      <p>Their shelf prices are high and their app prices are not. <strong>CVS ExtraCare</strong> and <strong>Walgreens</strong> digital coupons regularly take toothpaste, shampoo and vitamins below Walmart. Without the coupon, go to Walmart.</p>
+      <p class="small">Check first: CVS app → Walgreens app → Walmart.</p>
+    </div>
+  </section>
+
+  <!-- ESSENTIALS TRACKER -->
+  <section id="essentials">
+    <h2>🧻 Essentials — who bought what last</h2>
+    <p class="lede">Bought toilet paper, water or any essential? Tap <strong>“I bought this”</strong>, put your name in, done. The date fills itself.</p>
+    <div id="essList"></div>
+    <div class="card">
+      <h3>Add another essential to track</h3>
+      <label for="newEss">What is it?</label>
+      <input id="newEss" type="text" placeholder="e.g. Dishwasher pods" autocomplete="off">
+      <div class="rowbtns"><button class="btn" id="addEssBtn" type="button">Add it</button></div>
+    </div>
+    <div class="note">
+      <p><strong>One honest note about this board:</strong> buys you log are saved on <em>this phone</em>. To keep the whole house on the same page, tap <strong>Share</strong> after logging a buy and send it to the house — or just tell Jimmy, and the shared board gets updated for everyone.</p>
+    </div>
+  </section>
+
+  <!-- HOUSE LIST -->
+  <section id="list">
+    <h2>🛒 House shopping list</h2>
+    <p class="lede">Anything anyone in the house needs. Add it here, and check the best place above before buying.</p>
+    <div class="card">
+      <label for="newItem">Add an item</label>
+      <input id="newItem" type="text" placeholder="e.g. All-purpose spray" autocomplete="off">
+      <label for="newItemCat">What kind of thing is it?</label>
+      <select id="newItemCat">
+        <option>Groceries</option><option>Cleaning</option><option>Paper &amp; essentials</option>
+        <option>Clothing</option><option>Health &amp; personal care</option><option>Other</option>
+      </select>
+      <div class="rowbtns"><button class="btn gold" id="addItemBtn" type="button">Add to list</button></div>
+      <div id="houseList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- APPS -->
+  <section id="apps">
+    <h2>📱 The deal apps — what each one is for</h2>
+    <p class="lede">You don’t need all of them. The first three do most of the work.</p>
+    <div id="appGrid"></div>
+  </section>
+
+  <!-- WEEKLY ROUTINE -->
+  <section id="routine">
+    <h2>🗓️ The weekly routine (5 minutes)</h2>
+    <div class="card">
+      <p><strong>Wednesday:</strong> New ALDI ad drops. Peek at Flipp while coffee brews — that’s the week’s grocery plan.</p>
+      <p><strong>Before any trip:</strong> Open the store’s own app and clip its coupons. DG, Target, CVS — clipping takes a minute and is where most of the saving actually is.</p>
+      <p><strong>Saturday:</strong> Dollar General day. The $5 off $25 coupon + clipped digitals is the best cleaning-and-paper run of the week.</p>
+      <p><strong>After any trip:</strong> Snap the receipt in Fetch, check Ibotta, and log the essentials you bought above. Thirty seconds, and the house stays in sync.</p>
+    </div>
+  </section>
+
+  <footer>
+    Household Deals · Edmond, Oklahoma · Prices and coupons change — the store app is the final word before you pay.<br>
+    Made for our house. Share the link with anyone here who shops.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  document.getElementById('today').textContent =
+    new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'});
+
+  /* ---------- Deal apps ---------- */
+  var APPS = [
+    {n:'Flipp', i:'Fl', tag:['Start here','Weekly ads'], d:'Every store’s weekly ad in one place. Search “chicken” or “dish soap” once and see who has it cheapest this week — Walmart, Dollar General, ALDI, Target, Crest and more.', u:'flipp.com', w:'Finding the sale, before you shop'},
+    {n:'Dollar General', i:'DG', tag:['You have this','Cleaning & paper'], d:'DG Digital Coupons and the myDG Wallet. The Saturday $5 off $25 is the house’s best cleaning-and-paper run. Clip coupons before you go — they come off at the register with your phone number.', u:'dollargeneral.com', w:'Cleaning, paper, laundry, snacks'},
+    {n:'Walmart', i:'W', tag:['One-trip store'], d:'Everyday prices, clearance, and pickup. Scan items in store — if walmart.com shows it cheaper, the store honors the online price.', u:'walmart.com', w:'Big trips, bulk, clothing basics'},
+    {n:'Ibotta', i:'Ib', tag:['Cash back'], d:'Add offers before you shop, then upload the receipt (or link your Walmart / DG account) and get real cash back. Stacks on top of store coupons.', u:'ibotta.com', w:'Getting paid back after you shop'},
+    {n:'Fetch', i:'Fe', tag:['Easiest one'], d:'Snap any receipt from any store and earn points toward gift cards. No offers to clip, nothing to plan — the whole house can use the same habit.', u:'fetchrewards.com', w:'Every receipt, no effort'},
+    {n:'Target Circle', i:'T', tag:['Clothing & home'], d:'Target’s free deals program, in the Target app. Circle offers plus household gift-card deals (“spend $50, get $15”) are where Target beats everyone.', u:'target.com', w:'Clothing, home, household stock-ups'},
+    {n:'KCL — Krazy Coupon Lady', i:'K', tag:['Deal hunter'], d:'Finds and explains the week’s best coupon deals across 50+ stores, with one-tap clipping. Good when you want someone to have done the homework.', u:'thekrazycouponlady.com', w:'Household, beauty, grocery deals'},
+    {n:'CVS ExtraCare', i:'CV', tag:['Pharmacy'], d:'CVS app coupons regularly beat Walmart on toothpaste, shampoo, vitamins and personal care — but only with the coupon clipped.', u:'cvs.com', w:'Personal care & pharmacy'},
+    {n:'Walgreens', i:'Wa', tag:['Pharmacy'], d:'Same story as CVS: high shelf prices, strong digital coupons. Check the app first, every time.', u:'walgreens.com', w:'Personal care & pharmacy'},
+    {n:'Checkout 51', i:'C5', tag:['Cash back'], d:'A second receipt-rebate app. Sometimes has the same item as Ibotta — and yes, you can often claim on both.', u:'checkout51.com', w:'Extra rebates on groceries'}
+  ];
+  var grid = document.getElementById('appGrid');
+  APPS.forEach(function(a){
+    var div=document.createElement('div'); div.className='card app';
+    div.innerHTML = '<div class="ic"></div><div class="grow"><h3></h3><div class="tags"></div><p></p><p class="small"><strong>Best for:</strong> <span class="w"></span> · <a target="_blank" rel="noopener"></a></p></div>';
+    div.querySelector('.ic').textContent=a.i;
+    div.querySelector('h3').textContent=a.n;
+    div.querySelector('p').textContent=a.d;
+    div.querySelector('.w').textContent=a.w;
+    var link=div.querySelector('a'); link.href='https://'+a.u; link.textContent=a.u;
+    a.tag.forEach(function(t){ var s=document.createElement('span'); s.className='tag'; s.textContent=t; div.querySelector('.tags').appendChild(s); });
+    grid.appendChild(div);
+  });
+
+  /* ---------- Storage helpers ---------- */
+  function load(key, fallback){ try{ var v=localStorage.getItem(key); return v?JSON.parse(v):fallback; }catch(e){ return fallback; } }
+  function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+  function fmtDate(ts){ return new Date(ts).toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'}); }
+
+  /* ---------- Essentials tracker ---------- */
+  var ESS_KEY='hd-essentials-v1';
+  var DEFAULT_ESS=['Toilet paper','Bottled water','Paper towels','Dish soap','Sponges','All-purpose spray','Laundry detergent','Trash bags','Hand soap','Shampoo'];
+  var ess = load(ESS_KEY, null);
+  if(!ess){ ess = DEFAULT_ESS.map(function(name){ return {name:name, low:false, buys:[]}; }); save(ESS_KEY, ess); }
+
+  var essList=document.getElementById('essList');
+  function renderEss(){
+    essList.innerHTML='';
+    if(!ess.length){ essList.innerHTML='<div class="card empty">Nothing tracked yet — add one below.</div>'; return; }
+    ess.forEach(function(item, idx){
+      var card=document.createElement('div'); card.className='card ess'+(item.low?' low':'');
+      var last=item.buys[0];
+      var head='<h3>'+escapeHtml(item.name)+(item.low?' &nbsp;<span class="lowflag">RUNNING LOW</span>':'')+'</h3>';
+      var lastHtml = last
+        ? '<p class="lastb">Last bought by <span class="who">'+escapeHtml(last.who)+'</span> · '+fmtDate(last.when)+(last.store?' · '+escapeHtml(last.store):'')+(last.price?' · '+escapeHtml(last.price):'')+'</p>'
+        : '<p class="lastb">Nobody has logged a buy yet</p>';
+      var hist='';
+      if(item.buys.length>1){
+        hist='<div class="hist">'+item.buys.slice(1,5).map(function(b){
+          return '<div>'+escapeHtml(b.who)+' · '+fmtDate(b.when)+(b.store?' · '+escapeHtml(b.store):'')+'</div>';
+        }).join('')+'</div>';
+      }
+      card.innerHTML = head + lastHtml + hist +
+        '<div class="rowbtns">'+
+          '<button class="btn" data-act="log" type="button">✓ I bought this</button>'+
+          '<button class="btn ghost" data-act="low" type="button">'+(item.low?'We have enough now':'Mark running low')+'</button>'+
+          (last?'<button class="btn ghost" data-act="share" type="button">Share</button>':'')+
+        '</div>'+
+        '<div class="logform">'+
+          '<label>Your name</label><input data-f="who" type="text" placeholder="Who bought it?" autocomplete="off">'+
+          '<label>Where? (optional)</label><input data-f="store" type="text" placeholder="e.g. Dollar General" autocomplete="off">'+
+          '<label>Price? (optional)</label><input data-f="price" type="text" placeholder="e.g. $8.50" autocomplete="off">'+
+          '<div class="rowbtns"><button class="btn gold" data-act="save" type="button">Save this buy</button></div>'+
+        '</div>';
+      card.addEventListener('click', function(ev){
+        var act = ev.target.getAttribute && ev.target.getAttribute('data-act'); if(!act) return;
+        var form = card.querySelector('.logform');
+        if(act==='log'){ form.classList.toggle('open'); var w=form.querySelector('[data-f="who"]'); if(w) w.focus(); }
+        if(act==='low'){ item.low=!item.low; save(ESS_KEY, ess); renderEss(); }
+        if(act==='share'){
+          var txt=item.name+' — last bought by '+last.who+' on '+fmtDate(last.when)+(last.store?' at '+last.store:'')+(last.price?' for '+last.price:'');
+          if(navigator.share){ navigator.share({text:txt}).catch(function(){}); }
+          else if(navigator.clipboard){ navigator.clipboard.writeText(txt); ev.target.textContent='Copied ✓'; }
+        }
+        if(act==='save'){
+          var who=form.querySelector('[data-f="who"]').value.trim();
+          if(!who){ form.querySelector('[data-f="who"]').focus(); return; }
+          item.buys.unshift({who:who, store:form.querySelector('[data-f="store"]').value.trim(),
+            price:form.querySelector('[data-f="price"]').value.trim(), when:Date.now()});
+          item.low=false; save(ESS_KEY, ess); renderEss();
+        }
+      });
+      essList.appendChild(card);
+    });
+  }
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  renderEss();
+
+  document.getElementById('addEssBtn').addEventListener('click', function(){
+    var inp=document.getElementById('newEss'); var name=inp.value.trim(); if(!name) return;
+    ess.push({name:name, low:false, buys:[]}); save(ESS_KEY, ess); inp.value=''; renderEss();
+  });
+
+  /* ---------- House list ---------- */
+  var LIST_KEY='hd-house-list-v1';
+  var list = load(LIST_KEY, []);
+  var houseList=document.getElementById('houseList');
+  function renderList(){
+    houseList.innerHTML='';
+    if(!list.length){ houseList.innerHTML='<div class="empty">The list is empty. Add the first thing the house needs above.</div>'; return; }
+    list.forEach(function(it, idx){
+      var row=document.createElement('div'); row.className='item-row';
+      row.innerHTML='<button class="check" type="button">'+(it.done?'✓':'')+'</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><button class="del" type="button">Remove</button>';
+      var t=row.querySelector('.t'); t.textContent=it.name; if(it.done) t.className='t done-t';
+      row.querySelector('.c').textContent='· '+it.cat;
+      row.querySelector('.check').addEventListener('click', function(){ it.done=!it.done; save(LIST_KEY, list); renderList(); });
+      row.querySelector('.del').addEventListener('click', function(){ list.splice(idx,1); save(LIST_KEY, list); renderList(); });
+      houseList.appendChild(row);
+    });
+  }
+  renderList();
+  document.getElementById('addItemBtn').addEventListener('click', function(){
+    var inp=document.getElementById('newItem'); var name=inp.value.trim(); if(!name) return;
+    list.unshift({name:name, cat:document.getElementById('newItemCat').value, done:false});
+    save(LIST_KEY, list); inp.value=''; renderList();
+  });
+  document.getElementById('newItem').addEventListener('keydown', function(e){ if(e.key==='Enter'){ document.getElementById('addItemBtn').click(); } });
+})();
+</script>
+</body>
+</html>
