@@ -28,7 +28,7 @@
   .updated{display:inline-block; margin-top:14px; background:rgba(255,255,255,.14);
     border:1px solid rgba(255,255,255,.35); padding:7px 13px; border-radius:999px; font-size:14.5px; font-weight:600}
 
-  .quick{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin:-2px 0 6px; transform:translateY(14px)}
+  .quick{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; margin:-2px 0 6px; transform:translateY(14px)}
   .quick a{display:flex; align-items:center; justify-content:center; text-align:center;
     background:var(--gold); color:#231d05; font-weight:800; font-size:16px; text-decoration:none;
     padding:16px 8px; border-radius:14px; box-shadow:var(--shadow); min-height:56px}
@@ -47,7 +47,7 @@
   .small{font-size:15px; color:var(--muted)}
 
   .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-  @media (max-width:560px){ .grid{grid-template-columns:1fr} .quick{grid-template-columns:1fr 1fr 1fr} h1{font-size:29px} }
+  @media (max-width:560px){ .grid{grid-template-columns:1fr} .quick{grid-template-columns:1fr 1fr} h1{font-size:29px} }
 
   .app{display:flex; gap:13px; align-items:flex-start}
   .app .ic{flex:0 0 52px; width:52px; height:52px; border-radius:14px; background:var(--green);
@@ -91,6 +91,25 @@
   .logform{display:none; margin-top:12px; background:#fbf8f1; border:1px solid var(--line); border-radius:13px; padding:6px 14px 14px}
   .logform.open{display:block}
 
+  .signal{display:inline-block; font-weight:800; font-size:14px; padding:5px 12px; border-radius:999px; margin:4px 0}
+  .sig-stock{background:#1f5c3d; color:#fff}
+  .sig-good{background:#dcefe0; color:#143d27}
+  .sig-fair{background:var(--gold-soft); color:#5c4a05}
+  .sig-wait{background:#f6ddd5; color:#7c2712}
+  .pb-item{border-top:1px solid var(--line); padding:12px 0}
+  .pb-item:first-of-type{border-top:0}
+  .pb-nums{display:flex; gap:18px; flex-wrap:wrap; margin:6px 0}
+  .pb-nums div{min-width:96px}
+  .pb-nums .n{font-size:20px; font-weight:800}
+  .pb-nums .l{font-size:13px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.04em}
+  .calc-out{font-size:19px; font-weight:800; background:#eef4ee; border-radius:12px; padding:14px 16px; margin-top:12px; display:none}
+  .calc-out.show{display:block}
+  .stack-row{display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line); font-size:17px}
+  .stack-row:last-of-type{border-bottom:0}
+  .stack-row input[type=checkbox]{width:30px; height:30px; min-height:30px; flex:0 0 30px; accent-color:var(--green)}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  @media (max-width:560px){ .two{grid-template-columns:1fr} }
+
   .note{background:var(--gold-soft); border:1px solid var(--gold); border-radius:var(--radius); padding:16px 18px}
   .note p{margin:4px 0}
   footer{margin-top:40px; color:var(--muted); font-size:14.5px; text-align:center}
@@ -104,8 +123,10 @@
     <div class="kicker">Edmond, Oklahoma · 73013 · For our household</div>
     <h1>Household Deals</h1>
     <p class="sub">Where the best price is — groceries, clothing, cleaning supplies and essentials — and who bought what last, so nobody buys it twice.</p>
-    <span class="updated">📅 Opened <span id="today"></span> · Deals change weekly — always check the store app before you go</span>
+    <span class="updated">📅 Opened <span id="today"></span> · Deals change weekly — always check the store app before you go</span><br>
+    <span class="updated" id="syncStatus">📱 Checking house sync…</span>
     <div class="quick">
+      <a href="#pricebook">📖 Price Book</a>
       <a href="#essentials">🧻 Essentials</a>
       <a href="#list">🛒 House List</a>
       <a href="#apps">📱 Deal Apps</a>
@@ -160,6 +181,135 @@
     </div>
   </section>
 
+  <!-- PRICE BOOK -->
+  <section id="pricebook">
+    <h2>📖 Price Book — what <em>you</em> actually pay</h2>
+    <p class="lede">Every price anyone logs makes the house smarter. The book remembers the best price ever for each thing, and tells you straight whether today's price is a stock-up, a fair buy, or a wait.</p>
+
+    <div class="card">
+      <h3>Log a price you paid (or saw)</h3>
+      <label for="pbName">Item</label>
+      <input id="pbName" type="text" placeholder="e.g. Tide laundry detergent" autocomplete="off">
+      <div class="two">
+        <div>
+          <label for="pbStore">Store</label>
+          <select id="pbStore">
+            <option>Dollar General</option><option>Walmart</option><option>ALDI</option><option>Target</option>
+            <option>Family Dollar</option><option>Dollar Tree</option><option>CVS</option><option>Walgreens</option>
+            <option>Crest Foods</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="pbPrice">Total price ($)</label>
+          <input id="pbPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 12.94">
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label for="pbAmount">How much in the pack?</label>
+          <input id="pbAmount" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 100">
+        </div>
+        <div>
+          <label for="pbUnit">Unit</label>
+          <select id="pbUnit">
+            <option value="fl oz">fl oz (liquid)</option><option value="oz">oz (weight)</option>
+            <option value="lb">lb</option><option value="count">count / each</option>
+            <option value="roll">rolls</option><option value="load">loads</option><option value="sheet">sheets</option>
+          </select>
+        </div>
+      </div>
+      <div class="rowbtns"><button class="btn gold" id="pbAddBtn" type="button">Save to Price Book</button></div>
+      <p class="small">The book does the per-unit math for you — that's the only fair way to compare a big bottle at one store with a small one at another.</p>
+    </div>
+
+    <div class="card">
+      <h3>Check a price before you buy</h3>
+      <label for="ckName">Item (must match a name in your book)</label>
+      <input id="ckName" type="text" placeholder="Start typing the item name…" autocomplete="off" list="pbNames">
+      <datalist id="pbNames"></datalist>
+      <div class="two">
+        <div>
+          <label for="ckPrice">Today's total price ($)</label>
+          <input id="ckPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 10.47">
+        </div>
+        <div>
+          <label for="ckAmount">Pack amount (same unit as your book)</label>
+          <input id="ckAmount" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 100">
+        </div>
+      </div>
+      <div class="rowbtns"><button class="btn" id="ckBtn" type="button">Is this a good price?</button></div>
+      <div class="calc-out" id="ckOut"></div>
+    </div>
+
+    <div class="card">
+      <h3>Your book</h3>
+      <div id="pbList"><div class="empty">Nothing logged yet. The first price you save starts the book — toilet paper and detergent are great first entries.</div></div>
+    </div>
+
+    <div class="card">
+      <h3>🎯 Stock-up signals — how they work</h3>
+      <p>Most things go on sale in a <strong>6 to 8 week cycle</strong>: lowest price, back up, lowest again. So the rule is simple:</p>
+      <p><span class="signal sig-stock">STOCK UP</span> Today's per-unit price is at (or under) the best you've <em>ever</em> paid — buy enough to last until the next cycle, about 6 weeks, if it keeps and you'll use it.</p>
+      <p><span class="signal sig-good">GOOD DEAL</span> Well under your usual — buy what you need, plus one extra.</p>
+      <p><span class="signal sig-fair">FAIR</span> Around your usual — buy what you need, no more.</p>
+      <p><span class="signal sig-wait">WAIT</span> Above your usual — buy one only if you're out. The sale is coming.</p>
+      <p class="small">You can also set your own <strong>buy-at price</strong> per item in Your Book above — hit it, and the checker calls STOCK UP no matter what.</p>
+    </div>
+
+    <div class="card">
+      <h3>🧱 The Stack — never leave a layer behind</h3>
+      <p class="lede" style="margin-bottom:6px">Four savings can land on the <em>same</em> item, in this order. Check each one off before you pay:</p>
+      <div class="stack-row"><input type="checkbox" id="st1"><label for="st1" style="margin:0"><strong>1. Sale price</strong> — is it on sale this week? (Check Flipp)</label></div>
+      <div class="stack-row"><input type="checkbox" id="st2"><label for="st2" style="margin:0"><strong>2. Store coupon</strong> — clipped in the store's own app? (DG, Target, CVS…)</label></div>
+      <div class="stack-row"><input type="checkbox" id="st3"><label for="st3" style="margin:0"><strong>3. Manufacturer coupon</strong> — a brand coupon stacks <em>on top of</em> a store coupon at most stores</label></div>
+      <div class="stack-row"><input type="checkbox" id="st4"><label for="st4" style="margin:0"><strong>4. Cash back</strong> — Ibotta / Checkout 51 offer added <em>before</em> you shop, receipt snapped after</label></div>
+      <label for="stkPrice">Stack calculator — shelf price ($)</label>
+      <input id="stkPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 12.99">
+      <div class="two">
+        <div><label for="stkStore">Store coupon ($ off)</label><input id="stkStore" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+        <div><label for="stkMfr">Manufacturer coupon ($ off)</label><input id="stkMfr" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+      </div>
+      <div class="two">
+        <div><label for="stkSale">Sale saving ($ off)</label><input id="stkSale" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+        <div><label for="stkCash">Cash back ($ back)</label><input id="stkCash" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+      </div>
+      <div class="rowbtns"><button class="btn" id="stkBtn" type="button">What's my real price?</button></div>
+      <div class="calc-out" id="stkOut"></div>
+    </div>
+  </section>
+
+  <!-- CALCULATORS -->
+  <section id="calculators">
+    <h2>🧮 Shelf calculators</h2>
+    <p class="lede">For standing in the aisle, phone in one hand. Big pack or small pack? Percent-off sticker — what's the real price?</p>
+    <div class="card">
+      <h3>Which pack is cheaper?</h3>
+      <div class="two">
+        <div><label for="uAPrice">Pack A — price ($)</label><input id="uAPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 8.98"></div>
+        <div><label for="uASize">Pack A — size</label><input id="uASize" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 64"></div>
+      </div>
+      <div class="two">
+        <div><label for="uBPrice">Pack B — price ($)</label><input id="uBPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 12.48"></div>
+        <div><label for="uBSize">Pack B — size</label><input id="uBSize" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 100"></div>
+      </div>
+      <label for="uUnit">Both packs measured in</label>
+      <select id="uUnit"><option value="fl oz">fl oz</option><option value="oz">oz</option><option value="lb">lb</option><option value="count">count</option><option value="roll">rolls</option><option value="load">loads</option></select>
+      <div class="rowbtns"><button class="btn" id="uBtn" type="button">Compare them</button></div>
+      <div class="calc-out" id="uOut"></div>
+    </div>
+    <div class="card">
+      <h3>What does that % off really cost?</h3>
+      <div class="two">
+        <div><label for="dPrice">Price ($)</label><input id="dPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 24.99"></div>
+        <div><label for="dPct">Percent off (%)</label><input id="dPct" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="e.g. 30"></div>
+      </div>
+      <label for="dExtra">Extra coupon ($ off, optional)</label>
+      <input id="dExtra" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+      <div class="rowbtns"><button class="btn" id="dBtn" type="button">Do the math</button></div>
+      <div class="calc-out" id="dOut"></div>
+    </div>
+  </section>
+
   <!-- ESSENTIALS TRACKER -->
   <section id="essentials">
     <h2>🧻 Essentials — who bought what last</h2>
@@ -172,7 +322,7 @@
       <div class="rowbtns"><button class="btn" id="addEssBtn" type="button">Add it</button></div>
     </div>
     <div class="note">
-      <p><strong>One honest note about this board:</strong> buys you log are saved on <em>this phone</em>. To keep the whole house on the same page, tap <strong>Share</strong> after logging a buy and send it to the house — or just tell Jimmy, and the shared board gets updated for everyone.</p>
+      <p><strong>How sharing works:</strong> when the green banner up top says <em>“House sync is ON,”</em> everything logged here — essentials, the house list, the price book — is shared, and everyone opening this page sees the same thing. If it says <em>“This phone only,”</em> your logs are saved on this phone until sync connects; the <strong>Share</strong> button can always send a buy to the house by text.</p>
     </div>
   </section>
 
@@ -251,8 +401,120 @@
 
   /* ---------- Storage helpers ---------- */
   function load(key, fallback){ try{ var v=localStorage.getItem(key); return v?JSON.parse(v):fallback; }catch(e){ return fallback; } }
-  function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+  function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} if(typeof scheduleSync==='function') scheduleSync(); }
   function fmtDate(ts){ return new Date(ts).toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'}); }
+
+  /* ---------- Price Book ---------- */
+  var PB_KEY='hd-pricebook-v1', BUYAT_KEY='hd-buyat-v1';
+  var pb = load(PB_KEY, []);
+  var buyAt = load(BUYAT_KEY, {});
+  function money(n){ return '$'+Number(n).toFixed(2); }
+  function unitPrice(e){ return e.amount>0 ? e.price/e.amount : null; }
+  function pbGroups(){
+    var g={};
+    pb.forEach(function(e){ var k=e.name.toLowerCase(); if(!g[k]) g[k]={name:e.name, unit:e.unit, entries:[]}; g[k].entries.push(e); });
+    return g;
+  }
+  function signalFor(name, up){
+    var g=pbGroups()[name.toLowerCase()]; if(!g) return null;
+    var ups=g.entries.map(unitPrice).filter(function(x){return x!==null;});
+    if(!ups.length) return null;
+    var best=Math.min.apply(null,ups), avg=ups.reduce(function(a,b){return a+b;},0)/ups.length;
+    var target=buyAt[name.toLowerCase()];
+    if(target && up<=target) return {cls:'sig-stock', label:'STOCK UP', why:'At or under your buy-at price of '+money(target)+' per '+g.unit+'. Buy enough for ~6 weeks.'};
+    if(up<=best*1.02) return {cls:'sig-stock', label:'STOCK UP', why:'That matches the best price you have ever paid ('+money(best)+' per '+g.unit+'). Buy enough for ~6 weeks.'};
+    if(up<=avg*0.9) return {cls:'sig-good', label:'GOOD DEAL', why:'Well under your usual '+money(avg)+' per '+g.unit+'. Buy what you need, plus one extra.'};
+    if(up<=avg*1.05) return {cls:'sig-fair', label:'FAIR', why:'About your usual '+money(avg)+' per '+g.unit+'. Buy what you need, no more.'};
+    return {cls:'sig-wait', label:'WAIT', why:'Above your usual '+money(avg)+' per '+g.unit+' — best ever was '+money(best)+'. Buy one only if you are out.'};
+  }
+  var pbList=document.getElementById('pbList');
+  function renderPB(){
+    var g=pbGroups(); var keys=Object.keys(g).sort();
+    var dl=document.getElementById('pbNames'); dl.innerHTML='';
+    keys.forEach(function(k){ var o=document.createElement('option'); o.value=g[k].name; dl.appendChild(o); });
+    if(!keys.length){ pbList.innerHTML='<div class="empty">Nothing logged yet. The first price you save starts the book — toilet paper and detergent are great first entries.</div>'; return; }
+    pbList.innerHTML='';
+    keys.forEach(function(k){
+      var grp=g[k];
+      var sorted=grp.entries.slice().sort(function(a,b){return b.when-a.when;});
+      var ups=grp.entries.map(unitPrice).filter(function(x){return x!==null;});
+      var bestE=grp.entries.reduce(function(a,b){ return unitPrice(b)<unitPrice(a)?b:a; }, grp.entries[0]);
+      var latest=sorted[0];
+      var div=document.createElement('div'); div.className='pb-item';
+      var sig = ups.length? signalFor(grp.name, unitPrice(latest)) : null;
+      div.innerHTML='<h3 style="font-size:19px"></h3>'+
+        '<div class="pb-nums">'+
+          '<div><div class="n">'+money(Math.min.apply(null,ups))+'</div><div class="l">Best ever / '+grp.unit+'</div></div>'+
+          '<div><div class="n">'+money(unitPrice(latest))+'</div><div class="l">Latest / '+grp.unit+'</div></div>'+
+          '<div><div class="n">'+grp.entries.length+'</div><div class="l">Prices logged</div></div>'+
+        '</div>'+
+        '<p class="small">Best at <strong></strong> · Latest: <span class="lat"></span></p>'+
+        (sig?'<span class="signal '+sig.cls+'">Latest price: '+sig.label+'</span>':'')+
+        '<label>Your buy-at price ($ per '+grp.unit+', optional)</label>'+
+        '<div class="two"><input type="number" step="0.01" min="0" inputmode="decimal" class="buyat" placeholder="e.g. 0.11"><div class="rowbtns" style="margin-top:0"><button class="btn ghost setbuy" type="button">Set buy-at</button></div></div>';
+      div.querySelector('h3').textContent=grp.name;
+      div.querySelector('strong').textContent=bestE.store+' ('+fmtDate(bestE.when)+')';
+      div.querySelector('.lat').textContent=money(latest.price)+' at '+latest.store+', '+fmtDate(latest.when);
+      var ba=div.querySelector('.buyat'); if(buyAt[k]) ba.value=buyAt[k];
+      div.querySelector('.setbuy').addEventListener('click', function(){
+        var v=parseFloat(ba.value); if(v>0){ buyAt[k]=v; } else { delete buyAt[k]; }
+        save(BUYAT_KEY, buyAt); renderPB();
+      });
+      pbList.appendChild(div);
+    });
+  }
+  renderPB();
+  document.getElementById('pbAddBtn').addEventListener('click', function(){
+    var name=document.getElementById('pbName').value.trim();
+    var price=parseFloat(document.getElementById('pbPrice').value);
+    var amount=parseFloat(document.getElementById('pbAmount').value);
+    if(!name || !(price>=0) || !(amount>0)){ document.getElementById('pbName').focus(); return; }
+    pb.unshift({name:name, store:document.getElementById('pbStore').value, price:price, amount:amount,
+      unit:document.getElementById('pbUnit').value, when:Date.now()});
+    save(PB_KEY, pb);
+    document.getElementById('pbPrice').value=''; document.getElementById('pbAmount').value='';
+    renderPB();
+    document.getElementById('pricebook').scrollIntoView({behavior:'smooth'});
+  });
+  document.getElementById('ckBtn').addEventListener('click', function(){
+    var out=document.getElementById('ckOut'); out.className='calc-out show';
+    var name=document.getElementById('ckName').value.trim();
+    var price=parseFloat(document.getElementById('ckPrice').value);
+    var amount=parseFloat(document.getElementById('ckAmount').value);
+    if(!name || !(price>=0) || !(amount>0)){ out.textContent='Enter the item, its price today, and the pack amount first.'; return; }
+    var up=price/amount; var g=pbGroups()[name.toLowerCase()];
+    if(!g){ out.textContent='No history for “'+name+'” yet — log this price in the book above and it becomes your first record at '+money(up)+' per unit.'; return; }
+    var sig=signalFor(name, up);
+    out.innerHTML='Today: '+money(up)+' per '+g.unit+' &nbsp;<span class="signal '+sig.cls+'">'+sig.label+'</span><br><span style="font-weight:600; font-size:16px">'+sig.why+'</span>';
+  });
+  document.getElementById('stkBtn').addEventListener('click', function(){
+    var out=document.getElementById('stkOut'); out.className='calc-out show';
+    function v(id){ var x=parseFloat(document.getElementById(id).value); return isNaN(x)?0:x; }
+    var start=v('stkPrice'); if(!(start>0)){ out.textContent='Enter the shelf price first.'; return; }
+    var final=start - v('stkSale') - v('stkStore') - v('stkMfr') - v('stkCash');
+    if(final<0) final=0;
+    out.textContent='Your real price: '+money(final)+' — you stacked '+money(start-final)+' in savings'+(start? ' ('+Math.round((start-final)/start*100)+'% off)':'')+'.';
+  });
+
+  /* ---------- Calculators ---------- */
+  document.getElementById('uBtn').addEventListener('click', function(){
+    var out=document.getElementById('uOut'); out.className='calc-out show';
+    function v(id){ return parseFloat(document.getElementById(id).value); }
+    var ap=v('uAPrice'), as=v('uASize'), bp=v('uBPrice'), bs=v('uBSize'), unit=document.getElementById('uUnit').value;
+    if(!(ap>=0&&as>0&&bp>=0&&bs>0)){ out.textContent='Fill in both packs — price and size for each.'; return; }
+    var au=ap/as, bu=bp/bs;
+    if(Math.abs(au-bu)<0.0001){ out.textContent='Dead tie — both are '+money(au)+' per '+unit+'. Buy either.'; return; }
+    var win = au<bu ? 'Pack A' : 'Pack B', wu=Math.min(au,bu), lu=Math.max(au,bu);
+    out.textContent=win+' wins: '+money(wu)+' per '+unit+' vs '+money(lu)+' — that is '+Math.round((lu-wu)/lu*100)+'% cheaper per '+unit+'.';
+  });
+  document.getElementById('dBtn').addEventListener('click', function(){
+    var out=document.getElementById('dOut'); out.className='calc-out show';
+    var price=parseFloat(document.getElementById('dPrice').value), pct=parseFloat(document.getElementById('dPct').value);
+    var extra=parseFloat(document.getElementById('dExtra').value); if(isNaN(extra)) extra=0;
+    if(!(price>=0) || isNaN(pct)){ out.textContent='Enter a price and a percent off first.'; return; }
+    var final=price*(1-pct/100)-extra; if(final<0) final=0;
+    out.textContent='You pay '+money(final)+' — saving '+money(price-final)+' in total.';
+  });
 
   /* ---------- Essentials tracker ---------- */
   var ESS_KEY='hd-essentials-v1';
@@ -342,6 +604,40 @@
     save(LIST_KEY, list); inp.value=''; renderList();
   });
   document.getElementById('newItem').addEventListener('keydown', function(e){ if(e.key==='Enter'){ document.getElementById('addItemBtn').click(); } });
+
+  /* ---------- House sync (Cloudflare backend) ---------- */
+  var SYNC_URL='https://household-deals.chaoticutopia.workers.dev/state';
+  var syncTs = load('hd-sync-ts', 0);
+  var syncTimer = null, syncReady = false, applyingRemote = false;
+  function setSyncStatus(on){
+    var el=document.getElementById('syncStatus'); if(!el) return;
+    el.textContent = on ? '☁️ House sync is ON — everyone in the house sees the same lists'
+                        : '📱 This phone only for now — house sync not connected yet';
+  }
+  function scheduleSync(){
+    if(!syncReady || applyingRemote) return;
+    clearTimeout(syncTimer); syncTimer=setTimeout(pushSync, 1200);
+  }
+  function pushSync(){
+    var payload={essentials:ess, list:list, pb:pb, buyAt:buyAt, updatedAt:Date.now()};
+    fetch(SYNC_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+      .then(function(r){ if(r.ok){ syncTs=payload.updatedAt; try{ localStorage.setItem('hd-sync-ts', JSON.stringify(syncTs)); }catch(e){} setSyncStatus(true); } else setSyncStatus(false); })
+      .catch(function(){ setSyncStatus(false); });
+  }
+  fetch(SYNC_URL).then(function(r){ return r.ok ? r.json() : null; }).then(function(remote){
+    if(remote && remote.updatedAt && remote.updatedAt > (syncTs||0)){
+      applyingRemote = true;
+      if(remote.essentials){ ess = remote.essentials; save(ESS_KEY, ess); }
+      if(remote.list){ list = remote.list; save(LIST_KEY, list); }
+      if(remote.pb){ pb = remote.pb; save(PB_KEY, pb); }
+      if(remote.buyAt){ buyAt = remote.buyAt; save(BUYAT_KEY, buyAt); }
+      syncTs = remote.updatedAt; try{ localStorage.setItem('hd-sync-ts', JSON.stringify(syncTs)); }catch(e){}
+      renderEss(); renderList(); renderPB();
+      applyingRemote = false;
+    }
+    setSyncStatus(!!remote);
+    syncReady = true;
+  }).catch(function(){ setSyncStatus(false); syncReady = true; });
 })();
 </script>
 </body>
