@@ -429,6 +429,36 @@
   .av-page img{ box-shadow:0 8px 28px rgba(0,0,0,.5) }
   .av-page.active{ animation:pageSettle .3s ease-out }
   @keyframes pageSettle{ from{ transform:scale(.992) } to{ transform:scale(1) } }
+
+  /* ===== HOUSE SIX PASS (quick-add, share, hours, prefs, quantities, suppers) ===== */
+  .prefrow{ display:flex; gap:8px; margin-bottom:14px }
+  .prefbtn{ flex:1; border:1px solid var(--sep); background:var(--card); color:var(--ink); border-radius:999px; padding:9px 10px; font-weight:600; cursor:pointer; font-family:inherit; font-size:13.5px }
+  .prefbtn.on{ background:var(--green-dk); color:#fff; border-color:var(--green-dk) }
+  body.bigtext{ zoom:1.14 }
+  body.light{ --bg:#f6f4ee; --card:#fffefa; --ink:#111111; --label2:rgba(60,60,67,.62); --label3:rgba(60,60,67,.45); --sep:rgba(60,60,67,.14); --fill:#f0efe9; --muted:#6b6b70 }
+  body.light .card, body.light .statuscard{ background:var(--card) }
+  body.light .check{ background:var(--card); border-color:#c2c2c9; box-shadow:none }
+  body.light .tabbar{ background:var(--bg) }
+  body.dark{ --bg:#12140f; --card:#1f211c; --ink:#f5f5f2; --label2:rgba(235,235,245,.62); --label3:rgba(235,235,245,.4); --sep:rgba(255,255,255,.12); --fill:#26281f; --muted:#a7a7ad }
+  body.dark .card, body.dark .statuscard{ background:var(--card) }
+  body.dark .tabbar{ background:var(--bg) }
+  body.dark .check{ background:#2c2c30; border-color:#636366; box-shadow:none }
+  .wk-meta{ font-size:13px; color:var(--label2); margin:1px 0 9px }
+  .wk-dir{ color:var(--tint); font-weight:600; text-decoration:none }
+  .qadd{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center }
+  .qadd-label{ width:100%; font-size:13px; color:var(--label2); margin-bottom:2px }
+  .qchip{ border:1px solid var(--sep); background:var(--card); color:var(--ink); border-radius:999px; padding:9px 14px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit }
+  .qchip.added{ background:var(--green-dk); color:#fff; border-color:var(--green-dk) }
+  .qty{ font-weight:700; color:var(--tint); font-size:13px }
+  .qtyctl{ display:flex; gap:6px; margin:0 2px; flex:none }
+  .qbtn{ width:30px; height:30px; border-radius:50%; border:1px solid var(--sep); background:var(--fill); color:var(--ink); font-size:16px; font-weight:700; cursor:pointer; line-height:1; font-family:inherit }
+  body.runmode .qtyctl{ display:none }
+  .hero-share{ position:absolute; top:10px; right:10px; z-index:2; background:rgba(0,0,0,.5); color:#fff; border:none; border-radius:999px; padding:7px 13px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit }
+  .supper{ display:flex; gap:12px; align-items:flex-start; padding:14px 16px; margin-bottom:10px }
+  .supper h3{ margin:0 0 3px; font-size:17px }
+  .supper .s-items{ font-size:14.5px; margin:0 }
+  .supper .s-note{ font-size:13px; color:var(--label2); margin:3px 0 0 }
+  .supper .s-tot{ flex:none; font-size:19px; font-weight:700; color:var(--green-dk); font-variant-numeric:tabular-nums; white-space:nowrap }
 </style>
 </head>
 <body data-active-view="top">
@@ -447,6 +477,7 @@
       <div class="statusrow"><span class="dot grey pulsing"></span><span id="syncStatus">Checking house sync…</span></div>
     </div>
     <div class="freshbar" aria-hidden="true"><div class="freshfill" id="freshFill"></div></div>
+    <div class="prefrow"><button class="prefbtn" id="bigTextBtn" type="button">A+ Bigger text</button><button class="prefbtn" id="themeBtn" type="button">Theme: Auto</button></div>
   </div>
 </header>
 
@@ -475,6 +506,10 @@
     <div class="card" id="dealResults" hidden></div>
     <div class="card" id="winnerCard"></div>
   </section>
+  <section id="suppers" data-view="top" hidden>
+    <h2>Suppers from this week's ads</h2>
+    <div id="suppersList"></div>
+  </section>
   <section id="thisweek" data-view="top">
   <h2>This week at the stores</h2>
   <p class="lede" id="weekMeta">Your deal bot checks the new ads every Wednesday and Sunday.</p>
@@ -498,11 +533,12 @@
   <section id="list" data-view="list">
     <h2>The house shopping list</h2>
     <p class="lede">Anything the house needs.</p>
-    <div class="rowbtns" style="margin-bottom:12px"><button class="btn ghost" id="runModeBtn" type="button">Grocery run mode — big type, screen stays on</button></div>
+    <div class="rowbtns" style="margin-bottom:12px"><button class="btn ghost" id="runModeBtn" type="button">Grocery run mode — big type, screen stays on</button><button class="btn ghost" id="shareListBtn" type="button">Share the list</button></div>
     <div class="runbar" id="runBar">
       <div class="chips" id="runChips"></div>
       <button class="btn ghost" id="runExitBtn" type="button">Exit run mode</button>
     </div>
+    <div class="qadd" id="quickAdd"></div>
     <div class="card">
       <label for="newItem">Add an item</label>
       <input id="newItem" type="text" placeholder="e.g. All-purpose spray" autocomplete="off">
@@ -704,8 +740,10 @@
       groups[gn].forEach(function(en){
         var it = en.it, idx = en.idx;
         var row = document.createElement('div'); row.className = 'item-row';
-        row.innerHTML = '<button class="check' + (it.done ? ' done' : '') + '" type="button" aria-label="' + (it.done ? 'Mark not bought' : 'Mark bought') + '">' + (it.done ? '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>' : '') + '</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><button class="del" type="button">Remove</button>';
+        row.innerHTML = '<button class="check' + (it.done ? ' done' : '') + '" type="button" aria-label="' + (it.done ? 'Mark not bought' : 'Mark bought') + '">' + (it.done ? '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>' : '') + '</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><span class="qtyctl"><button class="qbtn" type="button" data-q="-1" aria-label="One less">−</button><button class="qbtn" type="button" data-q="1" aria-label="One more">+</button></span><button class="del" type="button">Remove</button>';
+        row.querySelectorAll('.qbtn').forEach(function(qb){ qb.addEventListener('click', function(){ it.qty = Math.max(1, Math.min(99, (it.qty || 1) + parseInt(qb.getAttribute('data-q'), 10))); save(LIST_KEY, list); renderList(); }); });
         var t = row.querySelector('.t'); t.textContent = it.name; if(it.done) t.className = 't done-t';
+        if((it.qty || 1) > 1){ var qbd = document.createElement('span'); qbd.className = 'qty'; qbd.textContent = ' ×' + it.qty; row.querySelector('.grow').appendChild(qbd); }
         var c = row.querySelector('.c');
         var ptxt = '';
         if(it.store && it.price) ptxt = it.store + ' ' + it.price;
@@ -733,10 +771,37 @@
   renderList();
   document.getElementById('addItemBtn').addEventListener('click', function(){
     var inp=document.getElementById('newItem'); var name=inp.value.trim(); if(!name) return;
-    list.unshift({name:name, cat:document.getElementById('newItemCat').value, done:false});
+    list.unshift({name:name, cat:document.getElementById('newItemCat').value, done:false, qty:1});
     save(LIST_KEY, list); inp.value=''; renderList();
   });
   document.getElementById('newItem').addEventListener('keydown', function(e){ if(e.key==='Enter'){ document.getElementById('addItemBtn').click(); } });
+  (function(){
+    var qa = document.getElementById('quickAdd'); if(!qa) return;
+    var QUICK = ['Milk', 'Eggs', 'Bread', 'Toilet paper', 'Paper towels', 'Coffee', 'Dog food', 'Laundry soap'];
+    var lab = document.createElement('span'); lab.className = 'qadd-label'; lab.textContent = 'Quick add — tap and it is on the list'; qa.appendChild(lab);
+    QUICK.forEach(function(nm){
+      var ch = document.createElement('button'); ch.type = 'button'; ch.className = 'qchip'; ch.textContent = nm;
+      ch.addEventListener('click', function(){
+        var ex = null;
+        list.forEach(function(x){ if(!ex && !x.done && x.name.toLowerCase() === nm.toLowerCase() && !x.store) ex = x; });
+        if(ex) ex.qty = (ex.qty || 1) + 1;
+        else list.unshift({ name: nm, cat: 'Groceries', done: false, qty: 1 });
+        save(LIST_KEY, list); renderList();
+        ch.classList.add('added'); var o = ch.textContent; ch.textContent = '✓ ' + o;
+        setTimeout(function(){ ch.classList.remove('added'); ch.textContent = o; }, 900);
+      });
+      qa.appendChild(ch);
+    });
+  })();
+  (function(){
+    var sb = document.getElementById('shareListBtn'); if(!sb) return;
+    sb.addEventListener('click', function(){
+      if(!list.length){ var o0 = sb.textContent; sb.textContent = 'List is empty'; setTimeout(function(){ sb.textContent = o0; }, 1200); return; }
+      var lines = ['House shopping list:'];
+      list.forEach(function(it){ if(it.done) return; var s = '• ' + it.name; if((it.qty || 1) > 1) s += ' ×' + it.qty; if(it.store && it.price) s += ' — ' + it.price + ' at ' + it.store; lines.push(s); });
+      shareIt('House shopping list', lines.join('\n'), sb);
+    });
+  })();
   var wakeLock = null;
   function setRunMode(on){
     document.body.classList.toggle('runmode', on);
@@ -785,8 +850,8 @@
     var map={}, order=[];
     function put(it){
       var k=it.name.toLowerCase()+'|'+(it.cat||'');
-      if(!map[k]){ map[k]={name:it.name, cat:it.cat, done:!!it.done}; order.push(k); }
-      else if(it.done) map[k].done = true;
+      if(!map[k]){ map[k]={name:it.name, cat:it.cat, done:!!it.done, store:it.store, price:it.price, qty:it.qty||1}; order.push(k); }
+      else { if(it.done) map[k].done = true; if(it.store && !map[k].store){ map[k].store = it.store; map[k].price = it.price; } map[k].qty = Math.max(map[k].qty || 1, it.qty || 1); }
     }
     (a||[]).forEach(put); (b||[]).forEach(put);
     return order.map(function(k){ return map[k]; });
@@ -859,6 +924,28 @@
   /* ---------- This week (deal bot highlights) ---------- */
   var HL_URL = SYNC_URL.replace('/state', '/highlights');
   var IMG_BASE = SYNC_URL.replace('/state', '/img/');
+  var STORE_INFO = {
+    'ALDI': { o: 9, c: 20, mi: '3.6', addr: '1001 W Edmond Rd, Edmond, OK 73003' },
+    'Dollar General': { o: 8, c: 22, mi: '1.9', addr: '17900 N Western Ave, Edmond, OK 73012' },
+    'Homeland': { o: 7, c: 22, mi: '0.7', addr: '16525 Rose Creek Dr, Edmond, OK 73012' },
+    'Sprouts': { o: 7, c: 22, mi: '4.5', addr: '24 E 2nd St, Edmond, OK 73034' },
+    'Family Dollar': { o: 8, c: 22, mi: '4.7', addr: '3400 S Boulevard, Edmond, OK 73013' },
+    'Dollar Tree': { o: 9, c: 21, sun: [10, 20], mi: '3.7', addr: '840 W Edmond Rd, Edmond, OK 73003' },
+    "Ollie's": { o: 9, c: 21, sun: [10, 19], mi: '3.7', addr: '840 W Edmond Rd, Edmond, OK 73003' }
+  };
+  function fmtH(h){ var ap = h >= 12 ? 'PM' : 'AM'; var hh = h % 12; if(hh === 0) hh = 12; return hh + ' ' + ap; }
+  function hoursFor(si, d){ if(d.getDay() === 0 && si.sun) return si.sun; return [si.o, si.c]; }
+  function openText(si){
+    var now = new Date(); var t = hoursFor(si, now); var cur = now.getHours() + now.getMinutes() / 60;
+    if(cur >= t[0] && cur < t[1]) return 'Open til ' + fmtH(t[1]);
+    if(cur < t[0]) return 'Opens ' + fmtH(t[0]);
+    var tm = hoursFor(si, new Date(now.getTime() + 864e5));
+    return 'Closed · opens ' + fmtH(tm[0]);
+  }
+  function shareIt(title, text, btn){
+    if(navigator.share){ navigator.share({ title: title, text: text }).catch(function(){}); }
+    else if(navigator.clipboard){ navigator.clipboard.writeText(text).catch(function(){}); if(btn){ var o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(function(){ btn.textContent = o; }, 1400); } }
+  }
   var LOGOS = { 'ALDI': 'logo-aldi', 'Dollar General': 'logo-dg', 'Homeland': 'logo-homeland', 'Sprouts': 'logo-sprouts', 'Family Dollar': 'logo-fd', 'Dollar Tree': 'logo-dt', "Ollie's": 'logo-ollies' };
   function buildPrice(el, price){
     el.textContent = '';
@@ -920,6 +1007,8 @@
       if(st.images && st.images.length){ var wth = document.createElement('img'); wth.className = 'wk-thumb'; wth.src = st.images[0]; wth.alt = ''; wth.loading = 'lazy'; wth.onerror = function(){ this.style.display = 'none'; }; wkHead.appendChild(wth); }
       var chev = document.createElement('span'); chev.className = 'wk-chev'; chev.textContent = '›'; wkHead.appendChild(chev);
       card.appendChild(wkHead);
+      var si = STORE_INFO[st.store];
+      if(si){ var meta = document.createElement('div'); meta.className = 'wk-meta'; meta.textContent = openText(si) + ' · ~' + si.mi + ' mi · '; var da = document.createElement('a'); da.className = 'wk-dir'; da.href = 'https://maps.apple.com/?daddr=' + encodeURIComponent(si.addr); da.target = '_blank'; da.rel = 'noopener'; da.textContent = 'Directions'; meta.appendChild(da); card.appendChild(meta); }
       var wkBody = document.createElement('div'); wkBody.className = 'wk-body'; card.appendChild(wkBody);
       if(sidx > 0) card.classList.add('closed');
       wkHead.addEventListener('click', function(){ toggleCard(card, wkBody); });
@@ -939,10 +1028,27 @@
       adEls.forEach(function(el){ wkBody.appendChild(el); });
       box.appendChild(card);
     });
+    renderSuppers(data);
     renderWinners(data);
     renderHero(data);
     renderDealResults();
     renderStats(data);
+  }
+  function renderSuppers(data){
+    var sec = document.getElementById('suppers'); var box = document.getElementById('suppersList'); if(!sec || !box) return;
+    if(!data.suppers || !data.suppers.length){ sec.hidden = true; return; }
+    box.innerHTML = '';
+    data.suppers.forEach(function(sp){
+      var card = document.createElement('div'); card.className = 'card supper';
+      var left = document.createElement('div'); left.className = 'grow';
+      var h = document.createElement('h3'); h.textContent = sp.title; left.appendChild(h);
+      var it = document.createElement('p'); it.className = 's-items'; it.textContent = sp.items; left.appendChild(it);
+      if(sp.note){ var n = document.createElement('p'); n.className = 's-note'; n.textContent = sp.note; left.appendChild(n); }
+      card.appendChild(left);
+      if(sp.total){ var t = document.createElement('div'); t.className = 's-tot'; t.textContent = sp.total; card.appendChild(t); }
+      box.appendChild(card);
+    });
+    sec.hidden = false;
   }
   function renderStats(data){
     var sec = document.getElementById('weekstats'); var card = document.getElementById('statsCard'); if(!sec || !card) return;
@@ -1001,12 +1107,18 @@
     sh.querySelector('.hero-name').textContent = pick.it.name;
     buildPrice(sh.querySelector('.hero-price'), pick.it.price);
     sh.querySelector('.hero-sub').textContent = sub || (pick.st.valid ? 'In the ' + pick.st.store + ' ad · ' + pick.st.valid : '');
+    var hsb = document.createElement('button'); hsb.type = 'button'; hsb.className = 'hero-share'; hsb.textContent = 'Share';
+    hsb.addEventListener('click', function(ev){ ev.stopPropagation(); shareIt('Deal of the week', pick.it.name + ' — ' + pick.it.price + ' at ' + pick.st.store + ' this week (Household Deals)', null); });
+    sh.appendChild(hsb);
     box.appendChild(sh);
     box.onclick = function(){ openAdViewer(pick.st); };
     sec.hidden = false;
   }
   function clipItem(name, store, price, btn){
-    list.unshift({ name: name, cat: 'Groceries', done: false, store: store, price: price });
+    var ex = null;
+    list.forEach(function(x){ if(!ex && !x.done && x.name.toLowerCase() === name.toLowerCase() && (x.store || '') === (store || '')) ex = x; });
+    if(ex) ex.qty = (ex.qty || 1) + 1;
+    else list.unshift({ name: name, cat: 'Groceries', done: false, store: store, price: price, qty: 1 });
     save(LIST_KEY, list); renderList();
     if(btn){
       try{
@@ -1197,6 +1309,16 @@
   var weekStart = startOfDay - sinceWed * 864e5;
   var pct = Math.max(2, Math.min(100, (now.getTime() - weekStart) / (7 * 864e5) * 100));
   requestAnimationFrame(function(){ f.style.width = pct.toFixed(1) + '%'; });
+})();
+</script>
+<script>
+(function(){
+  var bt = document.getElementById('bigTextBtn'), tb = document.getElementById('themeBtn');
+  function applyBig(){ var on = localStorage.getItem('hd-bigtext') === '1'; document.body.classList.toggle('bigtext', on); if(bt){ bt.classList.toggle('on', on); bt.textContent = on ? 'A+ Bigger text: On' : 'A+ Bigger text'; } }
+  function applyTheme(){ var t = localStorage.getItem('hd-theme') || 'auto'; document.body.classList.toggle('dark', t === 'dark'); document.body.classList.toggle('light', t === 'light'); if(tb) tb.textContent = 'Theme: ' + (t === 'auto' ? 'Auto' : (t === 'dark' ? 'Dark' : 'Light')); }
+  if(bt) bt.addEventListener('click', function(){ localStorage.setItem('hd-bigtext', document.body.classList.contains('bigtext') ? '0' : '1'); applyBig(); });
+  if(tb) tb.addEventListener('click', function(){ var order = ['auto', 'light', 'dark']; var cur = localStorage.getItem('hd-theme') || 'auto'; localStorage.setItem('hd-theme', order[(order.indexOf(cur) + 1) % 3]); applyTheme(); });
+  applyBig(); applyTheme();
 })();
 </script>
 </body>
