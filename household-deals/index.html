@@ -254,6 +254,35 @@
   .av-pages{overflow-y:auto; padding:12px 14px 48px; -webkit-overflow-scrolling:touch}
   .av-pages img{display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--sep); margin:0 0 12px}
   .av-pageno{font-size:13px; font-weight:600; color:var(--muted); margin:12px 2px 6px}
+
+  /* ===== Polish pass ===== */
+  body{ -webkit-tap-highlight-color: transparent }
+  ::selection{ background:rgba(23,114,69,.18) }
+  h1{ letter-spacing:-0.02em } h2{ letter-spacing:-0.01em }
+  .item-row strong, .pb-nums .n, .lastb, .hist div{ font-variant-numeric:tabular-nums }
+  input:focus, select:focus{ outline:2px solid rgba(23,114,69,.45) }
+  :focus-visible{ outline:2px solid rgba(23,114,69,.5); outline-offset:2px }
+  .btn{ transition:transform .12s ease-out, background-color .12s ease-out }
+  .btn:active{ transform:scale(.98) }
+  .tab{ min-height:52px }
+  .tab.on svg{ filter:none; transform:translateY(-1px) scale(1.06) }
+  .card-photo, .hero-img, .ad-cover{ background:var(--fill); animation:imgIn .35s ease-out }
+  @keyframes imgIn{ from{ opacity:0 } to{ opacity:1 } }
+  #weekList .empty.loading{ animation:pulse 1.2s ease-in-out infinite }
+  @keyframes pulse{ 0%,100%{ opacity:1 } 50%{ opacity:.55 } }
+  .logform.open{ animation:formIn .18s ease-out }
+  @keyframes formIn{ from{ opacity:0; transform:translateY(-4px) } to{ opacity:1; transform:none } }
+  #adViewer{ animation:viewerIn .18s ease-out }
+  @keyframes viewerIn{ from{ opacity:0 } to{ opacity:1 } }
+  .av-pages{ overscroll-behavior:contain }
+  .wk-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:2px }
+  .wk-head h3{ margin:0 }
+  .lowflag{ letter-spacing:.02em }
+  @media (prefers-color-scheme: dark){
+    .btn.ghost{ color:var(--tint) }
+    .tabbar{ background:var(--bg) }
+    .navbar{ background:var(--bg); box-shadow:none }
+  }
 </style>
 </head>
 <body>
@@ -281,7 +310,7 @@
 <section id="thisweek">
   <h2>This week at the stores</h2>
   <p class="lede" id="weekMeta">Your deal bot checks the new ads every Wednesday and Sunday.</p>
-  <div id="weekList"><div class="card empty">This week's picks are on their way…</div></div>
+  <div id="weekList"><div class="card empty loading">This week's picks are on their way…</div></div>
   <p class="small" style="margin:0 4px">Every ad here is the Edmond edition, checked against this area’s stores. If a store has no real weekly ad, it doesn’t appear here.</p>
 </section>
 
@@ -733,8 +762,10 @@
         (function(s){ cov.addEventListener('click', function(){ openAdViewer(s); }); ob.addEventListener('click', function(){ openAdViewer(s); }); })(st);
         adEls.push(cov); adEls.push(ob);
       } else if (STORE_PHOTOS[st.store]) { var ph = document.createElement('img'); ph.className = 'card-photo'; ph.src = STORE_PHOTOS[st.store]; ph.alt = ''; ph.loading = 'lazy'; ph.onerror = function(){ this.style.display = 'none'; }; card.appendChild(ph); }
-      var head = document.createElement('h3'); head.textContent = st.store; card.appendChild(head);
-      if(st.valid){ var pill = document.createElement('span'); pill.className = 'best'; pill.textContent = st.valid; card.appendChild(pill); }
+      var wkHead = document.createElement('div'); wkHead.className = 'wk-head';
+      var head = document.createElement('h3'); head.textContent = st.store; wkHead.appendChild(head);
+      if(st.valid){ var pill = document.createElement('span'); pill.className = 'best'; pill.textContent = st.valid; wkHead.appendChild(pill); }
+      card.appendChild(wkHead);
       (st.items || []).forEach(function(it){
         var row = document.createElement('div'); row.className = 'item-row';
         var g = document.createElement('div'); g.className = 'grow'; g.textContent = it.name;
@@ -756,6 +787,7 @@
   }
   function closeAdViewer(){ var v = document.getElementById('adViewer'); if(!v) return; v.hidden = true; document.body.style.overflow = ''; }
   var avCloseBtn = document.getElementById('avClose'); if(avCloseBtn) avCloseBtn.addEventListener('click', closeAdViewer);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeAdViewer(); });
   fetch(HL_URL).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
     if(data && data.stores){ try{ localStorage.setItem('hd-highlights', JSON.stringify(data)); }catch(e){} renderWeek(data); }
     else renderSavedWeek();
