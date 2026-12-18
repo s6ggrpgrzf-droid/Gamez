@@ -221,6 +221,59 @@
   .item-row strong{font-size:17.5px; white-space:nowrap}
   .ad-page{display:block; width:100%; height:auto; aspect-ratio:439/1024; background:#e9e9ee; border-radius:12px; margin:10px 0; box-shadow:0 8px 18px rgba(20,24,40,.18)}
   .adlink{display:inline-block; margin-top:10px; font-size:16px; font-weight:600; color:var(--tint); text-decoration:none}
+
+  /* ===== Finished-app pass: one system, one accent, flat + hairline dialect ===== */
+  :root{ --tint:#177245; --radius:16px }
+  body{ background:var(--bg) }
+  /* Type: one scale (12/14/16/18/22/34), three weights (400/600/700) */
+  .kicker{font-size:12px; letter-spacing:.06em}
+  h2{font-size:22px; margin:32px 4px 8px}
+  .sub{font-size:16px; margin:0 0 16px}
+  .lede{font-size:16px; margin:0 4px 16px}
+  .small{font-size:14px}
+  .card h3{font-size:18px}
+  .statusrow{font-size:16px}
+  label{font-size:12px; letter-spacing:.06em; margin:16px 0 8px}
+  .stack-row label{font-size:16px}
+  input,select{font-size:16px}
+  .best{font-size:12px; letter-spacing:.04em; padding:4px 12px}
+  .tag{font-size:12px}
+  .app h3{font-size:16px}
+  .hist{font-size:14px}
+  .lowflag{font-size:12px}
+  .signal{font-size:14px}
+  .pb-nums .n{font-size:22px}
+  .pb-nums .l{font-size:12px}
+  .calc-out{font-size:16px}
+  .btn{font-size:16px}
+  footer{font-size:12px}
+  .tabbar a{font-size:12px; font-weight:600}
+  /* Depth: flat surfaces, hairline borders, no stacked shadows or gloss */
+  .card,.statuscard{ background:var(--card); box-shadow:none; border:1px solid var(--sep); border-radius:16px }
+  .card{ padding:16px; margin-bottom:16px }
+  .statuscard{ padding:4px 16px; margin-bottom:16px }
+  .appicon{ background:var(--green-dk); box-shadow:none; border-radius:16px }
+  .app .ic{ background:var(--fill); color:var(--green-dk); box-shadow:none; border-radius:12px }
+  .dot{ background:var(--green); box-shadow:none }
+  .dot.grey{ background:#c7c7cc }
+  .best{ background:rgba(23,114,69,.10); box-shadow:none }
+  .btn{ background:var(--green-dk); box-shadow:none; text-shadow:none; border-radius:12px; transition:transform .12s ease-out, background-color .12s ease-out }
+  .btn.gold{ background:var(--green-dk) }
+  .btn.ghost{ background:var(--fill); color:var(--ink) }
+  .btn:active{ transform:scale(.98); filter:none }
+  input,select{ background:var(--fill); box-shadow:none; border:1px solid var(--sep); border-radius:12px; padding:12px 16px }
+  .hero-img{ box-shadow:none; border:1px solid var(--sep); border-radius:16px }
+  .card-photo{ box-shadow:none; border-radius:12px }
+  .ad-page{ box-shadow:none; border:1px solid var(--sep); border-radius:12px }
+  .tabbar{ box-shadow:none; border-top:1px solid var(--sep) }
+  .item-row{ padding:12px 0 }
+  .stack-row{ padding:12px 0 }
+  section + section{ margin-top:32px }
+  @media (prefers-color-scheme: dark){
+    .best{ background:rgba(126,226,160,.14); color:#7ee2a0 }
+    .btn{ background:var(--green-dk) }
+    .btn.ghost{ background:var(--fill); color:var(--ink) }
+  }
 </style>
 </head>
 <body>
