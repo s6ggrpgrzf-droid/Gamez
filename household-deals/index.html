@@ -516,7 +516,6 @@
   .bow b{ position:absolute; width:11px; height:11px; border-radius:50%; background:#a41623; left:-6px; top:-6px }
   .tw{ position:absolute; width:13px; height:13px; background:#eec95c; clip-path:polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation:twA 2.8s ease-in-out infinite; pointer-events:none; z-index:3 }
   @keyframes twA{ 0%, 100%{ transform:scale(.4) rotate(0deg); opacity:.15 } 50%{ transform:scale(1) rotate(20deg); opacity:1 } }
-  #snowCv{ position:fixed; inset:0; pointer-events:none; z-index:85 }
 
   /* ===== DECLUTTER PASS (stats into hero, directory rows, hidden machinery, air) ===== */
   .freshbar{ display:none }
@@ -1549,23 +1548,6 @@
     var sec = document.getElementById(id);
     if(sec && sec.parentNode){ var g = document.createElement('div'); g.className = 'garland'; g.setAttribute('aria-hidden', 'true'); sec.parentNode.insertBefore(g, sec); }
   });
-  // snow
-  var cv = document.createElement('canvas'); cv.id = 'snowCv'; document.body.appendChild(cv);
-  var ctx = cv.getContext('2d'), W = 0, H = 0, flakes = [];
-  function sizeCv(){ W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
-  sizeCv(); window.addEventListener('resize', sizeCv);
-  for(var f = 0; f < 55; f++) flakes.push({ x: Math.random(), y: Math.random(), r: 0.9 + Math.random() * 2.1, v: 0.14 + Math.random() * 0.3, ph: Math.random() * 6.28, blue: Math.random() < 0.45 });
-  (function snow(t){
-    ctx.clearRect(0, 0, W, H);
-    flakes.forEach(function(fl){
-      fl.y += fl.v / H * 1.6; if(fl.y > 1.01){ fl.y = -0.01; fl.x = Math.random(); }
-      var x = fl.x * W + Math.sin(t / 1600 + fl.ph) * 14, y = fl.y * H;
-      ctx.beginPath(); ctx.arc(x, y, fl.r, 0, 6.29);
-      ctx.fillStyle = fl.blue ? 'rgba(168,190,214,.75)' : 'rgba(255,255,255,.92)';
-      ctx.fill();
-    });
-    requestAnimationFrame(snow);
-  })(0);
   // gift wrap + twinkles once the hero and winners render
   var tries = 0;
   var iv = setInterval(function(){
