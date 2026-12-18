@@ -618,6 +618,39 @@
   .wk-dir{ color:#c9a35f }
   #avThumbs .av-thumb.on, .av-thumb.on{ border-color:#c9a35f }
   body.xmas #weekList::before, body.xmas #statsCard::before, body.xmas #winnerCard::before{ display:none }
+
+  /* ===== COUNTER COMPLETION — navbar, status, panel, List, run mode, viewer (2026-12-18) ===== */
+  .navbar{ background:#131110; color:var(--ink); box-shadow:none; border-bottom:1px solid var(--sep) }
+  .nav-title{ font-family:var(--serif); font-size:20px; font-weight:600; letter-spacing:0 }
+  .statuscard{ background:none; border:none; box-shadow:none; border-radius:0; padding:6px 4px 12px; border-bottom:1px solid var(--sep) }
+  #today{ font-family:var(--serif); font-size:21px; font-weight:600 }
+  .prefrow{ justify-content:flex-end }
+  #moreBtn{ width:44px; height:44px; flex:none; border-radius:50%; border:1px solid var(--sep); background:none; color:#c9a35f; font-size:14px; letter-spacing:2px; padding:0 }
+  #morePanel{ margin-top:10px; border-top:1px solid var(--sep) }
+  #morePanel .prefbtn{ display:block; width:100%; text-align:left; background:none; border:none; border-bottom:1px solid var(--sep); border-radius:0; padding:13px 4px; color:var(--ink); font-size:15px; height:auto }
+  .xcount{ border:1px solid rgba(201,163,95,.45); background:none }
+  /* the List as a ledger */
+  .check{ border-color:rgba(201,163,95,.55); background:none; box-shadow:none }
+  .qchip{ background:none; border:1px solid var(--sep); border-radius:3px; color:var(--ink) }
+  .tplprev{ background:none; border:1px solid var(--sep); border-radius:4px; box-shadow:none }
+  #newItem{ background:none; border:none; border-bottom:1px solid var(--sep); border-radius:0; padding:12px 2px }
+  .qbtn{ background:none; border:1px solid var(--sep); border-radius:50%; color:var(--label2) }
+  .del{ color:rgba(237,228,211,.38) }
+  .grp-head{ border-bottom:1px solid var(--sep); padding-bottom:6px }
+  .rowbtns .btn.ghost{ background:none; border:1px solid rgba(201,163,95,.55); color:#c9a35f }
+  .empty-art{ color:#c9a35f; opacity:.85 }
+  /* run mode */
+  .runbar{ background:#1f1b17; border:1px solid rgba(201,163,95,.4); border-radius:6px }
+  .chip{ background:none; border:1px solid var(--sep); border-radius:3px; color:var(--ink) }
+  /* search */
+  #dealSearch{ background:none; border:1px solid var(--sep); border-radius:4px }
+  /* the viewer as a gallery room */
+  #adViewer{ background:#0c0a09 }
+  .av-head{ border-bottom:1px solid rgba(201,163,95,.35); color:#ede4d3; padding:14px 16px }
+  #avTitle{ font-family:var(--serif); font-size:23px; font-weight:600 }
+  #avClose{ border:1px solid rgba(201,163,95,.55); color:#c9a35f; background:none }
+  .av-thumbs{ background:#0c0a09; border-top:1px solid var(--sep) }
+  .av-thumb{ border-radius:3px }
 </style>
 </head>
 <body data-active-view="top">
@@ -890,6 +923,7 @@
   var LIST_KEY='hd-house-list-v1';
   var list = load(LIST_KEY, []);
   var houseList=document.getElementById('houseList');
+  var BASKET = '<svg class="empty-art" width="118" height="86" viewBox="0 0 118 86" fill="none" stroke="#c9a35f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M34 38 L50 14 Q59 4 68 14 L84 38"/><path d="M22 38 H96 L90 74 Q89 80 83 80 H35 Q29 80 28 74 Z"/><path d="M40 50 V68 M59 50 V68 M78 50 V68" opacity=".55"/><path d="M88 62 L103 47" stroke="#c9962e"/><path d="M103 47 L107 51 L92 66 L87 67 Z" stroke="#c9962e"/></svg>';
   function renderList(){
     if(!houseList) return;
     houseList.innerHTML='';
@@ -1133,7 +1167,6 @@
   /* ---------- This week (deal bot highlights) ---------- */
   var HL_URL = SYNC_URL.replace('/state', '/highlights');
   var IMG_BASE = SYNC_URL.replace('/state', '/img/');
-  var BASKET = '<svg class="empty-art" width="118" height="86" viewBox="0 0 118 86" fill="none" stroke="#177245" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M34 38 L50 14 Q59 4 68 14 L84 38"/><path d="M22 38 H96 L90 74 Q89 80 83 80 H35 Q29 80 28 74 Z"/><path d="M40 50 V68 M59 50 V68 M78 50 V68" opacity=".55"/><path d="M88 62 L103 47" stroke="#c9962e"/><path d="M103 47 L107 51 L92 66 L87 67 Z" stroke="#c9962e"/></svg>';
   function burstText(price){
     var m = String(price).match(/^\$(\d+)\.(\d{2})/);
     if(!m) return null;
