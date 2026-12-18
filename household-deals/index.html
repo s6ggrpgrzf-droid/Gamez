@@ -230,7 +230,14 @@
 <div class="wrap">
 
   <!-- BEST PLACE BY KIND OF THING -->
-  <section id="best">
+  <section id="thisweek">
+  <h2>This week at the stores</h2>
+  <p class="lede" id="weekMeta">Your deal bot checks the new ads every Wednesday.</p>
+  <div id="weekList"><div class="card empty">This week's picks are on their way…</div></div>
+  <p class="small" style="margin:0 4px">ALDI prices can vary a little by region — the store app has the final word for Edmond. Crest runs a rolling deals board instead of a weekly ad, so its picks change item by item.</p>
+</section>
+
+<section id="best">
     <h2>Start here: best place by kind of thing</h2>
     <p class="lede">The short answer, before coupons. Prices move — this is who usually wins, and where to double-check.</p>
 
@@ -837,6 +844,32 @@
       if(remote) scheduleSync();
     }
   }).catch(function(){ setSyncStatus(false); syncReady = true; });
+  /* ---------- This week (deal bot highlights) ---------- */
+  var HL_URL = SYNC_URL.replace('/state', '/highlights');
+  function renderWeek(data){
+    var box = document.getElementById('weekList'); if(!box) return;
+    if(!data || !data.stores || !data.stores.length){ box.innerHTML = '<div class="card empty">No picks posted yet this week.</div>'; return; }
+    box.innerHTML = '';
+    if(data.checkedAt) document.getElementById('weekMeta').textContent = 'Checked ' + fmtDate(data.checkedAt) + ' by your deal bot · New ALDI ad every Wednesday';
+    data.stores.forEach(function(st){
+      var card = document.createElement('div'); card.className = 'card';
+      var head = document.createElement('h3'); head.textContent = st.store; card.appendChild(head);
+      if(st.valid){ var pill = document.createElement('span'); pill.className = 'best'; pill.textContent = st.valid; card.appendChild(pill); }
+      (st.items || []).forEach(function(it){
+        var row = document.createElement('div'); row.className = 'item-row';
+        var g = document.createElement('div'); g.className = 'grow'; g.textContent = it.name;
+        var pr = document.createElement('strong'); pr.textContent = it.price;
+        row.appendChild(g); row.appendChild(pr); card.appendChild(row);
+      });
+      if(st.note){ var n = document.createElement('p'); n.className = 'small'; n.textContent = st.note; card.appendChild(n); }
+      box.appendChild(card);
+    });
+  }
+  fetch(HL_URL).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
+    if(data && data.stores){ try{ localStorage.setItem('hd-highlights', JSON.stringify(data)); }catch(e){} renderWeek(data); }
+    else renderWeek(load('hd-highlights', null));
+  }).catch(function(){ renderWeek(load('hd-highlights', null)); });
+
 })();
 </script>
 
@@ -859,6 +892,7 @@
     }, { rootMargin: '-20% 0px -65% 0px' });
     ['top','pricebook','essentials','list','apps'].forEach(function(id){ var el = document.getElementById(id); if (el) obs.observe(el); });
   }
+
 })();
 </script>
 </body>
