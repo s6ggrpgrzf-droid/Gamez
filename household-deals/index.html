@@ -403,6 +403,32 @@
   @keyframes liftIn{ from{ opacity:0; transform:translateY(16px) } to{ opacity:1; transform:none } }
   .av-pages{ scroll-snap-type:y proximity }
   .av-page{ scroll-snap-align:start }
+
+  /* ===== MOTION NINE PASS (all but Ken Burns) ===== */
+  .wk-chev{ transition:transform .3s ease }
+  .flychip{ position:fixed; z-index:120; background:var(--green-dk); color:#fff; font-size:13px; font-weight:700; padding:6px 10px; border-radius:999px; pointer-events:none; box-shadow:0 8px 20px rgba(0,0,0,.25); white-space:nowrap }
+  .tab.bump{ animation:tabBump .35s ease }
+  @keyframes tabBump{ 35%{ transform:scale(1.14) } }
+  .check{ display:flex; align-items:center; justify-content:center }
+  .check.done{ background:var(--green-dk); border-color:var(--green-dk) }
+  .check svg{ width:62%; height:62%; display:block }
+  .check svg path{ fill:none; stroke:#fff; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:26; stroke-dashoffset:26; animation:drawCheck .32s ease-out .02s forwards }
+  @keyframes drawCheck{ to{ stroke-dashoffset:0 } }
+  .done-t{ text-decoration:none; position:relative }
+  .done-t::after{ content:''; position:absolute; left:0; top:55%; height:1.5px; width:100%; background:currentColor; transform-origin:left center; animation:strikeIn .35s ease-out both }
+  @keyframes strikeIn{ from{ transform:scaleX(0) } to{ transform:scaleX(1) } }
+  .dropped{ border-radius:6px; padding:0 4px; margin:0 -4px; animation:dropPulse 1.4s ease-out .35s both }
+  @keyframes dropPulse{ 0%{ background:rgba(46,160,90,.30) } 100%{ background:transparent } }
+  .hero-card{ position:relative; overflow:hidden }
+  .hero-card::after{ content:''; position:absolute; top:0; bottom:0; width:45%; left:-70%; background:linear-gradient(105deg, transparent, rgba(255,255,255,.32), transparent); transform:skewX(-12deg); animation:shine 7.5s ease-in-out infinite; pointer-events:none }
+  @keyframes shine{ 0%, 70%{ left:-70% } 88%, 100%{ left:135% } }
+  .best.ending.lastday{ animation:breathe 2.2s ease-in-out infinite }
+  @keyframes breathe{ 0%, 100%{ opacity:1 } 50%{ opacity:.5 } }
+  .dot.pulsing{ animation:dotPulse 1.1s ease-in-out infinite }
+  @keyframes dotPulse{ 50%{ opacity:.25; transform:scale(.75) } }
+  .av-page img{ box-shadow:0 8px 28px rgba(0,0,0,.5) }
+  .av-page.active{ animation:pageSettle .3s ease-out }
+  @keyframes pageSettle{ from{ transform:scale(.992) } to{ transform:scale(1) } }
 </style>
 </head>
 <body data-active-view="top">
@@ -418,7 +444,7 @@
     <p class="sub">Where the best price is — groceries, clothing, cleaning supplies and essentials — so nobody buys it twice.</p>
     <div class="statuscard">
       <div class="statusrow"><span class="dot"></span><span id="today">Opened today</span></div>
-      <div class="statusrow"><span class="dot grey"></span><span id="syncStatus">Checking house sync…</span></div>
+      <div class="statusrow"><span class="dot grey pulsing"></span><span id="syncStatus">Checking house sync…</span></div>
     </div>
     <div class="freshbar" aria-hidden="true"><div class="freshfill" id="freshFill"></div></div>
   </div>
@@ -678,7 +704,7 @@
       groups[gn].forEach(function(en){
         var it = en.it, idx = en.idx;
         var row = document.createElement('div'); row.className = 'item-row';
-        row.innerHTML = '<button class="check" type="button" aria-label="' + (it.done ? 'Mark not bought' : 'Mark bought') + '">' + (it.done ? '✓' : '') + '</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><button class="del" type="button">Remove</button>';
+        row.innerHTML = '<button class="check' + (it.done ? ' done' : '') + '" type="button" aria-label="' + (it.done ? 'Mark not bought' : 'Mark bought') + '">' + (it.done ? '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>' : '') + '</button><div class="grow"><span class="t"></span> <span class="small c"></span></div><button class="del" type="button">Remove</button>';
         var t = row.querySelector('.t'); t.textContent = it.name; if(it.done) t.className = 't done-t';
         var c = row.querySelector('.c');
         var ptxt = '';
@@ -845,6 +871,21 @@
     else if(m[3]){ el.appendChild(document.createTextNode('.00')); }
     if(m[4]){ var u = document.createElement('span'); u.className = 'unit'; u.textContent = (m[4].charAt(0) === '/' || m[4].charAt(0) === '(') ? m[4] : ' ' + m[4]; el.appendChild(u); }
   }
+  function toggleCard(card, body){
+    if(card.classList.contains('closed')){
+      card.classList.remove('closed');
+      var h = body.scrollHeight;
+      body.style.overflow = 'hidden'; body.style.height = '0px';
+      requestAnimationFrame(function(){ body.style.transition = 'height .32s ease'; body.style.height = h + 'px'; });
+      body.querySelectorAll('.item-row').forEach(function(rw, i){ rw.style.animation = 'riseIn .3s ease ' + (i * 30) + 'ms both'; });
+      setTimeout(function(){ body.style.transition = ''; body.style.height = ''; body.style.overflow = ''; }, 340);
+    } else {
+      var h2 = body.scrollHeight;
+      body.style.overflow = 'hidden'; body.style.height = h2 + 'px';
+      requestAnimationFrame(function(){ body.style.transition = 'height .3s ease'; body.style.height = '0px'; });
+      setTimeout(function(){ card.classList.add('closed'); body.style.transition = ''; body.style.height = ''; body.style.overflow = ''; }, 310);
+    }
+  }
   function renderWeek(data){
     var box = document.getElementById('weekList'); if(!box) return;
     if(!data || !data.stores || !data.stores.length){ box.innerHTML = '<div class="card empty">No picks posted yet this week.</div>'; var ws0 = document.getElementById('winners'); if(ws0) ws0.hidden = true; var wst = document.getElementById('weekstats'); if(wst) wst.hidden = true; return; }
@@ -874,21 +915,21 @@
       (st.items || []).forEach(function(it){ var m = String(it.price).match(/^\$(\d+(?:\.\d{2})?)/); if(m && (!cheapest || parseFloat(m[1]) < cheapest.val)) cheapest = { val: parseFloat(m[1]), text: it.name + ' · ' + it.price }; });
       if(cheapest){ var wb = document.createElement('span'); wb.className = 'wk-best'; wb.textContent = cheapest.text; wkHead.appendChild(wb); }
       if(st.valid){ var pill = document.createElement('span'); pill.className = 'best'; pill.textContent = st.valid;
-        if(st.ends){ var t0 = new Date(); t0.setHours(0, 0, 0, 0); var dd = Math.round((new Date(st.ends + 'T00:00:00') - t0) / 864e5); if(dd >= 0 && dd <= 2){ pill.classList.add('ending'); pill.textContent = st.valid + ' · Ends ' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(st.ends + 'T12:00:00').getDay()]; } }
+        if(st.ends){ var t0 = new Date(); t0.setHours(0, 0, 0, 0); var dd = Math.round((new Date(st.ends + 'T00:00:00') - t0) / 864e5); if(dd >= 0 && dd <= 2){ pill.classList.add('ending'); if(dd === 0) pill.classList.add('lastday'); pill.textContent = st.valid + ' · Ends ' + ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(st.ends + 'T12:00:00').getDay()]; } }
         wkHead.appendChild(pill); }
       if(st.images && st.images.length){ var wth = document.createElement('img'); wth.className = 'wk-thumb'; wth.src = st.images[0]; wth.alt = ''; wth.loading = 'lazy'; wth.onerror = function(){ this.style.display = 'none'; }; wkHead.appendChild(wth); }
       var chev = document.createElement('span'); chev.className = 'wk-chev'; chev.textContent = '›'; wkHead.appendChild(chev);
       card.appendChild(wkHead);
       var wkBody = document.createElement('div'); wkBody.className = 'wk-body'; card.appendChild(wkBody);
       if(sidx > 0) card.classList.add('closed');
-      wkHead.addEventListener('click', function(){ card.classList.toggle('closed'); });
+      wkHead.addEventListener('click', function(){ toggleCard(card, wkBody); });
       (st.items || []).forEach(function(it){
         var row = document.createElement('div'); row.className = 'item-row';
         var g = document.createElement('div'); g.className = 'grow'; g.textContent = it.name;
         var pr = document.createElement('strong');
         buildPrice(pr, it.price);
         var pv = prevMap[st.store + '|' + it.name.toLowerCase()]; var cv = dealValue(it.price);
-        if(pv && cv !== null){ var pvv = dealValue(pv); if(pvv !== null && cv < pvv - 0.001){ var ws = document.createElement('span'); ws.className = 'was'; ws.textContent = ' ' + pv; var dr = document.createElement('span'); dr.className = 'drop'; dr.textContent = ' ▼'; g.appendChild(ws); g.appendChild(dr); } }
+        if(pv && cv !== null){ var pvv = dealValue(pv); if(pvv !== null && cv < pvv - 0.001){ pr.classList.add('dropped'); var ws = document.createElement('span'); ws.className = 'was'; ws.textContent = ' ' + pv; var dr = document.createElement('span'); dr.className = 'drop'; dr.textContent = ' ▼'; g.appendChild(ws); g.appendChild(dr); } }
         var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'clipbtn'; cb.textContent = '+'; cb.setAttribute('aria-label', 'Add ' + it.name + ' to the list');
         (function(nm, sn, prc){ cb.addEventListener('click', function(ev){ ev.stopPropagation(); clipItem(nm, sn, prc, cb); }); })(it.name, st.store, it.price);
         row.appendChild(g); row.appendChild(pr); row.appendChild(cb); wkBody.appendChild(row);
@@ -910,11 +951,23 @@
     card.innerHTML = '';
     [[String(data.stores.length), 'ads checked'], [String(deals), 'deals found'], [low ? low.price : '—', 'lowest price']].forEach(function(pair){
       var d = document.createElement('div'); d.className = 'stat';
-      var b = document.createElement('b'); if(pair[1] === 'lowest price' && low) buildPrice(b, pair[0]); else b.textContent = pair[0];
+      var b = document.createElement('b'); if(pair[1] === 'lowest price' && low){ b.setAttribute('data-price', pair[0]); buildPrice(b, pair[0]); } else b.textContent = pair[0];
       var s = document.createElement('span'); s.textContent = pair[1];
       d.appendChild(b); d.appendChild(s); card.appendChild(d);
     });
     sec.hidden = false;
+    card.querySelectorAll('.stat b').forEach(function(b, i){
+      var t0 = performance.now();
+      if(i < 2){
+        var target = parseInt(b.textContent, 10); if(isNaN(target)) return;
+        (function step(t){ var p = Math.min(1, (t - t0) / 600); var e = 1 - Math.pow(1 - p, 3); b.textContent = Math.round(target * e); if(p < 1) requestAnimationFrame(step); })(t0);
+      } else {
+        var raw = b.getAttribute('data-price'); if(!raw) return;
+        var m = raw.match(/^\$([\d.]+)(.*)$/); if(!m) return;
+        var tv = parseFloat(m[1]), suf = m[2];
+        (function step(t){ var p = Math.min(1, (t - t0) / 600); var e = 1 - Math.pow(1 - p, 3); if(p >= 1){ buildPrice(b, raw); return; } b.textContent = '$' + (tv * e).toFixed(2) + suf; requestAnimationFrame(step); })(t0);
+      }
+    });
   }
   function renderHero(data){
     var sec = document.getElementById('dealhero'); var box = document.getElementById('heroCard'); if(!sec || !box) return;
@@ -955,6 +1008,21 @@
   function clipItem(name, store, price, btn){
     list.unshift({ name: name, cat: 'Groceries', done: false, store: store, price: price });
     save(LIST_KEY, list); renderList();
+    if(btn){
+      try{
+        var r0 = btn.getBoundingClientRect();
+        var tab = document.querySelector('.tab[data-sec="list"]');
+        if(tab){
+          var tr = tab.getBoundingClientRect();
+          var chip = document.createElement('div'); chip.className = 'flychip'; chip.textContent = price || name;
+          chip.style.left = (r0.left + r0.width / 2 - 28) + 'px'; chip.style.top = (r0.top - 4) + 'px';
+          document.body.appendChild(chip);
+          var dx = (tr.left + tr.width / 2) - (r0.left + r0.width / 2), dy = (tr.top + tr.height / 2) - (r0.top + r0.height / 2);
+          var an = chip.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.55)', opacity: .3 }], { duration: 550, easing: 'cubic-bezier(.3,.6,.4,1)' });
+          an.onfinish = function(){ chip.remove(); tab.classList.remove('bump'); void tab.offsetWidth; tab.classList.add('bump'); };
+        }
+      }catch(e){}
+    }
     if(btn){ btn.classList.add('added'); btn.textContent = '✓'; setTimeout(function(){ btn.classList.remove('added'); btn.textContent = '+'; }, 1200); }
   }
   var dealFilter = 'all', dealQuery = '';
@@ -1047,6 +1115,7 @@
       if(arr.length > 1){ var pn = document.createElement('div'); pn.className = 'av-pageno'; pn.textContent = 'Page ' + (ix + 1) + ' of ' + arr.length; wrap.appendChild(pn); }
       var im = document.createElement('img'); im.src = src; im.alt = st.store + ' ad page'; im.loading = ix < 3 ? 'eager' : 'lazy'; wrap.appendChild(im);
       pg.appendChild(wrap); wraps.push(wrap);
+      if(ix === 0) wrap.classList.add('active');
       if(arr.length > 1){
         var t = document.createElement('img'); t.src = src; t.alt = 'Page ' + (ix + 1); t.loading = 'lazy';
         if(ix === 0) t.className = 'on';
@@ -1063,6 +1132,7 @@
           var thumbs = th.querySelectorAll('img');
           thumbs.forEach(function(t2, tix){ t2.classList.toggle('on', tix === ix); });
           if(thumbs[ix]) thumbs[ix].scrollIntoView({ block: 'nearest', inline: 'center' });
+          wraps.forEach(function(w2){ w2.classList.toggle('active', w2 === e.target); });
         });
       }, { root: pg, threshold: 0.4 });
       wraps.forEach(function(w){ avObs.observe(w); });
