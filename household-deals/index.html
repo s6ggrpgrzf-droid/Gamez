@@ -365,75 +365,12 @@
 
 
   <!-- PRICE BOOK -->
-  <section id="pricebook" data-view="pricebook">
-    <h2>The Price Book — what <em>you</em> actually pay</h2>
-    <p class="lede">The best price you’ve ever logged for each thing, and the latest one.</p>
-
-    <div class="card">
-      <h3>Log a price you paid (or saw)</h3>
-      <label for="pbName">Item</label>
-      <input id="pbName" type="text" placeholder="e.g. Tide laundry detergent" autocomplete="off">
-      <div class="two">
-        <div>
-          <label for="pbStore">Store</label>
-          <select id="pbStore">
-            <option>Dollar General</option><option>Walmart</option><option>ALDI</option><option>Homeland</option>
-            <option>Family Dollar</option><option>Dollar Tree</option><option>Sprouts</option><option>Ollie’s</option>
-            <option>Other</option>
-          </select>
-        </div>
-        <div>
-          <label for="pbPrice">Total price ($)</label>
-          <input id="pbPrice" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 12.94">
-        </div>
-      </div>
-      <div class="two">
-        <div>
-          <label for="pbAmount">How much in the pack?</label>
-          <input id="pbAmount" type="number" inputmode="decimal" step="any" min="0" placeholder="e.g. 100">
-        </div>
-        <div>
-          <label for="pbUnit">Unit</label>
-          <select id="pbUnit">
-            <option value="fl oz">fl oz (liquid)</option><option value="oz">oz (weight)</option>
-            <option value="lb">lb</option><option value="count">count / each</option>
-            <option value="roll">rolls</option><option value="load">loads</option><option value="sheet">sheets</option>
-          </select>
-        </div>
-      </div>
-      <div class="rowbtns"><button class="btn gold" id="pbAddBtn" type="button">Save to Price Book</button></div>
-      <p class="small">The book does the per-unit math for you — that's the only fair way to compare a big bottle at one store with a small one at another.</p>
-    </div>
-
-
-
-    <div class="card">
-      <h3>Your book</h3>
-      <div id="pbList"><div class="empty">Nothing logged yet. The first price you save starts the book — toilet paper and detergent are great first entries.</div></div>
-    </div>
-
-
-
-
-  </section>
+  
 
   
 
   <!-- ESSENTIALS TRACKER -->
-  <section id="essentials" data-view="essentials">
-    <h2>Essentials — the house staples</h2>
-    <p class="lede">Tap “I bought this” when you buy one.</p>
-    <div id="essList"></div>
-    <div class="card">
-      <h3>Add another essential to track</h3>
-      <label for="newEss">What is it?</label>
-      <input id="newEss" type="text" placeholder="e.g. Dishwasher pods" autocomplete="off">
-      <div class="rowbtns"><button class="btn" id="addEssBtn" type="button">Add it</button></div>
-    </div>
-    <div class="note">
-      <p><strong>How sharing works:</strong> when the green banner up top says <em>“House sync is ON,”</em> everything logged here — essentials, the house list, the price book — is shared, and everyone opening this page sees the same thing. If it says <em>“This phone only,”</em> your logs are saved on this phone until sync connects; the <strong>Share</strong> button can always send a buy to the house by text.</p>
-    </div>
-  </section>
+  
 
   <!-- HOUSE LIST -->
   <section id="list" data-view="list">
@@ -455,15 +392,7 @@
   
 
   <!-- WEEKLY ROUTINE -->
-  <section id="routine" data-view="essentials">
-    <h2>The weekly routine — five minutes</h2>
-    <div class="card">
-      <p><strong>Wednesday:</strong> New ALDI, Homeland and Sprouts ads land. This Week at the top of the app is the grocery plan.</p>
-      <p><strong>Sunday:</strong> New Dollar General and Family Dollar ads land — that’s the cleaning-and-paper plan for the week.</p>
-      <p><strong>Saturday:</strong> Dollar General day — the $5 off $25 run. Check This Week before you go.</p>
-      <p><strong>After any trip:</strong> Tap “I bought this” on the essentials you picked up, and add anything running low to the list. Thirty seconds, and the house stays in sync.</p>
-    </div>
-  </section>
+  
 
   <footer>
     Household Deals · Edmond, Oklahoma · Prices and coupons change — the store app is the final word before you pay.<br>
@@ -501,6 +430,7 @@
   }
   var pbList=document.getElementById('pbList');
   function renderPB(){
+    if(!pbList) return;
     var g=pbGroups(); var keys=Object.keys(g).sort();
     var dl=document.getElementById('pbNames'); if(dl) dl.innerHTML='';
     if(dl) keys.forEach(function(k){ var o=document.createElement('option'); o.value=g[k].name; dl.appendChild(o); });
@@ -543,7 +473,7 @@
     });
   }
   renderPB();
-  document.getElementById('pbAddBtn').addEventListener('click', function(){
+  var pbBtn=document.getElementById('pbAddBtn'); if(pbBtn) pbBtn.addEventListener('click', function(){
     var name=document.getElementById('pbName').value.trim();
     var price=parseFloat(document.getElementById('pbPrice').value);
     var amount=parseFloat(document.getElementById('pbAmount').value);
@@ -569,6 +499,7 @@
 
   var essList=document.getElementById('essList');
   function renderEss(){
+    if(!essList) return;
     essList.innerHTML='';
     if(!ess.length){ essList.innerHTML='<div class="card empty">Nothing tracked yet — add one below.</div>'; return; }
     ess.forEach(function(item, idx){
@@ -621,7 +552,7 @@
   function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   renderEss();
 
-  document.getElementById('addEssBtn').addEventListener('click', function(){
+  var essBtn=document.getElementById('addEssBtn'); if(essBtn) essBtn.addEventListener('click', function(){
     var inp=document.getElementById('newEss'); var name=inp.value.trim(); if(!name) return;
     ess.push({name:name, low:false, buys:[]}); save(ESS_KEY, ess); inp.value=''; renderEss();
   });
@@ -887,8 +818,8 @@
 
 <nav class="tabbar" aria-label="Sections">
   <a class="tab on" href="#top" data-sec="top"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z"/></svg>Home</a>
-  <a class="tab" href="#pricebook" data-sec="pricebook"><svg viewBox="0 0 24 24"><path d="M5 3h11A3 3 0 0 1 19 6v15a2 2 0 0 1-2-2H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1zm3 4v2.2h8V7H8zm0 4.2V13h8v-1.8H8z"/></svg>Price Book</a>
-  <a class="tab" href="#essentials" data-sec="essentials"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l-1.1 13H5.1L4 8h3zm2 0h6V7a3 3 0 0 0-6 0v1z"/></svg>Essentials</a>
+  
+  
   <a class="tab" href="#list" data-sec="list"><svg viewBox="0 0 24 24"><path d="M4 5h3v3H4zM4 11h3v3H4zM4 17h3v3H4zM10 5h10v2H10zM10 11h10v2H10zM10 17h10v2H10z"/></svg>List</a>
 </nav>
 <script>
