@@ -493,6 +493,30 @@
   .spark{ flex:none; display:flex; align-items:center }
   .empty-art{ display:block; margin:2px auto 8px }
   .empty{ text-align:center }
+
+  /* ===== CHRISTMAS DECOR (body.xmas only, Dec 1-26) ===== */
+  .garland{ height:18px; margin:16px 4px 0; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2248%22%20height%3D%2218%22%3E%3Cpath%20d%3D%22M0%208%20Q12%202%2024%208%20T48%208%22%20fill%3D%22none%22%20stroke%3D%22%231e7a46%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M0%2011%20Q12%205%2024%2011%20T48%2011%22%20fill%3D%22none%22%20stroke%3D%22%232f9e5f%22%20stroke-width%3D%222%22%20opacity%3D%22.65%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2210%22%20r%3D%222.4%22%20fill%3D%22%23c1272d%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%226%22%20r%3D%222%22%20fill%3D%22%23d9a441%22%2F%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2211%22%20r%3D%222.4%22%20fill%3D%22%23c1272d%22%2F%3E%3C%2Fsvg%3E"); background-repeat:repeat-x; background-size:48px 18px; background-position:center }
+  body.xmas #weekList .card, body.xmas #statsCard, body.xmas #winnerCard{ position:relative }
+  body.xmas #weekList .card::before, body.xmas #statsCard::before, body.xmas #winnerCard::before{ content:''; position:absolute; top:-7px; left:9px; right:9px; height:13px; background:linear-gradient(#ffffff, #e9eff3); border-radius:9px 11px 8px 8px; box-shadow:0 1px 2px rgba(30,50,70,.14); z-index:2 }
+  body.xmas .burst:not(.gold){ background:radial-gradient(circle, #fffdf6 0 56%, rgba(255,253,246,0) 60%), repeating-linear-gradient(45deg, #c1272d 0 6px, #fdfdfd 6px 12px); color:#8f1d22 }
+  .xlights{ margin:4px 2px 0 }
+  .xlights svg{ display:block; width:100%; height:44px }
+  @keyframes tw2{ 0%, 100%{ opacity:1 } 50%{ opacity:.4 } }
+  .xcount{ display:flex; align-items:center; gap:9px; justify-content:center; margin:12px 4px 0; font-weight:700; font-size:14.5px }
+  .wreathwrap{ position:relative; display:inline-block; flex:none }
+  .wreath{ position:absolute; inset:-7px; border-radius:50%; border:3.5px solid #1e7a46; pointer-events:none }
+  .wreath::before{ content:''; position:absolute; left:50%; top:-5px; width:7px; height:7px; margin-left:-3.5px; border-radius:50%; background:#c1272d; box-shadow:-24px 12px 0 #c1272d, 24px 12px 0 #d9a441, -26px 34px 0 #d9a441, 26px 34px 0 #c1272d, 0 46px 0 #c1272d }
+  .giftwrap{ position:absolute; inset:0; pointer-events:none; z-index:1 }
+  .gr-v{ position:absolute; top:0; height:118px; right:64px; width:30px; background:linear-gradient(90deg, #8f1d22, #c1272d 45%, #8f1d22) }
+  .gr-h{ position:absolute; left:0; right:0; top:44px; height:28px; background:linear-gradient(#8f1d22, #c1272d 45%, #8f1d22) }
+  .bow{ position:absolute; right:79px; top:58px; z-index:2 }
+  .bow i{ position:absolute; width:26px; height:15px; border:3px solid #c1272d; border-radius:50%; background:rgba(193,39,45,.22) }
+  .bow i.l{ right:3px; top:-8px; transform:rotate(28deg) }
+  .bow i.r{ left:3px; top:-8px; transform:rotate(-28deg) }
+  .bow b{ position:absolute; width:11px; height:11px; border-radius:50%; background:#a41623; left:-6px; top:-6px }
+  .tw{ position:absolute; width:13px; height:13px; background:#eec95c; clip-path:polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation:twA 2.8s ease-in-out infinite; pointer-events:none; z-index:3 }
+  @keyframes twA{ 0%, 100%{ transform:scale(.4) rotate(0deg); opacity:.15 } 50%{ transform:scale(1) rotate(20deg); opacity:1 } }
+  #snowCv{ position:fixed; inset:0; pointer-events:none; z-index:85 }
 </style>
 </head>
 <body data-active-view="top">
@@ -1466,6 +1490,98 @@
   applyBig(); applyTheme();
   var hi = document.getElementById('heroImg');
   if(hi){ var mo = new Date().getMonth(); var sn = (mo === 11 || mo <= 1) ? 'winter' : (mo <= 4 ? 'spring' : (mo <= 7 ? 'summer' : 'fall')); var sim = new Image(); sim.onload = function(){ hi.src = sim.src; }; sim.src = 'https://household-deals.chaoticutopia.workers.dev/s/c096b88245b05fb423dbaa79/img/season-' + sn + '.webp'; }
+})();
+</script>
+
+<script>
+(function(){
+  var now = new Date();
+  if(now.getMonth() !== 11 || now.getDate() > 26) return;
+  document.body.classList.add('xmas');
+  var BASE = 'https://household-deals.chaoticutopia.workers.dev/s/c096b88245b05fb423dbaa79/img/';
+  // home-screen icon gets its wreath
+  document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]').forEach(function(l){ l.href = BASE + 'appicon-xmas.png'; });
+  // wreath around the header app icon
+  var ic = document.querySelector('.appicon');
+  if(ic && ic.parentNode){
+    var w = document.createElement('span'); w.className = 'wreathwrap';
+    ic.parentNode.insertBefore(w, ic); w.appendChild(ic);
+    var wr = document.createElement('span'); wr.className = 'wreath'; w.appendChild(wr);
+  }
+  // string lights under the header (before the hero photo)
+  var heroImg = document.getElementById('heroImg');
+  if(heroImg){
+    var lights = document.createElement('div'); lights.className = 'xlights';
+    var cols = ['#e63946', '#f4d35e', '#2a9d5f'];
+    var parts = ['<svg viewBox="0 0 390 44" preserveAspectRatio="none" aria-hidden="true">'];
+    parts.push('<path d="M0 4 Q 97 40 195 10 Q 292 40 390 4" fill="none" stroke="#3a4a3a" stroke-width="1.6"/>');
+    for(var i = 0; i <= 14; i++){
+      var t = i / 14, x = t * 390;
+      var y = t < 0.5 ? (4 + (40 - 4) * Math.sin(t * Math.PI) * 0.9 + 6 * t) : (10 + (4 - 10) * (t - 0.5) * 2 + Math.sin((t - 0.5) * Math.PI) * 15);
+      var c = cols[i % 3];
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + y.toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + (y + 6).toFixed(1) + '" stroke="#3a4a3a" stroke-width="1.4"/>');
+      parts.push('<circle cx="' + x.toFixed(1) + '" cy="' + (y + 11).toFixed(1) + '" r="8.5" fill="' + c + '" opacity="0.28"/>');
+      parts.push('<circle cx="' + x.toFixed(1) + '" cy="' + (y + 11).toFixed(1) + '" r="4" fill="' + c + '" style="animation:tw2 ' + (1.6 + (i % 4) * 0.35).toFixed(2) + 's ease-in-out ' + (i * 0.22).toFixed(2) + 's infinite"/>');
+    }
+    parts.push('</svg>');
+    lights.innerHTML = parts.join('');
+    heroImg.parentNode.insertBefore(lights, heroImg);
+  }
+  // countdown ornament pill (after the pref row)
+  var daysLeft = 25 - now.getDate();
+  var slots = [[13, 12], [8, 17], [18, 17], [5, 22], [13, 21], [21, 22], [9, 26], [17, 26], [13, 29]];
+  var shown = daysLeft <= 0 ? 9 : Math.max(1, 9 - Math.round(daysLeft / 24 * 9));
+  var oc = ['#c1272d', '#d9a441', '#e63946'];
+  var tree = '<svg width="26" height="32" viewBox="0 0 26 32" aria-hidden="true"><path d="M13 1 L16 6 L11 6 Z" fill="#d9a441"/><path d="M13 4 L20 13 L16 13 L23 21 L17 21 L24 29 L2 29 L9 21 L3 21 L10 13 L6 13 Z" fill="#1e7a46"/><rect x="11.6" y="29" width="2.8" height="3" fill="#7a4a21"/>';
+  for(var s2 = 0; s2 < shown; s2++) tree += '<circle cx="' + slots[s2][0] + '" cy="' + slots[s2][1] + '" r="1.7" fill="' + oc[s2 % 3] + '"/>';
+  tree += '</svg>';
+  var xc = document.createElement('div'); xc.className = 'xcount';
+  xc.innerHTML = tree + '<span>' + (daysLeft <= 0 ? 'Merry Christmas' : (daysLeft === 1 ? '1 day til Christmas' : daysLeft + ' days til Christmas')) + '</span>';
+  var pref = document.querySelector('.prefrow');
+  if(pref && pref.parentNode) pref.parentNode.insertBefore(xc, pref.nextSibling);
+  // garlands between Home sections
+  ['dealhero', 'suppers', 'winners', 'thisweek'].forEach(function(id){
+    var sec = document.getElementById(id);
+    if(sec && sec.parentNode){ var g = document.createElement('div'); g.className = 'garland'; g.setAttribute('aria-hidden', 'true'); sec.parentNode.insertBefore(g, sec); }
+  });
+  // snow
+  var cv = document.createElement('canvas'); cv.id = 'snowCv'; document.body.appendChild(cv);
+  var ctx = cv.getContext('2d'), W = 0, H = 0, flakes = [];
+  function sizeCv(){ W = cv.width = window.innerWidth; H = cv.height = window.innerHeight; }
+  sizeCv(); window.addEventListener('resize', sizeCv);
+  for(var f = 0; f < 55; f++) flakes.push({ x: Math.random(), y: Math.random(), r: 0.9 + Math.random() * 2.1, v: 0.14 + Math.random() * 0.3, ph: Math.random() * 6.28, blue: Math.random() < 0.45 });
+  (function snow(t){
+    ctx.clearRect(0, 0, W, H);
+    flakes.forEach(function(fl){
+      fl.y += fl.v / H * 1.6; if(fl.y > 1.01){ fl.y = -0.01; fl.x = Math.random(); }
+      var x = fl.x * W + Math.sin(t / 1600 + fl.ph) * 14, y = fl.y * H;
+      ctx.beginPath(); ctx.arc(x, y, fl.r, 0, 6.29);
+      ctx.fillStyle = fl.blue ? 'rgba(168,190,214,.75)' : 'rgba(255,255,255,.92)';
+      ctx.fill();
+    });
+    requestAnimationFrame(snow);
+  })(0);
+  // gift wrap + twinkles once the hero and winners render
+  var tries = 0;
+  var iv = setInterval(function(){
+    tries++;
+    var hero = document.querySelector('.hero-card');
+    if(hero && !hero.querySelector('.giftwrap')){
+      var gw = document.createElement('div'); gw.className = 'giftwrap';
+      gw.innerHTML = '<div class="gr-v"></div><div class="gr-h"></div><div class="bow"><i class="l"></i><i class="r"></i><b></b></div>';
+      hero.appendChild(gw);
+      var t1 = document.createElement('span'); t1.className = 'tw'; t1.style.left = '14px'; t1.style.top = '196px'; hero.appendChild(t1);
+      var t2 = document.createElement('span'); t2.className = 'tw'; t2.style.right = '16px'; t2.style.top = '226px'; t2.style.animationDelay = '0.9s'; hero.appendChild(t2);
+      var t3 = document.createElement('span'); t3.className = 'tw'; t3.style.left = '46%'; t3.style.top = '238px'; t3.style.animationDelay = '1.7s'; t3.style.width = '10px'; t3.style.height = '10px'; hero.appendChild(t3);
+    }
+    var wf = document.querySelector('.win-row.win-first');
+    if(wf && !wf.querySelector('.tw')){
+      wf.style.position = 'relative';
+      var w1 = document.createElement('span'); w1.className = 'tw'; w1.style.right = '58px'; w1.style.top = '-4px'; wf.appendChild(w1);
+      var w2 = document.createElement('span'); w2.className = 'tw'; w2.style.right = '6px'; w2.style.bottom = '-2px'; w2.style.animationDelay = '1.3s'; w2.style.width = '10px'; w2.style.height = '10px'; wf.appendChild(w2);
+    }
+    if((hero && hero.querySelector('.giftwrap') && wf) || tries > 30) clearInterval(iv);
+  }, 400);
 })();
 </script>
 </body>
