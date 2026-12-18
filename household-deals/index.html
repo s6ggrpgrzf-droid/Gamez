@@ -1140,7 +1140,7 @@
   function renderStats(data){
     var sec = document.getElementById('weekstats'); var card = document.getElementById('statsCard'); if(!sec || !card) return;
     var deals = 0, low = null;
-    data.stores.forEach(function(st){ (st.items || []).forEach(function(it){ deals++; var v = dealValue(it.price); if(v !== null && /^\$/.test(it.price) && (!low || v < low.v)) low = { v: v, price: it.price }; }); });
+    data.stores.forEach(function(st){ if(st.store === 'Dollar Tree') return; (st.items || []).forEach(function(it){ deals++; var v = dealValue(it.price); if(v !== null && /^\$/.test(it.price) && (!low || v < low.v)) low = { v: v, price: it.price }; }); });
     card.innerHTML = '';
     [[String(data.stores.length), 'ads checked'], [String(deals), 'deals found'], [low ? low.price : '—', 'lowest price']].forEach(function(pair){
       var d = document.createElement('div'); d.className = 'stat';
@@ -1168,7 +1168,7 @@
     var best = null, bestUnit = null;
     KEYS.forEach(function(tokens){
       var hits = [];
-      data.stores.forEach(function(st){ (st.items || []).forEach(function(it){ var n = it.name.toLowerCase(); var hit = tokens.some(function(t){ return n.indexOf(t) >= 0; }); if(hit){ var v = dealValue(it.price); if(v !== null) hits.push({ st: st, it: it, val: v, unit: dealUnitSuffix(it.price) }); } }); });
+      data.stores.forEach(function(st){ if(st.store === 'Dollar Tree') return; (st.items || []).forEach(function(it){ var n = it.name.toLowerCase(); var hit = tokens.some(function(t){ return n.indexOf(t) >= 0; }); if(hit){ var v = dealValue(it.price); if(v !== null) hits.push({ st: st, it: it, val: v, unit: dealUnitSuffix(it.price) }); } }); });
       for(var a = 0; a < hits.length; a++) for(var b = 0; b < hits.length; b++){
         if(a === b || hits[a].st === hits[b].st || hits[a].unit !== hits[b].unit) continue;
         var spread = hits[b].val - hits[a].val;
@@ -1235,7 +1235,7 @@
     var box = document.getElementById('dealResults'); if(!box) return;
     if(!HL || (!dealQuery && dealFilter === 'all')){ box.hidden = true; box.innerHTML = ''; return; }
     var out = [];
-    HL.stores.forEach(function(st){ (st.items || []).forEach(function(it){
+    HL.stores.forEach(function(st){ if(st.store === 'Dollar Tree') return; (st.items || []).forEach(function(it){
       var n = it.name.toLowerCase();
       if(dealQuery && n.indexOf(dealQuery) < 0) return;
       var v = dealValue(it.price);
@@ -1271,6 +1271,7 @@
     if(!sec || !card) return;
     var cand = [];
     data.stores.forEach(function(st){
+      if(st.store === 'Dollar Tree') return;
       (st.items || []).forEach(function(it){
         var m = String(it.price).match(/^\$(\d+(?:\.\d{2})?)/);
         if(m) cand.push({ name: it.name, price: it.price, val: parseFloat(m[1]), store: st.store });
