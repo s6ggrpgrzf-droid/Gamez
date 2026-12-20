@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Little Lighthouse</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#0a0e24;
+    font-family: Georgia, 'Times New Roman', serif; -webkit-user-select:none; user-select:none; }
+  #scene { position:fixed; inset:0; touch-action:none; }
+  canvas { display:block; }
+  #title { position:fixed; top:5vh; left:0; right:0; text-align:center; pointer-events:none;
+    color:#f3e9d2; font-size:clamp(22px, 6vw, 34px); letter-spacing:0.35em; text-indent:0.35em;
+    font-weight:normal; opacity:0; transition:opacity 2.5s ease; text-shadow:0 1px 12px rgba(0,0,0,0.45); }
+  #title.show { opacity:0.92; }
+  #hint { position:fixed; bottom:6vh; left:0; right:0; text-align:center; pointer-events:none;
+    color:#e8dfc8; font-size:clamp(13px, 3.6vw, 16px); letter-spacing:0.22em; text-indent:0.22em;
+    font-style:italic; opacity:0; transition:opacity 1.6s ease; text-shadow:0 1px 8px rgba(0,0,0,0.5); }
+  #hint.show { opacity:0.75; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="title">Little Lighthouse</div>
+<div id="hint">the lamp is waiting</div>
+<script src="three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ---------- helpers ----------
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function approach(cur, target, maxDelta) {
+    if (cur < target) return Math.min(cur + maxDelta, target);
+    if (cur > target) return Math.max(cur - maxDelta, target);
+    return cur;
+  }
+  function angDiff(a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a - b)); }
+  // deterministic pseudo-noise for terrain jitter
+  function n2(x, z) { return Math.sin(x * 1.7 + z * 2.3) * 0.5 + Math.sin(x * 0.6 - z * 1.1) * 0.5; }
+  // seeded PRNG (playbook: no bare Math.random in sim logic)
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- timing (keeper's time; ?fastnight=1 compresses for drives,
+  // ?fastcycle=1 kept as an alias of the same fast mode) ----------
+  var fast = /[?&](fastnight|fastcycle)=1/.test(window.location.search);
+  var NIGHTFALL_S = fast ? 2.5 : 25;    // dusk eases to full night after lighting
+  var NIGHT_S     = fast ? 60  : 300;   // one kept night, ignition to dawn
+  var DAWN_S      = fast ? 2.5 : 25;    // dawn ease back to evening
+  var WIND_S      = fast ? 16  : 150;   // a full wind of the crank, seconds to drain
+  var STARVE_S    = fast ? 7   : 26;    // seconds a boat can go without the beam
+  var BOAT_SPEED  = fast ? 5.5 : 2.0;   // world units per second along a route
+  var BEAM_BASE   = Math.PI * 2 / 14;   // full-wind beam rate (one sweep ~14 s)
+  var WIND_PER_TURN = 0.55;             // wind regained per full crank circle
+
+  // ---------- cycle palette (one parameter drives everything) ----------
+  var PAL = {
+    sky:      { dusk: new THREE.Color(0x39657c), night: new THREE.Color(0x0a0e24) },
+    fog:      { dusk: new THREE.Color(0x39657c), night: new THREE.Color(0x0a0e24) },
+    water:    { dusk: new THREE.Color(0x2e7d8f), night: new THREE.Color(0x101d3d) },
+    hemiSky:  { dusk: new THREE.Color(0x9fc4d4), night: new THREE.Color(0x33415e) },
+    hemiGnd:  { dusk: new THREE.Color(0x51604f), night: new THREE.Color(0x1a2030) },
+    grass:    { dusk: new THREE.Color(0x55803f), night: new THREE.Color(0x2c4a34) },
+    gull:     { dusk: new THREE.Color(0xe9e6da), night: new THREE.Color(0x565d6e) },
+    window:   { dusk: new THREE.Color(0x8a6a3a), night: new THREE.Color(0xffc873) }
+  };
+
+  // ---------- renderer / scene ----------
+  var container = document.getElementById('scene');
+  var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  container.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color().copy(PAL.sky.dusk);
+  scene.fog = new THREE.Fog(PAL.fog.dusk.getHex(), 55, 160);
+
+  var camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
+
+  var hemi = new THREE.HemisphereLight(PAL.hemiSky.dusk.getHex(), PAL.hemiGnd.dusk.getHex(), 0.95);
+  scene.add(hemi);
+  var sun = new THREE.DirectionalLight(0xffd9b0, 0.75);
+  sun.position.set(-30, 18, -20);
+  scene.add(sun);
+  var moonLight = new THREE.DirectionalLight(0xaFC4e8, 0.0);
+  moonLight.position.set(25, 30, 15);
+  scene.add(moonLight);
+
+  // ---------- terrain profile ----------
+  var PROFILE = [
+    [0.0, 1.90], [2.0, 1.83], [4.0, 1.63], [6.0, 1.31], [7.5, 0.96],
+    [8.5, 0.56], [9.3, 0.18], [10.0, -0.70], [10.8, -1.60]
+  ];
+  function terrainH(r) {
+    if (r <= 0) return PROFILE[0][1];
+    for (var i = 1; i < PROFILE.length; i++) {
+      if (r <= PROFILE[i][0]) {
+        var p0 = PROFILE[i - 1], p1 = PROFILE[i];
+        var t = (r - p0[0]) / (p1[0] - p0[0]);
+        return p0[1] + (p1[1] - p0[1]) * t;
+      }
+    }
+    return PROFILE[PROFILE.length - 1][1];
+  }
+
+  // ---------- island (lathe, vertex-coloured, flat shaded) ----------
+  var lathePts = [];
+  for (var i = 0; i < PROFILE.length; i++) lathePts.push(new THREE.Vector2(Math.max(PROFILE[i][0], 0.001), PROFILE[i][1]));
+  var islandGeo = new THREE.LatheGeometry(lathePts, 42);
+  var pos = islandGeo.attributes.position;
+  var colors = new Float32Array(pos.count * 3);
+  var cSand = new THREE.Color(0xc9b083), cRock = new THREE.Color(0x6d6a63), tmpC = new THREE.Color();
+  for (var vi = 0; vi < pos.count; vi++) {
+    var vx = pos.getX(vi), vy = pos.getY(vi), vz = pos.getZ(vi);
+    var rr = Math.sqrt(vx * vx + vz * vz);
+    if (rr > 1.2 && vy > -0.5) { // gentle jitter away from the building plateau
+      pos.setY(vi, vy + n2(vx, vz) * 0.07);
+    }
+    if (vy < -0.35) tmpC.copy(cRock);
+    else if (vy < 0.42) tmpC.copy(cSand);
+    else { tmpC.copy(PAL.grass.dusk); }
+    colors[vi * 3] = tmpC.r; colors[vi * 3 + 1] = tmpC.g; colors[vi * 3 + 2] = tmpC.b;
+  }
+  islandGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  islandGeo.computeVertexNormals();
+  var islandMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+  var island = new THREE.Mesh(islandGeo, islandMat);
+  scene.add(island);
+
+  // ---------- water ----------
+  var WATER_SEG = 88;
+  var waterGeo = new THREE.PlaneGeometry(320, 320, WATER_SEG, WATER_SEG);
+  waterGeo.rotateX(-Math.PI / 2);
+  var waterBase = waterGeo.attributes.position.array.slice();
+  var waterMat = new THREE.MeshStandardMaterial({ color: PAL.water.dusk.clone(), roughness: 0.5, metalness: 0.15 });
+  var water = new THREE.Mesh(waterGeo, waterMat);
+  water.position.y = 0;
+  scene.add(water);
+
+  // ---------- lighthouse ----------
+  var lampPos = new THREE.Vector3();
+  var lightGroup = new THREE.Group();
+  var lhX = -1.6, lhZ = 0.6, lhBase = terrainH(Math.sqrt(lhX * lhX + lhZ * lhZ));
+  lightGroup.position.set(lhX, lhBase - 0.1, lhZ);
+  scene.add(lightGroup);
+
+  var whiteMat = new THREE.MeshStandardMaterial({ color: 0xf2ead8, flatShading: true, roughness: 0.85 });
+  var redMat = new THREE.MeshStandardMaterial({ color: 0x9e3d34, flatShading: true, roughness: 0.8 });
+  var darkMat = new THREE.MeshStandardMaterial({ color: 0x2c2f38, flatShading: true, roughness: 0.9 });
+
+  var tower = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.3, 5.4, 12), whiteMat);
+  tower.position.y = 2.7; lightGroup.add(tower);
+  var band = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.13, 1.05, 12), redMat);
+  band.position.y = 3.6; lightGroup.add(band);
+  var gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.28, 12), darkMat);
+  gallery.position.y = 5.55; lightGroup.add(gallery);
+  var lampDimColor = new THREE.Color(0x39404d);
+  var lampWarmColor = new THREE.Color(0xffd9a0);
+  var lampMat = new THREE.MeshBasicMaterial({ color: 0x39404d }); // starts dark: the lamp is unlit
+  var lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.95, 8), lampMat);
+  lampRoom.position.y = 6.15; lightGroup.add(lampRoom);
+  var roof = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.8, 8), redMat);
+  roof.position.y = 7.0; lightGroup.add(roof);
+  lampPos.set(lhX, lhBase - 0.1 + 6.15, lhZ);
+
+  var lampLight = new THREE.PointLight(0xffc37a, 0.0, 26, 0);
+  lampLight.position.copy(lampPos);
+  scene.add(lampLight);
+
+  // invisible, generous tap target around the lamp room (material hidden,
+  // mesh visible so the raycaster still meets it)
+  var hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  var lampHit = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 1.7, 10), hitMat);
+  lampHit.position.copy(lampPos);
+  scene.add(lampHit);
+
+  // rotating beam: pivot at the lamp, two additive cones + one spotlight.
+  // Polish pass shader: alpha fades along the beam's length and when the
+  // cone is seen end-on, so there is no broad pale haze at dusk.
+  var beamPivot = new THREE.Group();
+  beamPivot.position.copy(lampPos);
+  scene.add(beamPivot);
+  var beamUniforms = {
+    uColor: { value: new THREE.Color(0xffd9a0) },
+    uOpacity: { value: 0.0 }
+  };
+  var beamMat = new THREE.ShaderMaterial({
+    uniforms: beamUniforms,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false,
+    vertexShader: [
+      'varying vec3 vNv; varying vec3 vVp; varying float vT;',
+      'void main() {',
+      '  vT = clamp(1.0 - abs(position.x) / 24.0, 0.0, 1.0);',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  vNv = normalMatrix * normal;',
+      '  vVp = mv.xyz;',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform vec3 uColor; uniform float uOpacity;',
+      'varying vec3 vNv; varying vec3 vVp; varying float vT;',
+      'void main() {',
+      '  vec3 n = normalize(vNv);',
+      '  vec3 v = normalize(-vVp);',
+      '  float facing = abs(dot(n, v));',
+      '  float viewFade = pow(facing, 1.6);',
+      '  float lenFade = smoothstep(0.0, 0.45, vT);',
+      '  lenFade *= 1.0 - 0.35 * smoothstep(0.92, 1.0, vT);',
+      '  float a = uOpacity * lenFade * (0.10 + 0.90 * viewFade);',
+      '  gl_FragColor = vec4(uColor, a);',
+      '}'
+    ].join('\n')
+  });
+  var beamMeshes = [];
+  function makeBeam(dir) {
+    var g = new THREE.CylinderGeometry(1.7, 0.13, 24, 16, 1, true);
+    g.translate(0, -12, 0);
+    g.rotateZ(dir * Math.PI / 2);
+    var m = new THREE.Mesh(g, beamMat);
+    beamPivot.add(m);
+    beamMeshes.push(m);
+  }
+  makeBeam(1); makeBeam(-1);
+  var spot = new THREE.SpotLight(0xffdCa6, 0.0, 70, 0.34, 0.65, 0);
+  spot.position.set(0, 0, 0);
+  var spotTarget = new THREE.Object3D();
+  spotTarget.position.set(24, -2.2, 0);
+  beamPivot.add(spotTarget);
+  spot.target = spotTarget;
+  beamPivot.add(spot);
+
+  // ---------- soft glow texture (built once, reused by all glow sprites) ----------
+  function makeGlowTexture() {
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    var cx = cv.getContext('2d');
+    var gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.42)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = gr;
+    cx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  }
+  var glowTex = makeGlowTexture();
+
+  var lampGlowMat = new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffc37a, transparent: true, opacity: 0.0,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  });
+  var lampGlow = new THREE.Sprite(lampGlowMat);
+  lampGlow.position.copy(lampPos);
+  lampGlow.scale.set(5.4, 5.4, 1);
+  scene.add(lampGlow);
+
+  // water glint streak under each beam (polish pass)
+  function makeGlintTexture() {
+    var w = 256, h = 64;
+    var cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    var cx = cv.getContext('2d');
+    var img = cx.createImageData(w, h);
+    for (var yy = 0; yy < h; yy++) {
+      var across = Math.sin(Math.PI * (yy + 0.5) / h);
+      for (var xx = 0; xx < w; xx++) {
+        var along = 1.0 - xx / (w - 1);
+        var a = Math.pow(along, 1.7) * Math.pow(across, 1.4);
+        var idx = (yy * w + xx) * 4;
+        img.data[idx] = 255; img.data[idx + 1] = 226; img.data[idx + 2] = 178;
+        img.data[idx + 3] = Math.round(255 * a);
+      }
+    }
+    cx.putImageData(img, 0, 0);
+    return new THREE.CanvasTexture(cv);
+  }
+  var glintTex = makeGlintTexture();
+  var glintTexFlip = glintTex.clone();
+  glintTexFlip.wrapS = THREE.RepeatWrapping;
+  glintTexFlip.repeat.x = -1;
+  glintTexFlip.needsUpdate = true;
+  var glintMats = [];
+  function makeGlint(dir) {
+    var mat = new THREE.MeshBasicMaterial({
+      map: dir > 0 ? glintTex : glintTexFlip, color: 0xffd9a0, transparent: true, opacity: 0.0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+    });
+    var g = new THREE.PlaneGeometry(22, 3.6);
+    g.rotateX(-Math.PI / 2);
+    var m = new THREE.Mesh(g, mat);
+    m.position.set(dir * 13, -lampPos.y + 0.22, 0);
+    beamPivot.add(m);
+    glintMats.push(mat);
+  }
+  makeGlint(1); makeGlint(-1);
+
+  // ---------- keeper's cottage ----------
+  var cottage = new THREE.Group();
+  var ctX = 2.9, ctZ = 2.2, ctBase = terrainH(Math.sqrt(ctX * ctX + ctZ * ctZ));
+  cottage.position.set(ctX, ctBase - 0.08, ctZ);
+  cottage.rotation.y = -0.6;
+  scene.add(cottage);
+  var cottageMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, flatShading: true, roughness: 0.9 });
+  var body = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.6, 2.1), cottageMat);
+  body.position.y = 0.8; cottage.add(body);
+  var cottageRoof = new THREE.Mesh(new THREE.ConeGeometry(2.15, 1.15, 4), redMat);
+  cottageRoof.position.y = 2.15; cottageRoof.rotation.y = Math.PI / 4; cottageRoof.scale.set(1, 1, 0.82);
+  cottage.add(cottageRoof);
+  var windowMat = new THREE.MeshBasicMaterial({ color: PAL.window.dusk.clone() });
+  function addWindow(x, y, z, ry) {
+    var w = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.5), windowMat);
+    w.position.set(x, y, z); w.rotation.y = ry; cottage.add(w);
+  }
+  addWindow(-0.7, 0.9, 1.06, 0); addWindow(0.75, 0.9, 1.06, 0); addWindow(1.36, 0.9, 0, Math.PI / 2);
+  var windowGlowMat = new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffbe78, transparent: true, opacity: 0.0,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+  });
+  function addWindowGlow(x, y, z) {
+    var sp = new THREE.Sprite(windowGlowMat);
+    sp.position.set(x, y, z);
+    sp.scale.set(1.15, 1.15, 1);
+    cottage.add(sp);
+  }
+  addWindowGlow(-0.7, 0.9, 1.16); addWindowGlow(0.75, 0.9, 1.16); addWindowGlow(1.46, 0.9, 0);
+  var door = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.05, 0.06), darkMat);
+  door.position.set(0.05, 0.55, 1.06); cottage.add(door);
+  var cottageLight = new THREE.PointLight(0xffbe78, 0.0, 9, 0);
+  cottageLight.position.set(ctX, ctBase + 1.0, ctZ + 1.2);
+  scene.add(cottageLight);
+
+  // ---------- dock + rowboat ----------
+  var woodMat = new THREE.MeshStandardMaterial({ color: 0x7a5c3e, flatShading: true, roughness: 1 });
+  var dock = new THREE.Group();
+  var dkA = 0.85;
+  var dkX = Math.cos(dkA) * 8.6, dkZ = Math.sin(dkA) * 8.6;
+  dock.position.set(dkX, 0.32, dkZ);
+  dock.rotation.y = -dkA;
+  scene.add(dock);
+  var planks = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.14, 1.05), woodMat);
+  dock.add(planks);
+  for (var pi = -1; pi <= 1; pi += 2) {
+    var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), woodMat);
+    post.position.set(pi * 1.9, -0.45, 0.42); dock.add(post);
+    var post2 = post.clone(); post2.position.z = -0.42; dock.add(post2);
+  }
+  var boat = new THREE.Group();
+  var hullShape = new THREE.Shape();
+  hullShape.moveTo(-0.92, -0.29);
+  hullShape.lineTo(0.36, -0.40);
+  hullShape.quadraticCurveTo(0.82, -0.31, 0.99, 0);
+  hullShape.quadraticCurveTo(0.82, 0.31, 0.36, 0.40);
+  hullShape.lineTo(-0.92, 0.29);
+  hullShape.quadraticCurveTo(-1.04, 0, -0.92, -0.29);
+  var hullGeo = new THREE.ExtrudeGeometry(hullShape, {
+    depth: 0.26, steps: 1, bevelEnabled: true,
+    bevelThickness: 0.13, bevelSize: 0.09, bevelSegments: 1
+  });
+  hullGeo.rotateX(-Math.PI / 2);
+  hullGeo.translate(0, -0.06, 0);
+  var hull = new THREE.Mesh(hullGeo, new THREE.MeshStandardMaterial({ color: 0xa34a3c, flatShading: true, roughness: 0.85 }));
+  boat.add(hull);
+  var floor = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.04, 0.52), woodMat);
+  floor.position.set(-0.08, 0.17, 0); boat.add(floor);
+  var seat = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.64), woodMat);
+  seat.position.set(0.28, 0.24, 0); boat.add(seat);
+  var seat2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.6), woodMat);
+  seat2.position.set(-0.52, 0.24, 0); boat.add(seat2);
+  boat.position.set(dkX + Math.cos(dkA) * 2.6, 0.18, dkZ + Math.sin(dkA) * 2.6);
+  boat.rotation.y = -dkA + 0.4;
+  scene.add(boat);
+
+  // ---------- pine trees ----------
+  var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4630, flatShading: true, roughness: 1 });
+  var pineMat = new THREE.MeshStandardMaterial({ color: 0x2f5d3a, flatShading: true, roughness: 0.95 });
+  var treeSpots = [[4.6, -2.4], [5.6, 0.8], [-4.4, -3.0], [-3.4, 3.8], [1.2, -5.2], [-5.8, 0.6], [3.4, 4.6]];
+  for (var ti = 0; ti < treeSpots.length; ti++) {
+    var tx = treeSpots[ti][0], tz = treeSpots[ti][1];
+    var tr = Math.sqrt(tx * tx + tz * tz);
+    var tree = new THREE.Group();
+    tree.position.set(tx, terrainH(tr) - 0.06, tz);
+    var s = 0.85 + ((ti * 37) % 10) / 22;
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 0.7, 6), trunkMat);
+    trunk.position.y = 0.35; tree.add(trunk);
+    for (var ci = 0; ci < 3; ci++) {
+      var cone = new THREE.Mesh(new THREE.ConeGeometry(0.85 - ci * 0.2, 1.05, 7), pineMat);
+      cone.position.y = 0.95 + ci * 0.55; tree.add(cone);
+    }
+    tree.scale.set(s, s, s);
+    tree.rotation.y = ti * 1.3;
+    scene.add(tree);
+  }
+
+  // ---------- rocks ----------
+  var rockMat = new THREE.MeshStandardMaterial({ color: 0x77726a, flatShading: true, roughness: 1 });
+  var rockSpots = [[8.9, 2.8], [-8.2, 4.4], [6.4, -6.6], [-6.9, -5.4]];
+  for (var ri = 0; ri < rockSpots.length; ri++) {
+    var rx = rockSpots[ri][0], rz = rockSpots[ri][1];
+    var rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (ri % 3) * 0.16), rockMat);
+    rock.position.set(rx, terrainH(Math.sqrt(rx * rx + rz * rz)) + 0.1, rz);
+    rock.rotation.set(ri * 0.7, ri * 1.9, ri * 0.4);
+    scene.add(rock);
+  }
+
+  // ---------- gulls ----------
+  var gullMat = new THREE.MeshBasicMaterial({ color: 0xe9e6da, side: THREE.DoubleSide });
+  var gulls = [];
+  for (var gi = 0; gi < 4; gi++) {
+    var gull = new THREE.Group();
+    var wingGeo = new THREE.PlaneGeometry(0.95, 0.28);
+    wingGeo.translate(0.475, 0, 0);
+    wingGeo.rotateX(-Math.PI / 2);
+    var wl = new THREE.Mesh(wingGeo, gullMat);
+    var wr = new THREE.Mesh(wingGeo, gullMat);
+    wr.rotation.y = Math.PI;
+    gull.add(wl); gull.add(wr);
+    gull.userData = { wl: wl, wr: wr, r: 8.5 + gi * 1.6, h: 8.6 + gi * 0.9, sp: 0.14 + gi * 0.03, ph: gi * 1.7 };
+    scene.add(gull);
+    gulls.push(gull);
+  }
+
+  // ---------- stars + moon ----------
+  var STAR_N = 700;
+  var starPos = new Float32Array(STAR_N * 3);
+  for (var si = 0; si < STAR_N; si++) {
+    var th = Math.random() * Math.PI * 2;
+    var ph2 = Math.acos(Math.random() * 0.92);
+    var rad = 150;
+    starPos[si * 3] = rad * Math.sin(ph2) * Math.cos(th);
+    starPos[si * 3 + 1] = rad * Math.cos(ph2) + 2;
+    starPos[si * 3 + 2] = rad * Math.sin(ph2) * Math.sin(th);
+  }
+  var starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  var starMat = new THREE.PointsMaterial({ color: 0xf4f1e4, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+  scene.add(new THREE.Points(starGeo, starMat));
+
+  var moonMat = new THREE.MeshBasicMaterial({ color: 0xf2ecd8, transparent: true, opacity: 0, fog: false });
+  var moon = new THREE.Mesh(new THREE.CircleGeometry(4.2, 24), moonMat);
+  moon.position.set(58, 52, -95);
+  moon.lookAt(0, 4, 0);
+  scene.add(moon);
+  var haloMat = new THREE.MeshBasicMaterial({ color: 0xdfe8f5, transparent: true, opacity: 0, fog: false, blending: THREE.AdditiveBlending, depthWrite: false });
+  var halo = new THREE.Mesh(new THREE.CircleGeometry(8.5, 24), haloMat);
+  halo.position.copy(moon.position).multiplyScalar(1.01);
+  halo.lookAt(0, 4, 0);
+  scene.add(halo);
+
+  // ---------- the crank (at the tower base, facing out to sea) ----------
+  var lhR = Math.sqrt(lhX * lhX + lhZ * lhZ);
+  var radDirX = lhX / lhR, radDirZ = lhZ / lhR;
+  var crankPos = new THREE.Vector3(lhX + radDirX * 1.95, 0, lhZ + radDirZ * 1.95);
+  crankPos.y = terrainH(Math.sqrt(crankPos.x * crankPos.x + crankPos.z * crankPos.z)) - 0.04;
+  var crankGroup = new THREE.Group();
+  crankGroup.position.copy(crankPos);
+  crankGroup.lookAt(crankPos.x + radDirX, crankPos.y, crankPos.z + radDirZ);
+  scene.add(crankGroup);
+  var crankPost = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.62, 8), darkMat);
+  crankPost.position.y = 0.31; crankGroup.add(crankPost);
+  var crankWheel = new THREE.Group();
+  crankWheel.position.set(0, 0.62, 0.16);
+  crankGroup.add(crankWheel);
+  var wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 22), redMat);
+  crankWheel.add(wheelRim);
+  var spoke1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.07, 0.05), woodMat);
+  crankWheel.add(spoke1);
+  var spoke2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.8, 0.05), woodMat);
+  crankWheel.add(spoke2);
+  var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 8), darkMat);
+  hub.rotation.x = Math.PI / 2; crankWheel.add(hub);
+  var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8), woodMat);
+  handle.rotation.x = Math.PI / 2;
+  handle.position.set(0.38, 0, 0.18);
+  crankWheel.add(handle);
+  var crankHit = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.6, 10), hitMat);
+  crankHit.position.set(crankPos.x, crankPos.y + 0.6, crankPos.z);
+  scene.add(crankHit);
+  var crankCenterWorld = new THREE.Vector3();
+  crankWheel.getWorldPosition(crankCenterWorld);
+
+  // =====================================================================
+  //  PASS 2 — THE TENDING. A small night-sim object: phases, wind, boats.
+  //  Rendering reads Sim; sim logic never touches the DOM.
+  // =====================================================================
+  var Sim = {
+    phase: 'evening',      // evening | nightfall | night | dawn
+    phaseClock: 0,
+    nightClock: 0,         // seconds since ignition (runs through nightfall+night)
+    time: 0,               // total sim seconds (ambient phases)
+    lit: false,
+    wind: 1,
+    cycleT: 0,             // 0 = evening/dusk palette, 1 = full night
+    beamAz: 0.8,           // azimuth of beam A (bearing convention atan2(x,z))
+    beamRate: 0,
+    beamEnv: 0,            // ignition envelope 0..1
+    warmEnv: 0,            // cottage warmth envelope 0..1
+    flare: 0,              // ignition flare 0..1, decays
+    nightsKept: 0,
+    boatsHome: 0,
+    nightSeed: 0,
+    plan: null,            // tonight's seeded boat plan
+    boats: [],             // active boat runtime objects
+    saveTimer: 0
+  };
+
+  function buildNightPlan(seed) {
+    var rng = mulberry32(seed);
+    var count = 2 + Math.floor(rng() * 3); // 2..4 boats
+    var plan = [];
+    for (var i = 0; i < count; i++) {
+      var a0 = rng() * Math.PI * 2;
+      var dir = rng() < 0.5 ? 1 : -1;
+      var sweepA = Math.PI * (0.8 + rng() * 0.45);
+      var dip = 21 + rng() * 13;           // closest approach to the island
+      var kind = Math.floor(rng() * 3);    // 0 fishing, 1 ferry, 2 sail
+      var spawnAt = (i + 0.35) * (NIGHT_S * 0.62 / count) + rng() * 3;
+      var speed = BOAT_SPEED * (0.9 + rng() * 0.25);
+      var pts = [], cum = [], len = 0, prev = null;
+      for (var k = 0; k <= 64; k++) {
+        var u = k / 64;
+        var ang = a0 + dir * sweepA * u;
+        var rad2 = 62 - (62 - dip) * Math.sin(Math.PI * u);
+        var p = new THREE.Vector3(Math.cos(ang) * rad2, 0, Math.sin(ang) * rad2);
+        if (prev) len += p.distanceTo(prev);
+        pts.push(p); cum.push(len); prev = p; // cum[k] = arc length up to pts[k]
+      }
+      plan.push({ spawnAt: spawnAt, kind: kind, speed: speed, pts: pts, cum: cum, len: len, spawned: false });
+    }
+    return plan;
+  }
+
+  var boatHullMats = [
+    new THREE.MeshStandardMaterial({ color: 0x51606e, flatShading: true, roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({ color: 0x74553a, flatShading: true, roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({ color: 0x3f5a50, flatShading: true, roughness: 0.85 })
+  ];
+  var boatCabinMat = new THREE.MeshStandardMaterial({ color: 0xe8dcc2, flatShading: true, roughness: 0.9 });
+  var sailMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d0, flatShading: true, roughness: 0.9, side: THREE.DoubleSide });
+  var sailGeo = (function () {
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0, 1.7, 0, 0.85, 0.12, 0]), 3));
+    g.setIndex([0, 1, 2]);
+    g.computeVertexNormals();
+    return g;
+  })();
+
+  function spawnBoat(entry, startS) {
+    var g = new THREE.Group();
+    var h = new THREE.Mesh(hullGeo, boatHullMats[entry.kind]);
+    g.add(h);
+    var lanternY = 0.62, lanternX = 0.78;
+    if (entry.kind === 1) { // ferry: longer cabin
+      var cab = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.5, 0.62), boatCabinMat);
+      cab.position.set(-0.15, 0.42, 0); g.add(cab);
+    } else if (entry.kind === 2) { // sailboat: mast + sail, lantern at the masthead
+      var mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.3, 6), woodMat);
+      mast.position.set(0.12, 1.25, 0); g.add(mast);
+      var sail = new THREE.Mesh(sailGeo, sailMat);
+      sail.position.set(0.16, 0.35, 0); g.add(sail);
+      lanternX = 0.12; lanternY = 2.45;
+    } else { // fishing boat: small aft cabin
+      var cab2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.6), boatCabinMat);
+      cab2.position.set(-0.42, 0.4, 0); g.add(cab2);
+    }
+    var lpost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 6), darkMat);
+    lpost.position.set(lanternX, lanternY - 0.2, 0); g.add(lpost);
+    var lanternMat = new THREE.MeshBasicMaterial({ color: 0xffc37a });
+    var lantern = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), lanternMat);
+    lantern.position.set(lanternX, lanternY, 0); g.add(lantern);
+    var glowMat = new THREE.SpriteMaterial({
+      map: glowTex, color: 0xffbe78, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+    });
+    var glow = new THREE.Sprite(glowMat);
+    glow.position.set(lanternX, lanternY, 0);
+    glow.scale.set(1.7, 1.7, 1);
+    g.add(glow);
+    g.scale.setScalar(1.55);
+    scene.add(g);
+    var b = {
+      entry: entry, group: g, state: 'underway', s: startS || 0, ease: startS ? 1 : 0,
+      lastSweep: Sim.nightClock, speed: entry.speed, routeLen: entry.len,
+      lanternMat: lanternMat, glowMat: glowMat, ph: entry.spawnAt * 1.7, thanksT: 0, bearing: 0
+    };
+    placeBoat(b, 0);
+    Sim.boats.push(b);
+    return b;
+  }
+
+  var tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+  function routePointAt(entry, s, out) {
+    var pts = entry.pts, cum = entry.cum;
+    if (s <= 0) { out.copy(pts[0]); return; }
+    if (s >= entry.len) { out.copy(pts[pts.length - 1]); return; }
+    var i = 0;
+    while (i < pts.length - 2 && cum[i + 1] < s) i++;
+    var segLen = cum[i + 1] - cum[i];
+    var t = segLen > 0 ? (s - cum[i]) / segLen : 0;
+    out.copy(pts[i]).lerp(pts[i + 1], t);
+  }
+  function placeBoat(b, dt) {
+    routePointAt(b.entry, b.s, tmpV);
+    routePointAt(b.entry, Math.min(b.s + 1.6, b.routeLen), tmpV2);
+    b.group.position.set(tmpV.x, 0.16 + Math.sin(Sim.time * 0.9 + b.ph) * 0.05, tmpV.z);
+    var dx = tmpV2.x - tmpV.x, dz = tmpV2.z - tmpV.z;
+    if (dx * dx + dz * dz > 0.0001) b.group.rotation.y = Math.atan2(-dz, dx);
+    b.group.rotation.z = Math.sin(Sim.time * 0.7 + b.ph) * 0.04;
+    b.bearing = Math.atan2(tmpV.x - lampPos.x, tmpV.z - lampPos.z);
+  }
+  function removeBoat(b) {
+    scene.remove(b.group);
+    var i = Sim.boats.indexOf(b);
+    if (i >= 0) Sim.boats.splice(i, 1);
+  }
+  function clearBoats() {
+    while (Sim.boats.length) removeBoat(Sim.boats[0]);
+  }
+
+  // ---------- saves (house save-safety pattern: versioned key, guarded
+  // parse, corrupt save falls back to a fresh island without wedging) ----------
+  var SAVE_KEY = 'little-lighthouse-save-v1';
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        v: 1,
+        nightsKept: Sim.nightsKept,
+        boatsHome: Sim.boatsHome,
+        lit: Sim.lit,
+        phase: Sim.phase,
+        phaseClock: Sim.phaseClock,
+        nightClock: Sim.nightClock,
+        cycleT: Sim.cycleT,
+        wind: Sim.wind,
+        nightSeed: Sim.nightSeed
+      }));
+    } catch (e) { /* storage unavailable: the island simply doesn't save */ }
+  }
+  function loadGame() {
+    var d = null;
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) d = JSON.parse(raw);
+    } catch (e) { d = null; }
+    if (!d || d.v !== 1 || typeof d.nightsKept !== 'number') return;
+    Sim.nightsKept = d.nightsKept;
+    Sim.boatsHome = typeof d.boatsHome === 'number' ? d.boatsHome : 0;
+    if (d.lit && (d.phase === 'nightfall' || d.phase === 'night' || d.phase === 'dawn')
+        && typeof d.wind === 'number' && typeof d.nightClock === 'number') {
+      // resume a night in progress: lamp, wind and time come back truthfully;
+      // boats are re-seeded from the night seed and placed along their routes
+      Sim.lit = true;
+      Sim.phase = d.phase;
+      Sim.phaseClock = typeof d.phaseClock === 'number' ? d.phaseClock : 0;
+      Sim.nightClock = d.nightClock;
+      Sim.cycleT = typeof d.cycleT === 'number' ? d.cycleT : (d.phase === 'dawn' ? 0.5 : 1);
+      Sim.wind = clamp(d.wind, 0, 1);
+      Sim.nightSeed = typeof d.nightSeed === 'number' ? d.nightSeed : 100003;
+      Sim.plan = buildNightPlan(Sim.nightSeed);
+      Sim.beamEnv = d.phase === 'dawn' ? 0.25 : 1;
+      Sim.warmEnv = 1;
+      for (var i = 0; i < Sim.plan.length; i++) {
+        var e = Sim.plan[i];
+        if (Sim.nightClock >= e.spawnAt) {
+          e.spawned = true;
+          var s0 = (Sim.nightClock - e.spawnAt) * e.speed;
+          if (s0 < e.len * 0.995) spawnBoat(e, s0);
+        }
+      }
+    }
+  }
+
+  // ---------- hint (the one quiet line; same fading treatment as Pass 1) ----------
+  var titleEl = document.getElementById('title');
+  var hintEl = document.getElementById('hint');
+  var hintMode = 'lamp'; // lamp | drag | wind | none
+  var hasDragged = false;
+  var windHintShown = false;
+  var hintTimer = 0;
+  function setHint(text, mode, autoHideS) {
+    hintEl.textContent = text;
+    hintMode = mode;
+    hintEl.classList.add('show');
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
+    if (autoHideS) {
+      hintTimer = setTimeout(function () {
+        if (hintMode === mode) { hintEl.classList.remove('show'); hintMode = 'none'; }
+      }, autoHideS * 1000);
+    }
+  }
+  function hideHint() {
+    hintEl.classList.remove('show');
+    hintMode = 'none';
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
+  }
+
+  // ---------- night flow ----------
+  function ignite() {
+    if (Sim.phase !== 'evening') return;
+    Sim.lit = true;
+    Sim.phase = 'nightfall';
+    Sim.phaseClock = 0;
+    Sim.nightClock = 0;
+    Sim.flare = 1;
+    Sim.wind = 1;
+    windHintShown = false;
+    Sim.nightSeed = 100003 + Sim.nightsKept * 7919;
+    Sim.plan = buildNightPlan(Sim.nightSeed);
+    if (!hasDragged) setHint('drag to look around', 'drag', 9);
+    else hideHint();
+    saveGame();
+  }
+  function startDawn() {
+    Sim.phase = 'dawn';
+    Sim.phaseClock = 0;
+    for (var i = 0; i < Sim.boats.length; i++) {
+      if (Sim.boats[i].state === 'anchored') Sim.boats[i].state = 'underway'; // dawn light: they sail on
+    }
+  }
+  function endNight() {
+    Sim.phase = 'evening';
+    Sim.phaseClock = 0;
+    Sim.nightClock = 0;
+    Sim.lit = false;
+    Sim.cycleT = 0;
+    Sim.wind = 1;
+    Sim.nightsKept += 1; // exactly once: this is the only place it increments
+    clearBoats();
+    Sim.plan = null;
+    setHint('the lamp is waiting', 'lamp', 0);
+    saveGame();
+  }
+
+  function simUpdate(dt) {
+    Sim.time += dt;
+    // envelopes
+    var beamTarget = (Sim.phase === 'nightfall' || Sim.phase === 'night') ? 1 : 0;
+    Sim.beamEnv = approach(Sim.beamEnv, beamTarget, dt / 1.3);
+    var warmTarget = Sim.phase !== 'evening' ? 1 : 0;
+    Sim.warmEnv = approach(Sim.warmEnv, warmTarget, dt / 1.8);
+    Sim.flare = Math.max(0, Sim.flare - dt / 1.8);
+
+    // phases
+    if (Sim.phase === 'nightfall' || Sim.phase === 'night') {
+      Sim.phaseClock += dt;
+      Sim.nightClock += dt;
+      Sim.wind = clamp(Sim.wind - dt / WIND_S, 0, 1);
+      if (!windHintShown && Sim.wind < 0.35 && hintMode === 'none') {
+        windHintShown = true;
+        setHint('the light is slowing', 'wind', 5);
+      }
+      if (Sim.phase === 'nightfall') {
+        Sim.cycleT = clamp(Sim.phaseClock / NIGHTFALL_S, 0, 1);
+        if (Sim.phaseClock >= NIGHTFALL_S) { Sim.phase = 'night'; Sim.phaseClock = 0; }
+      } else {
+        Sim.cycleT = 1;
+      }
+      if (Sim.nightClock >= NIGHT_S) startDawn();
+    } else if (Sim.phase === 'dawn') {
+      Sim.phaseClock += dt;
+      Sim.cycleT = 1 - clamp(Sim.phaseClock / DAWN_S, 0, 1);
+      if (Sim.phaseClock >= DAWN_S) endNight();
+    }
+
+    // beam rotation follows the wind: full wind, a sweep every ~14 s;
+    // run down, it slows to a stop and the light dies with it
+    if (Sim.lit && (Sim.phase === 'nightfall' || Sim.phase === 'night')) {
+      Sim.beamRate = Sim.wind <= 0.02 ? 0 : BEAM_BASE * (0.12 + 0.88 * Sim.wind);
+      Sim.beamAz += Sim.beamRate * dt;
+    } else {
+      Sim.beamRate = 0;
+    }
+
+    updateBoats(dt);
+
+    // periodic save while a night is in progress
+    if (Sim.phase !== 'evening') {
+      Sim.saveTimer += dt;
+      if (Sim.saveTimer > 2) { Sim.saveTimer = 0; saveGame(); }
+    }
+  }
+
+  function updateBoats(dt) {
+    if (!Sim.plan) return;
+    var i, b;
+    // spawns (the water is empty until the lamp is lit)
+    if (Sim.phase === 'nightfall' || Sim.phase === 'night') {
+      for (i = 0; i < Sim.plan.length; i++) {
+        var e = Sim.plan[i];
+        if (!e.spawned && Sim.nightClock >= e.spawnAt) {
+          e.spawned = true;
+          spawnBoat(e, 0);
+        }
+      }
+    }
+    var beamLive = Sim.lit && Sim.beamEnv > 0.35 && Sim.phase !== 'dawn';
+    for (i = Sim.boats.length - 1; i >= 0; i--) {
+      b = Sim.boats[i];
+      if (b.state === 'thanks') {
+        b.thanksT += dt;
+        var ph = b.thanksT / 0.42; // two lantern blinks across ~1.7 s
+        var on = (Math.floor(ph) % 2 === 0);
+        b.glowMat.opacity = on ? 1.0 : 0.06;
+        b.lanternMat.color.setHex(on ? 0xffd9a0 : 0x554a38);
+        if (b.thanksT > 1.7) {
+          removeBoat(b);
+          Sim.boatsHome += 1;
+          saveGame();
+        }
+        continue;
+      }
+      // has the beam swept across this boat?
+      if (beamLive) {
+        var d1 = Math.abs(angDiff(b.bearing, Sim.beamAz));
+        var d2 = Math.abs(angDiff(b.bearing, Sim.beamAz + Math.PI));
+        if (d1 < 0.085 || d2 < 0.085) {
+          b.lastSweep = Sim.nightClock;
+          if (b.state === 'anchored') b.state = 'underway';
+        }
+      }
+      if (Sim.phase !== 'dawn' && b.state === 'underway' && Sim.nightClock - b.lastSweep > STARVE_S) {
+        b.state = 'anchored'; // no wreck, ever: she anchors and waits for the light
+      }
+      var target = (Sim.phase === 'dawn' || b.state === 'underway') ? 1 : 0;
+      b.ease = approach(b.ease, target, dt / 1.6);
+      b.s += b.speed * b.ease * dt;
+      if (b.s >= b.routeLen) {
+        b.state = 'thanks';
+        b.thanksT = 0;
+        continue;
+      }
+      placeBoat(b, dt);
+      var dim = b.state === 'anchored';
+      b.glowMat.opacity = dim ? 0.28 : 0.85;
+      b.lanternMat.color.setHex(dim ? 0x9a7a4a : 0xffc37a);
+    }
+  }
+
+  loadGame();
+  if (Sim.phase === 'evening') setHint('the lamp is waiting', 'lamp', 0);
+  else hideHint();
+
+  // ---------- camera orbit + lamp tap + crank (Pointer Events) ----------
+  var orbit = { theta: 0.7, phi: 1.05, radius: 30 };
+  var TARGET = new THREE.Vector3(0, 2.1, 0);
+  var pointers = new Map();
+  var lastPinch = 0, lastInteract = -10, elapsed = 0;
+  var el = renderer.domElement;
+  var raycaster = new THREE.Raycaster();
+  var ndc = new THREE.Vector2();
+  var tapCand = null;   // { id, x, y, t } — a possible tap on the lamp
+  var crankDrag = null; // { id, cx, cy, prevAng, accum }
+
+  function castAt(cx, cy, obj) {
+    ndc.set((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObject(obj, false).length > 0;
+  }
+  function screenOf(v3) {
+    tmpV.copy(v3).project(camera);
+    return { x: (tmpV.x * 0.5 + 0.5) * window.innerWidth, y: (-tmpV.y * 0.5 + 0.5) * window.innerHeight };
+  }
+
+  function pointerDist() {
+    var it = pointers.values(), a = it.next().value, b = it.next().value;
+    var dx = a.x - b.x, dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  el.addEventListener('pointerdown', function (e) {
+    el.setPointerCapture(e.pointerId);
+    lastInteract = elapsed;
+    // the crank takes this pointer over entirely (only while a night is
+    // lit). Forgiving capture: a raycast hit on the crank OR a press within
+    // a generous screen radius of the wheel counts as grabbing it — a
+    // circular drag naturally starts out on the rim, not on the hub.
+    if (Sim.lit && (Sim.phase === 'nightfall' || Sim.phase === 'night')) {
+      var c = screenOf(crankCenterWorld);
+      var sdx = e.clientX - c.x, sdy = e.clientY - c.y;
+      if (sdx * sdx + sdy * sdy < 78 * 78 || castAt(e.clientX, e.clientY, crankHit)) {
+        crankDrag = {
+          id: e.pointerId, cx: c.x, cy: c.y,
+          prevAng: Math.atan2(e.clientY - c.y, e.clientX - c.x), accum: 0
+        };
+        return;
+      }
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) lastPinch = pointerDist();
+    if (Sim.phase === 'evening' && castAt(e.clientX, e.clientY, lampHit)) {
+      tapCand = { id: e.pointerId, x: e.clientX, y: e.clientY, t: elapsed };
+    }
+  });
+  el.addEventListener('pointermove', function (e) {
+    if (crankDrag && e.pointerId === crankDrag.id) {
+      var ang = Math.atan2(e.clientY - crankDrag.cy, e.clientX - crankDrag.cx);
+      var d = angDiff(ang, crankDrag.prevAng);
+      crankDrag.prevAng = ang;
+      crankDrag.accum += d;
+      crankWheel.rotation.z = -crankDrag.accum;
+      // winding is forgiving: either direction winds, partial circles count
+      Sim.wind = clamp(Sim.wind + Math.abs(d) / (Math.PI * 2) * WIND_PER_TURN, 0, 1);
+      lastInteract = elapsed;
+      return;
+    }
+    if (!pointers.has(e.pointerId)) return;
+    var prev = pointers.get(e.pointerId);
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastInteract = elapsed;
+    if (pointers.size === 1) {
+      if (dx !== 0 || dy !== 0) {
+        hasDragged = true;
+        if (hintMode === 'drag') hideHint();
+      }
+      orbit.theta -= dx * 0.0052;
+      orbit.phi = clamp(orbit.phi - dy * 0.0042, 0.55, 1.42);
+    } else if (pointers.size === 2) {
+      var d2 = pointerDist();
+      if (lastPinch > 0) orbit.radius = clamp(orbit.radius * (lastPinch / d2), 16, 48);
+      lastPinch = d2;
+    }
+  });
+  function endPointer(e) {
+    if (crankDrag && e.pointerId === crankDrag.id) {
+      crankDrag = null;
+      lastInteract = elapsed;
+      return;
+    }
+    if (tapCand && e.pointerId === tapCand.id) {
+      var moved = Math.abs(e.clientX - tapCand.x) + Math.abs(e.clientY - tapCand.y);
+      if (elapsed - tapCand.t < 0.45 && moved < 10 && castAt(e.clientX, e.clientY, lampHit)) {
+        tapCand = null;
+        pointers.delete(e.pointerId);
+        lastInteract = elapsed;
+        ignite();
+        return;
+      }
+      tapCand = null;
+    }
+    pointers.delete(e.pointerId);
+    lastPinch = 0;
+    lastInteract = elapsed;
+  }
+  el.addEventListener('pointerup', endPointer);
+  el.addEventListener('pointercancel', endPointer);
+  el.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    orbit.radius = clamp(orbit.radius + e.deltaY * 0.02, 16, 48);
+    lastInteract = elapsed;
+  }, { passive: false });
+  el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- title ----------
+  setTimeout(function () { titleEl.classList.add('show'); }, 350);
+
+  // ---------- palette application (reads Sim) ----------
+  var cycleT = 0;
+  var tmpColor = new THREE.Color();
+  function applyCycle() {
+    cycleT = Sim.cycleT;
+    var e = smooth(clamp(cycleT, 0, 1));
+    scene.background.copy(PAL.sky.dusk).lerp(PAL.sky.night, e);
+    scene.fog.color.copy(PAL.fog.dusk).lerp(PAL.fog.night, e);
+    waterMat.color.copy(PAL.water.dusk).lerp(PAL.water.night, e);
+    hemi.color.copy(PAL.hemiSky.dusk).lerp(PAL.hemiSky.night, e);
+    hemi.groundColor.copy(PAL.hemiGnd.dusk).lerp(PAL.hemiGnd.night, e);
+    hemi.intensity = 0.95 - 0.58 * e;
+    sun.intensity = 0.75 * (1 - e);
+    moonLight.intensity = 0.28 * e;
+    islandMat.color.copy(PAL.grass.dusk).lerp(PAL.grass.night, e).lerp(tmpColor.set(0xffffff), 0.3);
+    // the lamp's light lives and dies with the wind and the ignition envelope
+    var windF = 0.30 + 0.70 * Sim.wind;
+    var flareBoost = 1 + 0.5 * Sim.flare;
+    lampLight.intensity = Sim.lit ? (0.6 + 1.7 * e) * Sim.beamEnv * (0.35 + 0.65 * Sim.wind) * flareBoost : 0.0;
+    cottageLight.intensity = (0.25 + 0.85 * e) * (0.15 + 0.85 * Sim.warmEnv);
+    spot.intensity = 2.6 * e * Sim.beamEnv * windF;
+    beamUniforms.uOpacity.value = (0.10 + 0.22 * e) * Sim.beamEnv * windF;
+    lampGlowMat.opacity = Sim.lit ? (0.20 + 0.55 * e) * Sim.beamEnv * (0.45 + 0.55 * Sim.wind) * flareBoost : 0.0;
+    windowGlowMat.opacity = (0.04 + 0.40 * e) * Sim.warmEnv;
+    for (var gi3 = 0; gi3 < glintMats.length; gi3++) glintMats[gi3].opacity = (0.025 + 0.15 * e) * Sim.beamEnv * windF;
+    windowMat.color.copy(PAL.window.dusk).lerp(PAL.window.night, e * Sim.warmEnv);
+    gullMat.color.copy(PAL.gull.dusk).lerp(PAL.gull.night, e);
+    lampMat.color.copy(lampDimColor).lerp(tmpColor.copy(lampWarmColor).multiplyScalar(0.75 + 0.45 * e), Sim.beamEnv);
+    for (var bi = 0; bi < beamMeshes.length; bi++) beamMeshes[bi].scale.x = 0.55 + 0.45 * Sim.wind;
+    starMat.opacity = 0.95 * e;
+    moonMat.opacity = e;
+    haloMat.opacity = 0.16 * e;
+  }
+  applyCycle();
+
+  // ---------- debug / drive surface ----------
+  window.__LL = {
+    version: 'pass2',
+    cycle: function () { return cycleT; },
+    lampScreen: function () { return screenOf(lampPos); },
+    crankScreen: function () { return screenOf(crankCenterWorld); },
+    state: function () {
+      var bs = [];
+      for (var i = 0; i < Sim.boats.length; i++) {
+        var b = Sim.boats[i];
+        bs.push({
+          state: b.state,
+          u: +(b.s / b.routeLen).toFixed(3),
+          bearingDeg: +(b.bearing * 180 / Math.PI).toFixed(1),
+          lastSweepAge: +(Sim.nightClock - b.lastSweep).toFixed(2)
+        });
+      }
+      return {
+        phase: Sim.phase,
+        lit: Sim.lit,
+        wind: +Sim.wind.toFixed(4),
+        cycle: +Sim.cycleT.toFixed(4),
+        nightClock: +Sim.nightClock.toFixed(2),
+        nightsKept: Sim.nightsKept,
+        boatsHome: Sim.boatsHome,
+        beamAzimuth: +Sim.beamAz.toFixed(4),
+        beamRate: +Sim.beamRate.toFixed(4),
+        beamEnv: +Sim.beamEnv.toFixed(3),
+        boats: bs,
+        boatsPlanned: Sim.plan ? Sim.plan.length : 0
+      };
+    }
+  };
+
+  // ---------- resize / visibility ----------
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+  var running = true;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { running = false; saveGame(); }
+    else if (!running) { running = true; clock.getDelta(); requestAnimationFrame(loop); }
+  });
+  window.addEventListener('pagehide', saveGame);
+
+  // ---------- main loop ----------
+  var clock = new THREE.Clock();
+  var wPos = waterGeo.attributes.position;
+  function loop() {
+    if (!running) return;
+    requestAnimationFrame(loop);
+    var dt = Math.min(clock.getDelta(), 0.1);
+    elapsed += dt;
+
+    simUpdate(dt);
+    applyCycle();
+
+    // idle auto-orbit (never while a pointer or the crank is in hand)
+    if (elapsed - lastInteract > 4 && pointers.size === 0 && !crankDrag) orbit.theta += dt * 0.03;
+
+    // camera
+    var sp = Math.sin(orbit.phi), y = Math.cos(orbit.phi);
+    camera.position.set(
+      TARGET.x + orbit.radius * sp * Math.sin(orbit.theta),
+      TARGET.y + orbit.radius * y,
+      TARGET.z + orbit.radius * sp * Math.cos(orbit.theta)
+    );
+    camera.lookAt(TARGET);
+
+    // beam follows the sim's azimuth (beam A along its bearing, B opposite)
+    beamPivot.rotation.y = Sim.beamAz - Math.PI / 2;
+    lampGlow.scale.setScalar(5.4 * (1 + 0.35 * Sim.flare));
+
+    // water waves (reuse attribute array, no allocation)
+    var arr = wPos.array;
+    for (var i = 0; i < wPos.count; i++) {
+      var wx = waterBase[i * 3], wz = waterBase[i * 3 + 2];
+      arr[i * 3 + 1] = Math.sin(wx * 0.32 + elapsed * 0.9) * 0.11 + Math.cos(wz * 0.27 + elapsed * 0.7) * 0.11;
+    }
+    wPos.needsUpdate = true;
+    waterGeo.computeVertexNormals();
+
+    // rowboat bob
+    boat.position.y = 0.18 + Math.sin(elapsed * 0.9 + 1.3) * 0.05;
+    boat.rotation.z = Math.sin(elapsed * 0.7) * 0.045;
+    boat.rotation.x = Math.cos(elapsed * 0.55) * 0.03;
+
+    // gulls
+    for (var gi2 = 0; gi2 < gulls.length; gi2++) {
+      var g = gulls[gi2], u = g.userData;
+      var a = elapsed * u.sp + u.ph;
+      g.position.set(lampPos.x + Math.cos(a) * u.r, u.h + Math.sin(elapsed * 0.6 + u.ph) * 0.5, lampPos.z + Math.sin(a) * u.r);
+      g.rotation.y = -a - Math.PI / 2 + Math.PI;
+      var flap = Math.sin(elapsed * 7 + u.ph) * 0.55;
+      u.wl.rotation.z = flap;
+      u.wr.rotation.z = -flap;
+      g.rotation.z = flap * 0.25;
+    }
+
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
