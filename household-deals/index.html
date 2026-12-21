@@ -1253,6 +1253,31 @@
     }
   }
   function renderWeek(data){
+    /* Expiry guard: a store whose ad end date (st.ends) is before today is
+       dropped from the data before anything renders, so its card, items,
+       prices, hero/stats/winner mentions and any supper built on it never
+       appear or silently carry over. Stores still in date are untouched. */
+    if(data && data.stores){
+      var t0g = new Date(); t0g.setHours(0, 0, 0, 0);
+      var gone = [];
+      var kept = data.stores.filter(function(st){
+        if(!st.ends) return true;
+        var dd = Math.round((new Date(st.ends + 'T00:00:00') - t0g) / 864e5);
+        if(dd < 0){ gone.push(st.store); return false; }
+        return true;
+      });
+      if(gone.length){
+        data = Object.assign({}, data, { stores: kept });
+        if(data.suppers) data.suppers = data.suppers.filter(function(sp){
+          var txt = ((sp.items || '') + ' ' + (sp.note || '')).toLowerCase();
+          return !gone.some(function(n){ return txt.indexOf(String(n).toLowerCase()) >= 0; });
+        });
+        if(data.nextWeek) data.nextWeek = data.nextWeek.filter(function(g){
+          if(gone.indexOf(g.store) < 0) return true;
+          return g.starts && Math.round((new Date(g.starts + 'T00:00:00') - t0g) / 864e5) >= 0;
+        });
+      }
+    }
     var box = document.getElementById('weekList'); if(!box) return;
     if(!data || !data.stores || !data.stores.length){ box.innerHTML = '<div class="card empty">' + BASKET + 'No picks posted yet this week.</div>'; var ws0 = document.getElementById('winners'); if(ws0) ws0.hidden = true; var wst = document.getElementById('weekstats'); if(wst) wst.hidden = true; return; }
     box.innerHTML = '';
